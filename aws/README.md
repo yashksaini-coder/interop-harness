@@ -1,4 +1,6 @@
-# idesk on AWS (milestone 4 plan)
+# interop-harness on AWS (milestone 4 plan)
+
+The harness's `idesk` binary on a self-terminating spot instance.
 
 Status, Dec 15 2026: **planned and written, not applied.** Nothing in any AWS account was
 touched, no credentials were used, and nothing was pushed to GitHub. Running it waits for

@@ -1,4 +1,4 @@
-# idesk interop runner on AWS (milestone 4 plan).
+# interop-harness (idesk binary) on AWS (milestone 4 plan).
 # Nothing here runs all the time: a runner instance exists only while a lane runs,
 # then powers itself off and terminates. What stays is ECR storage, an S3 bucket
 # and (optionally) two schedules.

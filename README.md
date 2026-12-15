@@ -1,7 +1,10 @@
-# idesk: a standalone libp2p interop test runner with a TUI
+# interop-harness: a libp2p interop test harness with a TUI
 
-`idesk` is a remake of [libp2p/unified-testing](https://github.com/libp2p/unified-testing)'s
-transport runner as one Rust binary. It replaces unified-testing's Bash scripts (`run.sh`,
+interop-harness is a remake of [libp2p/unified-testing](https://github.com/libp2p/unified-testing)'s
+transport harness: it builds or pulls the implementation images, generates the test matrix,
+runs every dialer x listener pair, judges the results and reports them. It ships as one
+Rust binary, `idesk` (the command name used throughout this README), with a terminal UI
+built in. It replaces unified-testing's Bash scripts (`run.sh`,
 `lib/*.sh`, yq, docker compose per test) and keeps everything a contributor touches:
 
 | Kept as is | Replaced by idesk |

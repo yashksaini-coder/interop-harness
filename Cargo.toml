@@ -2,7 +2,7 @@
 name = "idesk"
 version = "0.1.0"
 edition = "2021"
-description = "Standalone runner, TUI and image manager for libp2p interop tests (unified-testing's images.yaml and test contract)"
+description = "interop-harness: standalone harness, TUI and image manager for libp2p interop tests (unified-testing's images.yaml and test contract)"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
