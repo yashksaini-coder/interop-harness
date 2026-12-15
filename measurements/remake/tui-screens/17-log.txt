@@ -1,0 +1,36 @@
+┌go-v0.52 x go-v0.52 (tcp, noise, yamux) [pass] dialer  (Tab: listener, Esc: back)─────────────────────────────────────────────────────────┐
+│verdict pass                                                                                                                              │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│--- stdout ---                                                                                                                            │
+│# Measurements from dialer                                                                                                                │
+│latency:                                                                                                                                  │
+│    handshake_plus_one_rtt: 4.826                                                                                                         │
+│    ping_rtt: 0.269                                                                                                                       │
+│    unit: ms                                                                                                                              │
+│                                                                                                                                          │
+│--- stderr ---                                                                                                                            │
+│2026/12/15 18:34:46 My multiaddr is:  [/ip4/127.0.0.1/tcp/36791 /ip4/172.18.0.6/tcp/36791]                                                │
+│2026/12/15 18:34:46 Other peer multiaddr is:  /ip4/172.18.0.4/tcp/34781/p2p/12D3KooWMEboSUJaXxQQ6TdxXfyK8UR77hPiJHKugamSkzW3MS3w          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

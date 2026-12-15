@@ -1,0 +1,36 @@
+┌ Finished. Results in /tmp/meas/tui-run ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│█████████████████████████████████████████████████████36/36 tests · 0 running · 1m38s █████████████████████████████████████████████████████│
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Verdicts ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ pass 36    images: 6 local-hit                                                                                                           │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Tests ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│pass        rust-v0.56 x rust-v0.56 (tcp, noise, yamux)                              0.9 s  hs+rtt 3.7 ms                                 │
+│pass        rust-v0.56 x go-v0.50 (tcp, noise, yamux)                                0.8 s  hs+rtt 3.8 ms                                 │
+│pass        rust-v0.56 x go-v0.51 (tcp, noise, yamux)                                0.6 s  hs+rtt 6.1 ms                                 │
+│pass        rust-v0.56 x go-v0.52 (tcp, noise, yamux)                                0.6 s  hs+rtt 3.6 ms                                 │
+│pass        rust-v0.56 x js-v2.x (tcp, noise, yamux)                                 6.8 s  hs+rtt 40.2 ms                                │
+│pass        rust-v0.56 x js-v3.x (tcp, noise, yamux)                                 7.1 s  hs+rtt 37.6 ms                                │
+│pass        go-v0.50 x rust-v0.56 (tcp, noise, yamux)                                0.6 s  hs+rtt 9.1 ms                                 │
+│pass        go-v0.50 x go-v0.50 (tcp, noise, yamux)                                  0.6 s  hs+rtt 27.0 ms                                │
+│pass        go-v0.50 x go-v0.51 (tcp, noise, yamux)                                  0.5 s  hs+rtt 6.3 ms                                 │
+│pass        go-v0.50 x go-v0.52 (tcp, noise, yamux)                                  0.5 s  hs+rtt 4.9 ms                                 │
+│pass        go-v0.50 x js-v2.x (tcp, noise, yamux)                                   7.2 s  hs+rtt 46.7 ms                                │
+│pass        go-v0.50 x js-v3.x (tcp, noise, yamux)                                   7.9 s  hs+rtt 95.2 ms                                │
+│pass        go-v0.51 x rust-v0.56 (tcp, noise, yamux)                                0.5 s  hs+rtt 6.1 ms                                 │
+│pass        go-v0.51 x go-v0.50 (tcp, noise, yamux)                                  0.5 s  hs+rtt 5.0 ms                                 │
+│pass        go-v0.51 x go-v0.51 (tcp, noise, yamux)                                  0.5 s  hs+rtt 7.9 ms                                 │
+│pass        go-v0.51 x go-v0.52 (tcp, noise, yamux)                                  0.5 s  hs+rtt 6.8 ms                                 │
+│pass        go-v0.51 x js-v2.x (tcp, noise, yamux)                                   6.9 s  hs+rtt 71.3 ms                                │
+│pass        go-v0.51 x js-v3.x (tcp, noise, yamux)                                   7.1 s  hs+rtt 52.0 ms                                │
+│pass        go-v0.52 x rust-v0.56 (tcp, noise, yamux)                                0.5 s  hs+rtt 6.4 ms                                 │
+│pass        go-v0.52 x go-v0.50 (tcp, noise, yamux)                                  0.6 s  hs+rtt 8.3 ms                                 │
+│pass        go-v0.52 x go-v0.51 (tcp, noise, yamux)                                  0.5 s  hs+rtt 10.6 ms                                │
+│pass        go-v0.52 x go-v0.52 (tcp, noise, yamux)                                  0.6 s  hs+rtt 4.8 ms                                 │
+│pass        go-v0.52 x js-v2.x (tcp, noise, yamux)                                   6.7 s  hs+rtt 84.1 ms                                │
+│pass        go-v0.52 x js-v3.x (tcp, noise, yamux)                                   7.1 s  hs+rtt 43.4 ms                                │
+│pass        js-v2.x x rust-v0.56 (tcp, noise, yamux)                                 7.1 s  hs+rtt 81.0 ms                                │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│↑↓ move · x next failure · Enter logs · q back to selection                                                                               │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

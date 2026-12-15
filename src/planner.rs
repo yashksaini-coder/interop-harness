@@ -59,7 +59,7 @@ pub fn plan(inp: PlanInput) -> Plan {
     let anchors: BTreeSet<String> = inp.anchors.clone().unwrap_or_else(|| default_anchors(inp.images)).into_iter().collect();
     let legacy: BTreeSet<String> = inp.images.implementations.iter().filter(|i| i.legacy).map(|i| i.id.clone()).collect();
     let mut p = Plan { lane: Some(inp.lane), changed: inp.changed.iter().cloned().collect(), anchors: anchors.iter().cloned().collect(), universe: all.len(), ..Default::default() };
-    let mut drop = |p: &mut Plan, why: &str| *p.dropped.entry(why.to_string()).or_insert(0) += 1;
+    let drop = |p: &mut Plan, why: &str| *p.dropped.entry(why.to_string()).or_insert(0) += 1;
     let peers: BTreeSet<String> = inp.changed.union(&anchors).cloned().collect();
     for t in all {
         if let Some(sel) = &inp.select {

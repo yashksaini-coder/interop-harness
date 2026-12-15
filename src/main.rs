@@ -1,43 +1,109 @@
-//! idesk: plan, run and judge libp2p interop tests on top of unified-testing's images.
+//! idesk: a standalone remake of libp2p unified-testing's transport runner.
+//! Same images.yaml, Dockerfiles and test contract; one Rust binary instead of Bash + yq +
+//! compose; prebuilt images by default; a TUI; and a resource budget sized for a medium VM.
 mod build;
 mod expectations;
+mod filter;
 mod fingerprint;
 mod model;
 mod planner;
 mod replay;
 mod report;
+mod resources;
 mod runner;
 mod store;
+mod suite;
+mod tui;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use expectations::Expectations;
 use fingerprint::Tree;
 use planner::{Lane, Plan, PlanInput};
+use model::Filters;
 use std::collections::BTreeSet;
+use std::sync::atomic::AtomicBool;
+use suite::{RepoArgs, RunOpts, Suite};
 
 #[derive(Parser)]
-#[command(name = "idesk", version, about = "Plan, run and judge libp2p interop tests (unified-testing images and contract)")]
+#[command(name = "idesk", version, about = "libp2p interop tests: pick implementations, pull prebuilt images, run, read the verdicts. Run with no command for the TUI.")]
 struct Cli {
     #[command(subcommand)]
-    cmd: Cmd,
-}
-
-#[derive(clap::Args, Clone)]
-struct RepoArgs {
-    /// Path to a unified-testing checkout
-    #[arg(long, default_value = ".")]
-    repo: String,
-    /// Test directory inside the repo
-    #[arg(long, default_value = "transport")]
-    test_dir: String,
-    /// Docker image name for an implementation
-    #[arg(long, default_value = "transport-implementations-{id}")]
-    image_template: String,
+    cmd: Option<Cmd>,
 }
 
 #[derive(Subcommand)]
 enum Cmd {
+    /// Interactive TUI: choose implementations and transports, run, watch, read logs
+    Tui {
+        #[command(flatten)]
+        r: RepoArgs,
+        #[command(flatten)]
+        o: RunOpts,
+    },
+    /// Run tests chosen with unified-testing's flags (or a plan from `idesk plan`)
+    Run {
+        #[command(flatten)]
+        r: RepoArgs,
+        #[command(flatten)]
+        f: Filters,
+        #[command(flatten)]
+        o: RunOpts,
+        /// Exact implementation ids (comma-separated); applied on top of the filters
+        #[arg(long, value_delimiter = ',')]
+        ids: Vec<String>,
+        /// Run this plan.json instead of the filters
+        #[arg(long)]
+        plan: Option<String>,
+        /// Print the selected tests and exit
+        #[arg(long)]
+        list_tests: bool,
+        /// Print the implementations the selection needs and how each image would be obtained
+        #[arg(long)]
+        list_images: bool,
+        /// With --list-tests, also print the tests the filters left out
+        #[arg(long)]
+        show_ignored: bool,
+        /// Accepted for unified-testing compatibility (idesk never prompts)
+        #[arg(short = 'y', long)]
+        yes: bool,
+    },
+    /// Get images (local, registry, or build) without running tests
+    #[command(alias = "build")]
+    Images {
+        #[command(flatten)]
+        r: RepoArgs,
+        #[command(flatten)]
+        f: Filters,
+        #[command(flatten)]
+        o: RunOpts,
+        /// Exact implementation ids (comma-separated) instead of filters
+        #[arg(long, value_delimiter = ',')]
+        ids: Vec<String>,
+        /// Take the image list from a plan (images_needed)
+        #[arg(long)]
+        plan: Option<String>,
+        /// Only print what would be pulled or built
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Free disk: drop implementation images, stale fingerprints, build cache and fetched sources
+    Prune {
+        #[command(flatten)]
+        r: RepoArgs,
+        /// Keep images of these implementation ids (comma-separated)
+        #[arg(long, value_delimiter = ',')]
+        keep: Vec<String>,
+        #[arg(long)]
+        cache_dir: Option<String>,
+    },
+    /// Check this machine: docker, git, patch, CPU/RAM budget, disk, registry
+    Doctor {
+        #[command(flatten)]
+        r: RepoArgs,
+        #[arg(long, env = "IDESK_REGISTRY")]
+        registry: Option<String>,
+    },
     /// Show the test universe: impls, anchors, test counts
     List {
         #[command(flatten)]
@@ -84,53 +150,6 @@ enum Cmd {
         #[arg(long, default_value = "plan.json")]
         out: String,
     },
-    /// Run a plan
-    Run {
-        #[command(flatten)]
-        r: RepoArgs,
-        #[arg(long, default_value = "plan.json")]
-        plan: String,
-        #[arg(long, default_value_t = 0)]
-        workers: usize,
-        #[arg(long, default_value_t = 120)]
-        timeout: u64,
-        #[arg(long, default_value_t = 1)]
-        retries: u32,
-        #[arg(long, default_value = "runs/latest")]
-        out: String,
-        #[arg(long)]
-        store: Option<String>,
-        #[arg(long, default_value = "redis:7-alpine")]
-        redis_image: String,
-        /// unified-testing's redis-proxy image, used for legacy implementations
-        #[arg(long, default_value = "libp2p-redis-proxy")]
-        proxy_image: String,
-    },
-    /// Build or fetch the images a plan needs, keyed by content fingerprint
-    Build {
-        #[command(flatten)]
-        r: RepoArgs,
-        /// Take the image list from a plan (images_needed)
-        #[arg(long)]
-        plan: Option<String>,
-        /// Or name implementation ids directly (comma-separated)
-        #[arg(long, value_delimiter = ',')]
-        ids: Vec<String>,
-        /// Registry to pull from and push to, e.g. localhost:5000 or an ECR host
-        #[arg(long)]
-        registry: Option<String>,
-        /// unified-testing cache dir (GitHub snapshots)
-        #[arg(long, default_value = "/srv/cache")]
-        cache_dir: String,
-        #[arg(long, default_value = "runs/build")]
-        out: String,
-        /// Only print what would be built or reused
-        #[arg(long)]
-        dry_run: bool,
-        /// Do not push newly built images to the registry
-        #[arg(long)]
-        no_push: bool,
-    },
     /// Compare unified-testing's PR selection with idesk's over past commits
     Replay {
         #[command(flatten)]
@@ -151,8 +170,88 @@ fn load_head(r: &RepoArgs, head: &Option<String>) -> Result<(Tree, model::Images
     Ok((tree, images))
 }
 
+fn image_line(r: &build::ImageResult) {
+    println!("{:<20} {:<34} {:>7.1} s  {}{}", r.outcome, r.id, r.seconds, r.fingerprint, r.note.as_ref().map(|n| format!("  ({n})")).unwrap_or_default());
+}
+
 fn main() -> Result<()> {
-    match Cli::parse().cmd {
+    let cmd = Cli::parse().cmd.unwrap_or_else(|| {
+        let cli = Cli::parse_from(["idesk", "tui"]);
+        cli.cmd.unwrap()
+    });
+    match cmd {
+        Cmd::Tui { r, o } => {
+            let s = Suite::load(&r)?;
+            tui::run(s, o)?;
+        }
+        Cmd::Run { r, f, o, ids, plan, list_tests, list_images, show_ignored, yes: _ } => {
+            let s = Suite::load(&r)?;
+            let exp = suite::load_expectations(&o)?;
+            let (p, sel) = match &plan {
+                Some(pf) => (serde_json::from_str::<Plan>(&std::fs::read_to_string(pf)?)?, None),
+                None => {
+                    let mut sel = model::select(&s.images, &f)?;
+                    if !ids.is_empty() {
+                        let (keep, drop): (Vec<_>, Vec<_>) = sel.selected.into_iter().partition(|t| ids.contains(&t.dialer) && ids.contains(&t.listener));
+                        sel.selected = keep;
+                        sel.ignored.extend(drop);
+                    }
+                    (s.plan(&sel, exp.as_ref()), Some(sel))
+                }
+            };
+            if list_tests {
+                for t in &p.tests {
+                    println!("{}", t.test.name);
+                }
+                if show_ignored {
+                    if let Some(sel) = &sel {
+                        for t in &sel.ignored {
+                            println!("IGNORED {}", t.name);
+                        }
+                    }
+                }
+                eprintln!("{} selected, {} ignored", p.tests.len(), sel.as_ref().map(|x| x.ignored.len()).unwrap_or(0));
+                return Ok(());
+            }
+            if list_images {
+                let cfg = s.build_config(&o, true);
+                build::build(&cfg, &s.images, &s.fps, &p.images_needed, &image_line)?;
+                return Ok(());
+            }
+            let budget = resources::budget(o.workers);
+            eprintln!("{} tests, {} images; {} workers ({}), {} MB memory", p.tests.len(), p.images_needed.len(), budget.workers, budget.reason, budget.mem_mb);
+            let br = s.ensure_images(&o, &p.images_needed, &image_line)?;
+            eprintln!("images ready in {:.1} s: {:?}", br.wall_s, br.counts);
+            let cancel = AtomicBool::new(false);
+            let t0 = std::time::Instant::now();
+            let (results, counts) = s.execute(&o, &p, &budget, &runner::print_progress, &cancel)?;
+            println!("{} tests in {:.1} s: {:?}", results.len(), t0.elapsed().as_secs_f64(), counts);
+            println!("results: {0}/results.yaml  summary: {0}/summary.md", o.out);
+            let bad = ["fail", "timeout", "infra"].iter().map(|v| counts.get(*v).copied().unwrap_or(0)).sum::<usize>();
+            std::process::exit(if bad > 0 { 1 } else { 0 });
+        }
+        Cmd::Images { r, f, o, ids, plan, dry_run } => {
+            let s = Suite::load(&r)?;
+            let mut want = ids;
+            if let Some(pf) = plan {
+                want.extend(serde_json::from_str::<Plan>(&std::fs::read_to_string(pf)?)?.images_needed);
+            }
+            if want.is_empty() {
+                let sel = model::select(&s.images, &f)?;
+                want = suite::needed(sel.selected.iter());
+            }
+            let rep = if dry_run { build::build(&s.build_config(&o, true), &s.images, &s.fps, &want, &image_line)? } else { s.ensure_images(&o, &want, &image_line)? };
+            println!("{} images in {:.1} s: {:?}", rep.images.len(), rep.wall_s, rep.counts);
+            if rep.counts.contains_key("failed") || rep.counts.contains_key("missing") {
+                std::process::exit(1);
+            }
+        }
+        Cmd::Prune { r, keep, cache_dir } => {
+            let s = Suite::load(&r)?;
+            let rep = resources::prune(&r.image_template, &keep, &s.fps, Some(&cache_dir.unwrap_or_else(build::default_cache_dir)))?;
+            println!("removed {} images; build cache: {}; free {:.1} -> {:.1} GB", rep.removed_images.len(), rep.build_cache, rep.free_gb_before.unwrap_or(0.0), rep.free_gb_after.unwrap_or(0.0));
+        }
+        Cmd::Doctor { r, registry } => doctor(&r, registry.as_deref()),
         Cmd::List { r } => {
             let (_, images) = load_head(&r, &None)?;
             let all = model::enumerate(&images);
@@ -215,53 +314,6 @@ fn main() -> Result<()> {
             println!("images needed: {}, to build: {} ({})", p.images_needed.len(), p.images_to_build.len(), p.images_to_build.join(", "));
             println!("wrote {out}");
         }
-        Cmd::Run { r, plan, workers, timeout, retries, out, store, redis_image, proxy_image } => {
-            let p: Plan = serde_json::from_str(&std::fs::read_to_string(&plan)?)?;
-            let (_, images) = load_head(&r, &None)?;
-            let legacy = images.implementations.iter().filter(|i| i.legacy).map(|i| i.id.clone()).collect();
-            let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2);
-            let cfg = runner::RunConfig { workers: if workers == 0 { cpus } else { workers }, timeout_s: timeout, image_template: r.image_template.clone(), out_dir: out.clone(), retries, redis_image, legacy, proxy_image };
-            let ids: Vec<String> = p.images_needed.clone();
-            let image_ids = runner::image_ids(&r.image_template, &ids);
-            let started = store::now();
-            let t0 = std::time::Instant::now();
-            let results = runner::run_plan(&cfg, &p, &image_ids)?;
-            let wall = t0.elapsed().as_secs_f64();
-            let (counts, by_phase) = report::counts(&results);
-            let rep = report::RunReport { schema: "idesk/results/v1", lane: format!("{:?}", p.lane.unwrap_or(Lane::Full)).to_lowercase(), started_unix: started, wall_s: wall, workers: cfg.workers, host_cpus: cpus, counts: counts.clone(), failed_by_phase: by_phase, tests: &results };
-            report::write(&out, &rep)?;
-            if let Some(sp) = store {
-                let st = store::ResultStore::open(&sp)?;
-                let rows: Vec<store::StoredResult> = results
-                    .iter()
-                    .filter_map(|t| Some(store::StoredResult { key: store::key(t.dialer_image.as_ref()?, t.listener_image.as_ref()?, &t.planned.test), name: t.planned.test.name.clone(), verdict: t.verdict.clone(), finished_unix: store::now() }))
-                    .collect();
-                st.append(&rows)?;
-            }
-            println!("{} tests in {:.1} s: {:?}", results.len(), wall, counts);
-            println!("report: {out}/summary.md");
-            let bad = ["fail", "timeout", "infra"].iter().map(|v| counts.get(*v).copied().unwrap_or(0)).sum::<usize>();
-            std::process::exit(if bad > 0 { 1 } else { 0 });
-        }
-        Cmd::Build { r, plan, ids, registry, cache_dir, out, dry_run, no_push } => {
-            let (tree, images) = load_head(&r, &None)?;
-            let fps = build::fingerprints(&tree, &r.test_dir, &images)?;
-            let mut want: Vec<String> = ids;
-            if let Some(p) = plan {
-                let p: Plan = serde_json::from_str(&std::fs::read_to_string(&p)?)?;
-                want.extend(p.images_needed);
-            }
-            if want.is_empty() {
-                anyhow::bail!("give --plan or --ids");
-            }
-            let cfg = build::BuildConfig { repo: r.repo.clone(), test_dir: r.test_dir.clone(), image_template: r.image_template.clone(), registry, cache_dir, out_dir: out.clone(), dry_run, push: !no_push };
-            let rep = build::build(&cfg, &images, &fps, &want)?;
-            println!("{} images in {:.1} s: {:?}", rep.images.len(), rep.wall_s, rep.counts);
-            println!("report: {out}/build-report.json");
-            if rep.counts.contains_key("failed") {
-                std::process::exit(1);
-            }
-        }
         Cmd::Replay { r, since, out } => {
             let csv = replay::replay(&r.repo, &r.test_dir, &since)?;
             std::fs::write(&out, &csv)?;
@@ -269,4 +321,37 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn doctor(r: &RepoArgs, registry: Option<&str>) {
+    let check = |name: &str, ok: bool, detail: String| println!("{} {:<14} {}", if ok { "ok  " } else { "FAIL" }, name, detail);
+    let ver = |cmd: &str, arg: &str| std::process::Command::new(cmd).arg(arg).output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").to_string());
+    let d = runner::docker(&["version", "--format", "{{.Server.Version}}"]).ok().filter(|(c, _, _)| *c == 0).map(|(_, o, _)| o.trim().to_string());
+    check("docker", d.is_some(), d.map(|v| format!("server {v}")).unwrap_or_else(|| "daemon not reachable".into()));
+    for (c, a) in [("git", "--version"), ("patch", "--version")] {
+        let v = ver(c, a);
+        check(c, v.is_some(), v.unwrap_or_else(|| "not found (needed only to build from source)".into()));
+    }
+    let b = resources::budget(0);
+    check("budget", true, format!("{} CPUs, {} MB memory -> {} workers ({})", b.cpus, b.mem_mb, b.workers, b.reason));
+    let root = resources::docker_root();
+    let free = resources::free_gb(&root);
+    check("disk", free.map(|g| g >= 10.0).unwrap_or(false), format!("{:.1} GB free on {root} (10+ GB recommended when pulling, 50+ GB to build everything)", free.unwrap_or(0.0)));
+    match Suite::load(r) {
+        Ok(s) => {
+            let n = model::enumerate(&s.images).len();
+            check("images.yaml", true, format!("{} implementations, {} tests in the full matrix", s.images.implementations.len(), n));
+        }
+        Err(e) => check("images.yaml", false, format!("{e:#}")),
+    }
+    match registry {
+        None => println!("{} {:<14} {}", "note", "registry", "none set: every image will be built locally (set --registry or IDESK_REGISTRY)"),
+        Some(reg) => {
+            let host = reg.split('/').next().unwrap_or(reg);
+            let ok = std::process::Command::new("curl").args(["-s", "-o", "/dev/null", "-w", "%{http_code}", &format!("https://{host}/v2/")]).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).to_string());
+            let reachable = ok.as_deref().map(|c| c == "200" || c == "401").unwrap_or(false)
+                || std::process::Command::new("curl").args(["-sf", "-o", "/dev/null", &format!("http://{host}/v2/")]).status().map(|s| s.success()).unwrap_or(false);
+            check("registry", reachable, format!("{reg} (HTTP {})", ok.unwrap_or_default()));
+        }
+    }
 }

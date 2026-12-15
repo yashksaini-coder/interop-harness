@@ -1,0 +1,1950 @@
+metadata:
+  testPass: transport-1d2cc8aa-180628-15-12-2026
+  startedAt: 2026-12-15T18:06:29Z
+  completedAt: 2026-12-15T18:17:47Z
+  duration: 678s
+  platform: x86_64
+  os: Linux
+  workerCount: 2
+
+summary:
+  total: 189
+  passed: 189
+  failed: 0
+
+tests:
+  - name: rust-v0.56 x rust-v0.56 (tcp, noise, yamux)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 5.423
+      ping_rtt: 0.194
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (tcp, noise, mplex)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 4.032
+      ping_rtt: 0.044
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (tcp, tls, yamux)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 12.385
+      ping_rtt: 0.361
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (tcp, tls, mplex)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: tls
+    muxer: mplex
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 2.915
+      ping_rtt: 0.041
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (ws, noise, yamux)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 4.859
+      ping_rtt: 0.786
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (ws, noise, mplex)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 3.973
+      ping_rtt: 0.441
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (ws, tls, yamux)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 4.906
+      ping_rtt: 0.276
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (ws, tls, mplex)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: tls
+    muxer: mplex
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 4.627
+      ping_rtt: 0.232
+      unit: ms
+  - name: rust-v0.56 x rust-v0.56 (quic-v1)
+    dialer: rust-v0.56
+    listener: rust-v0.56
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 0s
+    latency:
+      handshake_plus_one_rtt: 7.091
+      ping_rtt: 0.371
+      unit: ms
+  - name: rust-v0.56 x go-v0.50 (tcp, noise, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 7.807
+      ping_rtt: 0.626
+      unit: ms
+  - name: rust-v0.56 x go-v0.50 (tcp, tls, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 9.67
+      ping_rtt: 0.397
+      unit: ms
+  - name: rust-v0.56 x go-v0.50 (ws, noise, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.50
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 5.514
+      ping_rtt: 0.409
+      unit: ms
+  - name: rust-v0.56 x go-v0.50 (ws, tls, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.50
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 6.487
+      ping_rtt: 1.373
+      unit: ms
+  - name: rust-v0.56 x go-v0.50 (quic-v1)
+    dialer: rust-v0.56
+    listener: go-v0.50
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 0s
+    latency:
+      handshake_plus_one_rtt: 9.645
+      ping_rtt: 0.42
+      unit: ms
+  - name: rust-v0.56 x go-v0.51 (tcp, noise, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 6.414
+      ping_rtt: 0.703
+      unit: ms
+  - name: rust-v0.56 x go-v0.51 (tcp, tls, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 7.007
+      ping_rtt: 0.213
+      unit: ms
+  - name: rust-v0.56 x go-v0.51 (ws, noise, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.51
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 5.18
+      ping_rtt: 0.303
+      unit: ms
+  - name: rust-v0.56 x go-v0.51 (ws, tls, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.51
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 5.785
+      ping_rtt: 0.363
+      unit: ms
+  - name: rust-v0.56 x go-v0.51 (quic-v1)
+    dialer: rust-v0.56
+    listener: go-v0.51
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 7.321
+      ping_rtt: 0.647
+      unit: ms
+  - name: rust-v0.56 x go-v0.52 (tcp, noise, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 10.948
+      ping_rtt: 0.468
+      unit: ms
+  - name: rust-v0.56 x go-v0.52 (tcp, tls, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 5.462
+      ping_rtt: 0.246
+      unit: ms
+  - name: rust-v0.56 x go-v0.52 (ws, noise, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.52
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 2s
+    latency:
+      handshake_plus_one_rtt: 4.304
+      ping_rtt: 0.243
+      unit: ms
+  - name: rust-v0.56 x go-v0.52 (ws, tls, yamux)
+    dialer: rust-v0.56
+    listener: go-v0.52
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 20.957
+      ping_rtt: 0.207
+      unit: ms
+  - name: rust-v0.56 x go-v0.52 (quic-v1)
+    dialer: rust-v0.56
+    listener: go-v0.52
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+      handshake_plus_one_rtt: 8.587
+      ping_rtt: 1.055
+      unit: ms
+  - name: rust-v0.56 x js-v2.x (tcp, noise, mplex)
+    dialer: rust-v0.56
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 7s
+    latency:
+      handshake_plus_one_rtt: 43.021
+      ping_rtt: 5.477
+      unit: ms
+  - name: rust-v0.56 x js-v2.x (tcp, noise, yamux)
+    dialer: rust-v0.56
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 51.008
+      ping_rtt: 8.179
+      unit: ms
+  - name: rust-v0.56 x js-v2.x (ws, noise, yamux)
+    dialer: rust-v0.56
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 107.38
+      ping_rtt: 9.307
+      unit: ms
+  - name: rust-v0.56 x js-v2.x (ws, noise, mplex)
+    dialer: rust-v0.56
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 44.965
+      ping_rtt: 2.858
+      unit: ms
+  - name: rust-v0.56 x js-v3.x (tcp, noise, mplex)
+    dialer: rust-v0.56
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 9s
+    latency:
+      handshake_plus_one_rtt: 28.682
+      ping_rtt: 6.287
+      unit: ms
+  - name: rust-v0.56 x js-v3.x (tcp, noise, yamux)
+    dialer: rust-v0.56
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 9s
+    latency:
+      handshake_plus_one_rtt: 33.907
+      ping_rtt: 9.15
+      unit: ms
+  - name: rust-v0.56 x js-v3.x (ws, noise, mplex)
+    dialer: rust-v0.56
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 69.416
+      ping_rtt: 38.164
+      unit: ms
+  - name: rust-v0.56 x js-v3.x (ws, noise, yamux)
+    dialer: rust-v0.56
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 9s
+    latency:
+      handshake_plus_one_rtt: 56.767
+      ping_rtt: 9.843
+      unit: ms
+  - name: go-v0.50 x rust-v0.56 (tcp, noise, yamux)
+    dialer: go-v0.50
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x rust-v0.56 (tcp, tls, yamux)
+    dialer: go-v0.50
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x rust-v0.56 (ws, noise, yamux)
+    dialer: go-v0.50
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x rust-v0.56 (ws, tls, yamux)
+    dialer: go-v0.50
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x rust-v0.56 (quic-v1)
+    dialer: go-v0.50
+    listener: rust-v0.56
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.50 (webtransport)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.50 x go-v0.50 (tcp, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.50 (tcp, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.50 (wss, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.50 (wss, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.50 (ws, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.50 x go-v0.50 (ws, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.50 (quic-v1)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.50 (webrtc-direct)
+    dialer: go-v0.50
+    listener: go-v0.50
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 2s
+    latency:
+  - name: go-v0.50 x go-v0.51 (webtransport)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (tcp, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (tcp, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (wss, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (wss, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (ws, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (ws, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (quic-v1)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.51 (webrtc-direct)
+    dialer: go-v0.50
+    listener: go-v0.51
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (webtransport)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (tcp, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (tcp, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (wss, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (wss, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (ws, noise, yamux)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (ws, tls, yamux)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (quic-v1)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x go-v0.52 (webrtc-direct)
+    dialer: go-v0.50
+    listener: go-v0.52
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x js-v2.x (tcp, noise, yamux)
+    dialer: go-v0.50
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.50 x js-v2.x (ws, noise, yamux)
+    dialer: go-v0.50
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.50 x js-v3.x (tcp, noise, yamux)
+    dialer: go-v0.50
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.50 x js-v3.x (ws, noise, yamux)
+    dialer: go-v0.50
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.51 x rust-v0.56 (tcp, noise, yamux)
+    dialer: go-v0.51
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x rust-v0.56 (tcp, tls, yamux)
+    dialer: go-v0.51
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.50 x js-v3.x (webrtc-direct)
+    dialer: go-v0.50
+    listener: js-v3.x
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.51 x rust-v0.56 (ws, noise, yamux)
+    dialer: go-v0.51
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x rust-v0.56 (ws, tls, yamux)
+    dialer: go-v0.51
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x rust-v0.56 (quic-v1)
+    dialer: go-v0.51
+    listener: rust-v0.56
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (webtransport)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (tcp, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.51 x go-v0.50 (tcp, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (wss, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (wss, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (ws, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (ws, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (quic-v1)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.50 (webrtc-direct)
+    dialer: go-v0.51
+    listener: go-v0.50
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (webtransport)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (tcp, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (tcp, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (wss, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (wss, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (ws, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (ws, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (quic-v1)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.51 (webrtc-direct)
+    dialer: go-v0.51
+    listener: go-v0.51
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (webtransport)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (tcp, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.51 x go-v0.52 (tcp, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (wss, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (wss, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (ws, noise, yamux)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (ws, tls, yamux)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (quic-v1)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x go-v0.52 (webrtc-direct)
+    dialer: go-v0.51
+    listener: go-v0.52
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 2s
+    latency:
+  - name: go-v0.51 x js-v2.x (tcp, noise, yamux)
+    dialer: go-v0.51
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 7s
+    latency:
+  - name: go-v0.51 x js-v2.x (ws, noise, yamux)
+    dialer: go-v0.51
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 9s
+    latency:
+  - name: go-v0.51 x js-v3.x (tcp, noise, yamux)
+    dialer: go-v0.51
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.51 x js-v3.x (ws, noise, yamux)
+    dialer: go-v0.51
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.52 x rust-v0.56 (tcp, noise, yamux)
+    dialer: go-v0.52
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.51 x js-v3.x (webrtc-direct)
+    dialer: go-v0.51
+    listener: js-v3.x
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.52 x rust-v0.56 (tcp, tls, yamux)
+    dialer: go-v0.52
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x rust-v0.56 (ws, noise, yamux)
+    dialer: go-v0.52
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x rust-v0.56 (ws, tls, yamux)
+    dialer: go-v0.52
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x rust-v0.56 (quic-v1)
+    dialer: go-v0.52
+    listener: rust-v0.56
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.50 (webtransport)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.52 x go-v0.50 (tcp, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.50 (tcp, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.52 x go-v0.50 (wss, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.52 x go-v0.50 (wss, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 2s
+    latency:
+  - name: go-v0.52 x go-v0.50 (ws, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.50 (ws, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.50 (quic-v1)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.50 (webrtc-direct)
+    dialer: go-v0.52
+    listener: go-v0.50
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (webtransport)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (tcp, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (tcp, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (wss, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (wss, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (ws, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (ws, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (quic-v1)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.51 (webrtc-direct)
+    dialer: go-v0.52
+    listener: go-v0.51
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.52 (webtransport)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: webtransport
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.52 (tcp, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.52 (tcp, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 0s
+    latency:
+  - name: go-v0.52 x go-v0.52 (wss, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 2s
+    latency:
+  - name: go-v0.52 x go-v0.52 (wss, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: wss
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.52 (ws, noise, yamux)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.52 (ws, tls, yamux)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: ws
+    secureChannel: tls
+    muxer: yamux
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.52 (quic-v1)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: quic-v1
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x go-v0.52 (webrtc-direct)
+    dialer: go-v0.52
+    listener: go-v0.52
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 1s
+    latency:
+  - name: go-v0.52 x js-v2.x (tcp, noise, yamux)
+    dialer: go-v0.52
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 7s
+    latency:
+  - name: go-v0.52 x js-v2.x (ws, noise, yamux)
+    dialer: go-v0.52
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 7s
+    latency:
+  - name: go-v0.52 x js-v3.x (tcp, noise, yamux)
+    dialer: go-v0.52
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.52 x js-v3.x (ws, noise, yamux)
+    dialer: go-v0.52
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+  - name: go-v0.52 x js-v3.x (webrtc-direct)
+    dialer: go-v0.52
+    listener: js-v3.x
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 8s
+    latency:
+  - name: js-v2.x x rust-v0.56 (tcp, noise, yamux)
+    dialer: js-v2.x
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 7s
+    latency:
+      handshake_plus_one_rtt: 80
+      ping_rtt: 20
+      unit: ms
+  - name: js-v2.x x rust-v0.56 (tcp, noise, mplex)
+    dialer: js-v2.x
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 82
+      ping_rtt: 54
+      unit: ms
+  - name: js-v2.x x rust-v0.56 (ws, noise, yamux)
+    dialer: js-v2.x
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 71
+      ping_rtt: 29
+      unit: ms
+  - name: js-v2.x x rust-v0.56 (ws, noise, mplex)
+    dialer: js-v2.x
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 104
+      ping_rtt: 55
+      unit: ms
+  - name: js-v2.x x go-v0.50 (tcp, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 7s
+    latency:
+      handshake_plus_one_rtt: 76
+      ping_rtt: 44
+      unit: ms
+  - name: js-v2.x x go-v0.50 (wss, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.50
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 7s
+    latency:
+      handshake_plus_one_rtt: 121
+      ping_rtt: 19
+      unit: ms
+  - name: js-v2.x x go-v0.50 (ws, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.50
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 79
+      ping_rtt: 23
+      unit: ms
+  - name: js-v2.x x go-v0.51 (tcp, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 102
+      ping_rtt: 17
+      unit: ms
+  - name: js-v2.x x go-v0.51 (wss, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.51
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 116
+      ping_rtt: 22
+      unit: ms
+  - name: js-v2.x x go-v0.51 (ws, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.51
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 56
+      ping_rtt: 21
+      unit: ms
+  - name: js-v2.x x go-v0.52 (tcp, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 59
+      ping_rtt: 36
+      unit: ms
+  - name: js-v2.x x go-v0.52 (wss, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.52
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 180
+      ping_rtt: 21
+      unit: ms
+  - name: js-v2.x x go-v0.52 (ws, noise, yamux)
+    dialer: js-v2.x
+    listener: go-v0.52
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 105
+      ping_rtt: 33
+      unit: ms
+  - name: js-v2.x x js-v2.x (tcp, noise, yamux)
+    dialer: js-v2.x
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 15s
+    latency:
+      handshake_plus_one_rtt: 208
+      ping_rtt: 96
+      unit: ms
+  - name: js-v2.x x js-v2.x (tcp, noise, mplex)
+    dialer: js-v2.x
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 14s
+    latency:
+      handshake_plus_one_rtt: 74
+      ping_rtt: 17
+      unit: ms
+  - name: js-v2.x x js-v2.x (ws, noise, yamux)
+    dialer: js-v2.x
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 15s
+    latency:
+      handshake_plus_one_rtt: 295
+      ping_rtt: 110
+      unit: ms
+  - name: js-v2.x x js-v2.x (ws, noise, mplex)
+    dialer: js-v2.x
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 13s
+    latency:
+      handshake_plus_one_rtt: 96
+      ping_rtt: 54
+      unit: ms
+  - name: js-v2.x x js-v3.x (tcp, noise, yamux)
+    dialer: js-v2.x
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 15s
+    latency:
+      handshake_plus_one_rtt: 180
+      ping_rtt: 30
+      unit: ms
+  - name: js-v2.x x js-v3.x (tcp, noise, mplex)
+    dialer: js-v2.x
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 14s
+    latency:
+      handshake_plus_one_rtt: 72
+      ping_rtt: 41
+      unit: ms
+  - name: js-v2.x x js-v3.x (ws, noise, yamux)
+    dialer: js-v2.x
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 15s
+    latency:
+      handshake_plus_one_rtt: 261
+      ping_rtt: 85
+      unit: ms
+  - name: js-v2.x x js-v3.x (ws, noise, mplex)
+    dialer: js-v2.x
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 15s
+    latency:
+      handshake_plus_one_rtt: 135
+      ping_rtt: 43
+      unit: ms
+  - name: js-v3.x x rust-v0.56 (tcp, noise, yamux)
+    dialer: js-v3.x
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 90
+      ping_rtt: 3
+      unit: ms
+  - name: js-v3.x x rust-v0.56 (tcp, noise, mplex)
+    dialer: js-v3.x
+    listener: rust-v0.56
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 49
+      ping_rtt: 8
+      unit: ms
+  - name: js-v3.x x rust-v0.56 (ws, noise, yamux)
+    dialer: js-v3.x
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 98
+      ping_rtt: 8
+      unit: ms
+  - name: js-v3.x x rust-v0.56 (ws, noise, mplex)
+    dialer: js-v3.x
+    listener: rust-v0.56
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 64
+      ping_rtt: 2
+      unit: ms
+  - name: js-v3.x x go-v0.50 (tcp, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.50
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 93
+      ping_rtt: 8
+      unit: ms
+  - name: js-v3.x x go-v0.50 (wss, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.50
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 115
+      ping_rtt: 13
+      unit: ms
+  - name: js-v3.x x go-v0.50 (ws, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.50
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 99
+      ping_rtt: 1
+      unit: ms
+  - name: js-v3.x x go-v0.50 (webrtc-direct)
+    dialer: js-v3.x
+    listener: go-v0.50
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 590
+      ping_rtt: 2
+      unit: ms
+  - name: js-v3.x x go-v0.51 (tcp, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.51
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 7s
+    latency:
+      handshake_plus_one_rtt: 78
+      ping_rtt: 7
+      unit: ms
+  - name: js-v3.x x go-v0.51 (wss, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.51
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 117
+      ping_rtt: 13
+      unit: ms
+  - name: js-v3.x x go-v0.51 (ws, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.51
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 9s
+    latency:
+      handshake_plus_one_rtt: 143
+      ping_rtt: 44
+      unit: ms
+  - name: js-v3.x x go-v0.51 (webrtc-direct)
+    dialer: js-v3.x
+    listener: go-v0.51
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 9s
+    latency:
+      handshake_plus_one_rtt: 580
+      ping_rtt: 1
+      unit: ms
+  - name: js-v3.x x go-v0.52 (tcp, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.52
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 75
+      ping_rtt: 9
+      unit: ms
+  - name: js-v3.x x go-v0.52 (wss, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.52
+    transport: wss
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 9s
+    latency:
+      handshake_plus_one_rtt: 110
+      ping_rtt: 16
+      unit: ms
+  - name: js-v3.x x go-v0.52 (ws, noise, yamux)
+    dialer: js-v3.x
+    listener: go-v0.52
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 99
+      ping_rtt: 14
+      unit: ms
+  - name: js-v3.x x go-v0.52 (webrtc-direct)
+    dialer: js-v3.x
+    listener: go-v0.52
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 9s
+    latency:
+      handshake_plus_one_rtt: 583
+      ping_rtt: 2
+      unit: ms
+  - name: js-v3.x x js-v2.x (tcp, noise, yamux)
+    dialer: js-v3.x
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 14s
+    latency:
+      handshake_plus_one_rtt: 165
+      ping_rtt: 5
+      unit: ms
+  - name: js-v3.x x js-v2.x (tcp, noise, mplex)
+    dialer: js-v3.x
+    listener: js-v2.x
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 15s
+    latency:
+      handshake_plus_one_rtt: 81
+      ping_rtt: 7
+      unit: ms
+  - name: js-v3.x x js-v2.x (ws, noise, yamux)
+    dialer: js-v3.x
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 13s
+    latency:
+      handshake_plus_one_rtt: 182
+      ping_rtt: 2
+      unit: ms
+  - name: js-v3.x x js-v2.x (ws, noise, mplex)
+    dialer: js-v3.x
+    listener: js-v2.x
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 13s
+    latency:
+      handshake_plus_one_rtt: 91
+      ping_rtt: 2
+      unit: ms
+  - name: js-v3.x x js-v3.x (tcp, noise, yamux)
+    dialer: js-v3.x
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 14s
+    latency:
+      handshake_plus_one_rtt: 128
+      ping_rtt: 8
+      unit: ms
+  - name: js-v3.x x js-v3.x (tcp, noise, mplex)
+    dialer: js-v3.x
+    listener: js-v3.x
+    transport: tcp
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 14s
+    latency:
+      handshake_plus_one_rtt: 61
+      ping_rtt: 4
+      unit: ms
+  - name: js-v3.x x js-v3.x (ws, noise, yamux)
+    dialer: js-v3.x
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: yamux
+    status: pass
+    duration: 14s
+    latency:
+      handshake_plus_one_rtt: 203
+      ping_rtt: 4
+      unit: ms
+  - name: js-v3.x x js-v3.x (ws, noise, mplex)
+    dialer: js-v3.x
+    listener: js-v3.x
+    transport: ws
+    secureChannel: noise
+    muxer: mplex
+    status: pass
+    duration: 14s
+    latency:
+      handshake_plus_one_rtt: 84
+      ping_rtt: 4
+      unit: ms
+  - name: js-v3.x x js-v3.x (webrtc-direct)
+    dialer: js-v3.x
+    listener: js-v3.x
+    transport: webrtc-direct
+    secureChannel: null
+    muxer: null
+    status: pass
+    duration: 8s
+    latency:
+      handshake_plus_one_rtt: 150
+      ping_rtt: 9
+      unit: ms

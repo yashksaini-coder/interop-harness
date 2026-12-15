@@ -104,3 +104,73 @@ pub fn write(dir: &str, rep: &RunReport) -> Result<()> {
     std::fs::write(format!("{dir}/summary.md"), markdown(rep))?;
     Ok(())
 }
+
+fn iso(unix: f64) -> String {
+    // civil-from-days (Howard Hinnant), UTC, no extra crates
+    let secs = unix as i64;
+    let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", rem / 3600, rem % 3600 / 60, rem % 60)
+}
+
+fn uname(flag: &str) -> String {
+    std::process::Command::new("uname").arg(flag).output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default()
+}
+
+/// unified-testing's results.yaml, same layout, so its dashboard script and anyone reading
+/// the file keep working. Status is pass|fail as upstream: idesk's richer verdict is in
+/// results.json; flaky and xpass count as pass, everything else as fail.
+pub fn results_yaml(rep: &RunReport, test_pass: &str) -> String {
+    let pass = |v: &str| matches!(v, "pass" | "flaky" | "xpass");
+    let passed = rep.tests.iter().filter(|t| pass(&t.verdict)).count();
+    let mut s = format!(
+        "metadata:\n  testPass: {test_pass}\n  startedAt: {}\n  completedAt: {}\n  duration: {}s\n  platform: {}\n  os: {}\n  workerCount: {}\n\nsummary:\n  total: {}\n  passed: {}\n  failed: {}\n\ntests:\n",
+        iso(rep.started_unix),
+        iso(rep.started_unix + rep.wall_s),
+        rep.wall_s.round() as u64,
+        uname("-m"),
+        uname("-s"),
+        rep.workers,
+        rep.tests.len(),
+        passed,
+        rep.tests.len() - passed
+    );
+    for t in rep.tests {
+        let c = &t.planned.test;
+        let last = t.attempts.last();
+        let dur = last.map(|a| (a.total_ms / 1000.0).round() as u64).unwrap_or(0);
+        s += &format!(
+            "  - name: {}\n    dialer: {}\n    listener: {}\n    transport: {}\n    secureChannel: {}\n    muxer: {}\n    status: {}\n    duration: {dur}s\n",
+            c.name,
+            c.dialer,
+            c.listener,
+            c.transport,
+            c.secure.as_deref().unwrap_or("null"),
+            c.muxer.as_deref().unwrap_or("null"),
+            if pass(&t.verdict) { "pass" } else { "fail" }
+        );
+        if let Some(a) = t.attempts.iter().rev().find(|a| a.handshake_plus_one_rtt_ms.is_some()) {
+            s += &format!("    latency:\n      handshake_plus_one_rtt: {}\n", a.handshake_plus_one_rtt_ms.unwrap());
+            if let Some(p) = a.ping_rtt_ms {
+                s += &format!("      ping_rtt: {p}\n");
+            }
+            s += "      unit: ms\n";
+        }
+    }
+    s
+}
+
+pub fn write_all(dir: &str, rep: &RunReport, test_pass: &str) -> Result<()> {
+    write(dir, rep)?;
+    std::fs::write(format!("{dir}/results.yaml"), results_yaml(rep, test_pass))?;
+    Ok(())
+}

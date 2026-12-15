@@ -1,0 +1,193 @@
+//! The whole pipeline in one place, shared by `idesk run` and the TUI:
+//! load images.yaml -> select tests (unified flags) -> get images (pull first) -> run -> report.
+use crate::build::{self, BuildConfig, BuildReport, ImageMode, ImageResult};
+use crate::expectations::{Expect, Expectations};
+use crate::fingerprint::Tree;
+use crate::model::{self, ImagesFile, Selection, TestCase};
+use crate::planner::{Plan, PlannedTest};
+use crate::report;
+use crate::resources::{self, Budget};
+use crate::runner::{self, RunConfig, RunEvent, TestResult};
+use anyhow::{Context, Result};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::AtomicBool;
+
+#[derive(clap::Args, Clone, Debug)]
+pub struct RepoArgs {
+    /// Path to the interop repo (a unified-testing checkout; only images.yaml, images/ and lib/redis-proxy are read)
+    #[arg(long, default_value = ".")]
+    pub repo: String,
+    /// Test directory inside the repo
+    #[arg(long, default_value = "transport")]
+    pub test_dir: String,
+    /// Docker image name for an implementation
+    #[arg(long, default_value = "transport-implementations-{id}")]
+    pub image_template: String,
+}
+
+#[derive(clap::Args, Clone, Debug)]
+pub struct RunOpts {
+    /// Parallel tests; 0 = auto (CPUs, capped by memory)
+    #[arg(long, default_value_t = 0)]
+    pub workers: usize,
+    /// Seconds before a test counts as timed out
+    #[arg(long, default_value_t = 180)]
+    pub timeout: u64,
+    /// Reruns of a failed test (a pass on rerun is reported as flaky)
+    #[arg(long, default_value_t = 1)]
+    pub retries: u32,
+    /// Output directory (results.yaml, results.json, summary.md, logs/)
+    #[arg(long, default_value = "runs/latest")]
+    pub out: String,
+    /// Registry holding prebuilt images, e.g. ghcr.io/<owner> or <acct>.dkr.ecr.<region>.amazonaws.com
+    #[arg(long, env = "IDESK_REGISTRY")]
+    pub registry: Option<String>,
+    /// auto = local, then registry, then build; pull = never build; build = never pull
+    #[arg(long, value_enum, default_value = "auto")]
+    pub images: ImageMode,
+    /// Push images this run had to build (needs registry write access)
+    #[arg(long)]
+    pub push: bool,
+    /// Where fetched sources are kept (default $IDESK_CACHE or ~/.cache/idesk)
+    #[arg(long)]
+    pub cache_dir: Option<String>,
+    /// Prune images, build cache and sources when free disk drops below this many GB
+    #[arg(long, default_value_t = 8.0)]
+    pub min_free_gb: f64,
+    /// Remove this run's images and the build cache afterwards (smallest disk footprint)
+    #[arg(long)]
+    pub prune_after: bool,
+    /// expectations.yaml: skip / known-fail / flaky rules (optional; filters do the ignoring otherwise)
+    #[arg(long)]
+    pub expectations: Option<String>,
+    /// Append verdicts to this result store (JSON lines); `idesk plan --store` then skips pairs that already passed
+    #[arg(long)]
+    pub store: Option<String>,
+    #[arg(long, default_value = "redis:7-alpine")]
+    pub redis_image: String,
+    #[arg(long, default_value = "libp2p-redis-proxy")]
+    pub proxy_image: String,
+}
+
+pub struct Suite {
+    pub repo: RepoArgs,
+    pub images: ImagesFile,
+    pub fps: BTreeMap<String, String>,
+}
+
+impl Suite {
+    pub fn load(r: &RepoArgs) -> Result<Suite> {
+        let tree = Tree::WorkTree { repo: r.repo.clone() };
+        let path = format!("{}/images.yaml", r.test_dir);
+        let images = model::load_images(&tree.read(&path).with_context(|| format!("no {path} under {}; pass --repo", r.repo))?)?;
+        let fps = build::fingerprints(&tree, &r.test_dir, &images)?;
+        Ok(Suite { repo: r.clone(), images, fps })
+    }
+
+    pub fn legacy(&self) -> BTreeSet<String> {
+        self.images.implementations.iter().filter(|i| i.legacy).map(|i| i.id.clone()).collect()
+    }
+
+    pub fn plan(&self, sel: &Selection, exp: Option<&Expectations>) -> Plan {
+        let legacy = self.legacy();
+        let mut p = Plan { universe: sel.selected.len() + sel.ignored.len(), ..Default::default() };
+        if !sel.ignored.is_empty() {
+            p.dropped.insert("filtered out".into(), sel.ignored.len());
+        }
+        for t in &sel.selected {
+            let expect = exp.and_then(|e| e.lookup(t)).and_then(|r| r.expect);
+            if expect == Some(Expect::Skip) {
+                *p.dropped.entry("expectations: skip".into()).or_insert(0) += 1;
+                continue;
+            }
+            let is_legacy = legacy.contains(&t.dialer) || legacy.contains(&t.listener);
+            p.tests.push(PlannedTest { test: t.clone(), expect, legacy: is_legacy.then_some(true) });
+        }
+        p.images_needed = needed(p.tests.iter().map(|t| &t.test));
+        p
+    }
+
+    pub fn build_config(&self, o: &RunOpts, dry_run: bool) -> BuildConfig {
+        BuildConfig {
+            repo: self.repo.repo.clone(),
+            test_dir: self.repo.test_dir.clone(),
+            image_template: self.repo.image_template.clone(),
+            registry: o.registry.clone(),
+            cache_dir: o.cache_dir.clone().unwrap_or_else(build::default_cache_dir),
+            out_dir: format!("{}/build", o.out),
+            dry_run,
+            push: o.push,
+            mode: o.images,
+        }
+    }
+
+    /// Free space first if the disk is tight, then get every image the plan needs.
+    pub fn ensure_images(&self, o: &RunOpts, ids: &[String], progress: &(dyn Fn(&ImageResult) + Sync)) -> Result<BuildReport> {
+        let cfg = self.build_config(o, false);
+        let root = resources::docker_root();
+        if resources::free_gb(&root).map(|g| g < o.min_free_gb).unwrap_or(false) {
+            let r = resources::prune(&self.repo.image_template, ids, &self.fps, Some(&cfg.cache_dir))?;
+            eprintln!("disk below {} GB: pruned {} images, now {:.1} GB free", o.min_free_gb, r.removed_images.len(), r.free_gb_after.unwrap_or(0.0));
+        }
+        build::build(&cfg, &self.images, &self.fps, ids, progress)
+    }
+
+    pub fn run_config(&self, o: &RunOpts, b: &Budget) -> RunConfig {
+        RunConfig {
+            workers: b.workers,
+            timeout_s: o.timeout,
+            image_template: self.repo.image_template.clone(),
+            out_dir: o.out.clone(),
+            retries: o.retries,
+            redis_image: o.redis_image.clone(),
+            legacy: self.legacy(),
+            proxy_image: o.proxy_image.clone(),
+        }
+    }
+
+    /// Run a plan whose images are in place and write every report.
+    pub fn execute(&self, o: &RunOpts, plan: &Plan, budget: &Budget, progress: &(dyn Fn(RunEvent) + Sync), cancel: &AtomicBool) -> Result<(Vec<TestResult>, BTreeMap<String, usize>)> {
+        std::fs::create_dir_all(&o.out)?;
+        let cfg = self.run_config(o, budget);
+        let image_ids = runner::image_ids(&self.repo.image_template, &plan.images_needed);
+        let started = crate::store::now();
+        let t0 = std::time::Instant::now();
+        let results = runner::run_plan(&cfg, plan, &image_ids, progress, cancel)?;
+        let wall = t0.elapsed().as_secs_f64();
+        let (counts, by_phase) = report::counts(&results);
+        let rep = report::RunReport {
+            schema: "idesk/results/v1",
+            lane: "select".into(),
+            started_unix: started,
+            wall_s: wall,
+            workers: cfg.workers,
+            host_cpus: budget.cpus,
+            counts: counts.clone(),
+            failed_by_phase: by_phase,
+            tests: &results,
+        };
+        let pass_name = format!("{}-{}", self.repo.test_dir, started as u64);
+        report::write_all(&o.out, &rep, &pass_name)?;
+        if let Some(sp) = &o.store {
+            let st = crate::store::ResultStore::open(sp)?;
+            let rows: Vec<crate::store::StoredResult> = results
+                .iter()
+                .filter_map(|t| Some(crate::store::StoredResult { key: crate::store::key(t.dialer_image.as_ref()?, t.listener_image.as_ref()?, &t.planned.test), name: t.planned.test.name.clone(), verdict: t.verdict.clone(), finished_unix: crate::store::now() }))
+                .collect();
+            st.append(&rows)?;
+        }
+        if o.prune_after {
+            let _ = resources::prune(&self.repo.image_template, &[], &self.fps, None);
+        }
+        Ok((results, counts))
+    }
+}
+
+pub fn needed<'a>(tests: impl Iterator<Item = &'a TestCase>) -> Vec<String> {
+    let s: BTreeSet<String> = tests.flat_map(|t| [t.dialer.clone(), t.listener.clone()]).collect();
+    s.into_iter().collect()
+}
+
+pub fn load_expectations(o: &RunOpts) -> Result<Option<Expectations>> {
+    o.expectations.as_ref().map(|p| Expectations::load(p).with_context(|| format!("loading {p}"))).transpose()
+}

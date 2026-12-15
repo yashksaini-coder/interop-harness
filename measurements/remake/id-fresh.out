@@ -1,0 +1,8 @@
+registry-hit         go-v0.50                               0.5 s  2711022c40b093a1
+registry-hit         go-v0.51                               0.5 s  b1f0ad3ea42863f2
+registry-hit         go-v0.52                               0.4 s  b62f38a2f37244b0
+registry-hit         js-v2.x                               22.8 s  2cd38dbcc0f05c9a
+registry-hit         js-v3.x                                6.0 s  e2efd5279124fe84
+registry-hit         rust-v0.56                             1.0 s  70d65ffe66e06339
+189 tests in 380.6 s: {"pass": 189}
+results: /tmp/meas/id-fresh-run/results.yaml  summary: /tmp/meas/id-fresh-run/summary.md

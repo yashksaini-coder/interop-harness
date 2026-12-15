@@ -1,0 +1,36 @@
+┌ Running (images ready in 1 s) ───────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                      0/36 tests · 2 running · 0m08s                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Verdicts ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│   images: 6 local-hit                                                                                                                    │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Tests ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│queued      rust-v0.56 x rust-v0.56 (tcp, noise, yamux)                                                                                   │
+│queued      rust-v0.56 x go-v0.50 (tcp, noise, yamux)                                                                                     │
+│queued      rust-v0.56 x go-v0.51 (tcp, noise, yamux)                                                                                     │
+│queued      rust-v0.56 x go-v0.52 (tcp, noise, yamux)                                                                                     │
+│running     rust-v0.56 x js-v2.x (tcp, noise, yamux)                                                                                      │
+│running     rust-v0.56 x js-v3.x (tcp, noise, yamux)                                                                                      │
+│queued      go-v0.50 x rust-v0.56 (tcp, noise, yamux)                                                                                     │
+│queued      go-v0.50 x go-v0.50 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.50 x go-v0.51 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.50 x go-v0.52 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.50 x js-v2.x (tcp, noise, yamux)                                                                                        │
+│queued      go-v0.50 x js-v3.x (tcp, noise, yamux)                                                                                        │
+│queued      go-v0.51 x rust-v0.56 (tcp, noise, yamux)                                                                                     │
+│queued      go-v0.51 x go-v0.50 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.51 x go-v0.51 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.51 x go-v0.52 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.51 x js-v2.x (tcp, noise, yamux)                                                                                        │
+│queued      go-v0.51 x js-v3.x (tcp, noise, yamux)                                                                                        │
+│queued      go-v0.52 x rust-v0.56 (tcp, noise, yamux)                                                                                     │
+│queued      go-v0.52 x go-v0.50 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.52 x go-v0.51 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.52 x go-v0.52 (tcp, noise, yamux)                                                                                       │
+│queued      go-v0.52 x js-v2.x (tcp, noise, yamux)                                                                                        │
+│queued      go-v0.52 x js-v3.x (tcp, noise, yamux)                                                                                        │
+│queued      js-v2.x x rust-v0.56 (tcp, noise, yamux)                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│↑↓ move · x next failure · Enter logs · F follow · q stop the run                                                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

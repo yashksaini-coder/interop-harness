@@ -1,0 +1,36 @@
+┌ idesk: libp2p interop ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ 189 tests   6 images needed, 0 not local   workers 2 (2 CPUs)   images: Auto from localhost:5000   known-failing skipped                 │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌Implementations (6/50)─────────────────────────────────────────────────────┐┌Transports (7/7)─────────────────────────────────────────────┐
+│[ ] leanp2p  github  pull/build                                            ││[x] quic-v1                                                  │
+│[ ] rust-v0.53  github  pull/build  legacy                                 ││[x] tcp                                                      │
+│[ ] rust-v0.54  github  pull/build  legacy                                 ││[x] webrtc                                                   │
+│[ ] rust-v0.55  github  pull/build  legacy                                 ││[x] webrtc-direct                                            │
+│[x] rust-v0.56  github  local                                              ││[x] webtransport                                             │
+│[ ] go-v0.38  github  pull/build  legacy                                   ││[x] ws                                                       │
+│[ ] go-v0.39  github  pull/build  legacy                                   ││[x] wss                                                      │
+│[ ] go-v0.40  github  pull/build  legacy                                   ││                                                             │
+│[ ] go-v0.41  github  pull/build  legacy                                   ││                                                             │
+│[ ] go-v0.42  github  pull/build  legacy                                   │└─────────────────────────────────────────────────────────────┘
+│[ ] go-v0.43  github  pull/build  legacy                                   │┌Secure channels (2/2)────────────────────────────────────────┐
+│[ ] go-v0.44  github  pull/build  legacy                                   ││[x] noise                                                    │
+│[ ] go-v0.45  github  pull/build  legacy                                   ││[x] tls                                                      │
+│[ ] go-v0.47-pre  github  pull/build                                       ││                                                             │
+│[ ] go-v0.47  github  pull/build                                           ││                                                             │
+│[ ] go-v0.48  github  pull/build                                           ││                                                             │
+│[ ] go-v0.49  github  pull/build                                           ││                                                             │
+│[x] go-v0.50  github  local                                                │└─────────────────────────────────────────────────────────────┘
+│[x] go-v0.51  github  local                                                │┌Muxers (2/2)─────────────────────────────────────────────────┐
+│[x] go-v0.52  github  local                                                ││[x] mplex                                                    │
+│[ ] go-v0.52-webrtc-direct-v2  github  pull/build                          ││[x] yamux                                                    │
+│[ ] python-v0.x  github  pull/build                                        ││                                                             │
+│[ ] lua-v0.1.0  github  pull/build                                         ││                                                             │
+│[ ] js-v1.x  local  pull/build                                             ││                                                             │
+│[x] js-v2.x  local  local                                                  ││                                                             │
+└───────────────────────────────────────────────────────────────────────────┘└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│Tab switch list · ↑↓ move · Space toggle · a all · n none · l latest per family · h only local images · f known-failing on/off            │
+│Enter run · v last results · q quit                                                                                                       │
+│Same run from a shell: idesk run --ids go-v0.50,go-v0.51,go-v0.52,js-v2.x,js-v3.x,rust-v0.56 --test-ignore '~failing'                     │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

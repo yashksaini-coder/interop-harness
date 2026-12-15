@@ -1,60 +1,121 @@
-# idesk: plan, run and judge libp2p interop tests
+# idesk: a standalone libp2p interop test runner with a TUI
 
-`idesk` is a small Rust tool that sits on top of
-[libp2p/unified-testing](https://github.com/libp2p/unified-testing). It reuses
-unified-testing's `images.yaml`, its Docker images and its test contract (env vars
-plus Redis) unchanged, and replaces three things around them:
+`idesk` is a remake of [libp2p/unified-testing](https://github.com/libp2p/unified-testing)'s
+transport runner as one Rust binary. It replaces unified-testing's Bash scripts (`run.sh`,
+`lib/*.sh`, yq, docker compose per test) and keeps everything a contributor touches:
 
-- **Planner**: decides which dialer x listener tests to run, and which images to build,
-  from what actually changed.
-- **Runner**: runs each test as two plain `docker run` containers on one shared network
-  and Redis (no `docker compose` per test).
-- **Judge**: gives each test a verdict with the phase that failed, instead of pass/fail.
-- **Builder** (milestone 2): builds only images whose content changed, and keeps every
-  image in a registry under its content fingerprint, so any machine pulls instead of
-  rebuilding.
+| Kept as is | Replaced by idesk |
+|---|---|
+| `images.yaml` (implementations, aliases, `failing`) | Test matrix generation and filters (same `\|`, `~alias`, `!` rules) |
+| `images/<impl>/` Dockerfiles and patches | Image build (git fetch + `docker build`, same build args and patches) |
+| The test contract (env vars + Redis, latency YAML) | Runner: two `docker run` containers per test, shared network and Redis |
+| `lib/redis-proxy` for legacy images | Results: same `results.yaml` layout, plus `results.json` and `summary.md` |
+| unified-testing's run flags | Prebuilt images: pull by content fingerprint, build only on a miss |
+| | A terminal UI to pick implementations and watch a run |
 
-It is a prototype (milestones 1 to 3 built and measured; milestone 4, the AWS setup, written but not applied). Nothing here has been pushed or proposed upstream.
+**Adding an implementation is unchanged:** add its folder under `images/` and its entry
+in `images.yaml`, exactly as unified-testing's README describes. idesk reads only
+`images.yaml`, `images/` and `lib/redis-proxy` from a unified-testing checkout.
 
-## Status
+Prototype, not proposed upstream. Measured in a sandbox capped to a medium AWS instance
+(2 vCPU, 8 GB); see [Measured at medium size](#measured-at-medium-size-dec-15-2026).
 
-- **M1 planner, runner, judge:** done, measured in a sandbox (Dec 15, 2026).
-- **M2 builder + registry:** done, measured in the sandbox.
-- **M3 legacy images (redis-proxy):** done, measured in the sandbox.
-- **M4 AWS (Terraform in `aws/`):** planned, not applied; `terraform plan` not run.
-- **Browser images:** not measured (Playwright downloads unreachable from the sandbox).
-
-Design doc and build plan: [idesk design doc](https://claude.ai/artifact/GY3BkkUAjMEHMHSmYSc9q6).
-
-## Build
+## Install
 
 ```sh
-cargo build --release          # tested with Rust 1.97
-./target/release/idesk --help
+cargo build --release      # one binary, about 2 MB
+./target/release/idesk doctor --repo path/to/unified-testing
 ```
 
-One static binary (about 2 MB). Runtime needs: `git` and `docker`. No yq, no bash version
-requirements.
+Runtime needs `docker`, `git` and `patch`. No yq, no Bash version, no docker compose.
+`idesk doctor` checks them, the CPU and memory budget, free disk and the registry.
 
-## Quick start (inside a unified-testing checkout)
+## The TUI
 
 ```sh
 cd unified-testing
+idesk tui --registry ghcr.io/<owner>
+IDESK_REGISTRY=ghcr.io/<owner> idesk     # same: no subcommand opens the TUI
+```
 
-# What is in the matrix?
-idesk list
+- **Pick:** four lists (implementations, transports, secure channels, muxers). Space
+  ticks, `a` all, `n` none, `l` latest version per family, `h` only images already on
+  this machine, `f` known-failing tests on or off. The header shows the test count and
+  how many images must be pulled or built, live.
+- **Run:** Enter. Images are fetched first (local, then registry, then build), then
+  tests run with live verdicts, handshake+RTT and a progress bar. `x` jumps to the next
+  failure, Enter opens the dialer's log, Tab the listener's, `q` stops the run.
+- **Share:** the footer shows the same selection as an `idesk run` command line for CI.
 
-# Turn the substring-based `failing` alias into exact rules you can edit
+Screens captured from a real terminal are in `measurements/remake/tui-screens/`.
+
+## Command line
+
+The flags are unified-testing's, so existing CI lines keep working:
+
+```sh
+# List what would run (instant; unified-testing takes 10-20 s per listing)
+idesk run --impl-select "~go" --transport-ignore "ws|wss" --test-ignore "~failing" --list-tests
+
+# Run it: pull prebuilt images, build only what the registry lacks
+idesk run --impl-select "~go" --test-ignore "~failing" --registry ghcr.io/<owner> -y
+
+# Exact ids instead of substring filters
+idesk run --ids go-v0.52,rust-v0.56,js-v3.x --transport-select tcp -y
+
+# Images only: fill the registry (CI on merge), or check what is missing
+idesk images --impl-select "~all" --registry ghcr.io/<owner> --push
+idesk images --ids js-v3.x --registry ghcr.io/<owner> --images pull --dry-run
+
+# Free disk: drop images and build cache that the current images.yaml no longer needs
+idesk prune
+```
+
+`--images auto` (default) uses a local image, else pulls `<registry>/idesk/<id>:<fingerprint>`,
+else builds. `--images pull` never builds (missing images become infra failures),
+`--images build` never pulls. The fingerprint is a hash of the image's source (commit,
+Dockerfile, patch, local folder), so a registry image is reused until its source changes.
+
+## Fitting a medium instance
+
+- **Workers:** `--workers 0` (default) uses one worker per CPU, capped at
+  (memory - 1 GB) / 700 MB, reading the machine's or container's cgroup limits. A
+  2 vCPU / 8 GB machine gets 2 workers.
+- **Disk:** before fetching images idesk prunes unused images and build cache if free
+  disk is under `--min-free-gb` (default 8); `--prune-after` cleans up after a run.
+  Pulling avoids the 50-70 GB a full local build of every image needs.
+- **Per test:** two containers and no compose project, network or Redis per test.
+
+## Measured at medium size (Dec 15, 2026)
+
+Sandbox with Docker capped by cgroup to 2 vCPU and 8 GB, same 189 tests (go-v0.50,
+go-v0.51, go-v0.52, rust-v0.56, js-v2.x, js-v3.x, known-failing skipped), 2 workers for both:
+
+| Run | Wall time | CPU time | Peak memory | Docker disk | Result |
+|---|---|---|---|---|---|
+| unified-testing `run.sh`, images present | 681 s | 1345 s | 3.0 GB | 13.3 GB | 189/189 |
+| idesk, images present | 392 s | 763 s | 3.5 GB | 13.3 GB | 189/189 |
+| idesk, empty machine, pulls images first | 412 s (31 s pulling) | 778 s | 8 GB* | 5.8 GB | 189/189 |
+| idesk building all 6 images (no unified scripts) | 896 s | 1470 s | 5.6 GB | 11.8 GB | 6 built |
+
+\* Page cache from unpacking images; no OOM kills, process memory stayed near 0.1 GB.
+The registry was on the same host, so pulls had no network cost; the js images are about
+4.5 GB each unpacked, the go and rust ones under 160 MB. Test lists match unified-testing
+exactly on 12 filter combinations (`measurements/remake/parity.txt`).
+
+Not covered at medium size: browser images, legacy images, Python and other images whose
+build needs the Debian archive (unreachable from the sandbox), and a pull from a remote
+registry such as GHCR or ECR.
+
+## Older workflow (milestones 1-3): lanes and plans
+
+The planner from milestone 1 still works with the standalone runner:
+
+```sh
 idesk import-expectations --out expectations.yaml
-
-# PR lane: only pairs that touch a changed image, against a few anchor peers
 idesk plan --lane pr --base origin/master --expectations expectations.yaml --out plan.json
-
-# Get the plan's images: reuse local, pull from the registry, build only what is missing
-idesk build --plan plan.json --registry localhost:5000
-
-# Run it (4 workers, 1 retry) and write results.json + summary.md
-idesk run --plan plan.json --workers 4 --out runs/latest --store results-store.jsonl
+idesk images --plan plan.json --registry localhost:5000
+idesk run --plan plan.json --out runs/latest --store results-store.jsonl
 ```
 
 ## Lanes
@@ -152,19 +213,21 @@ a `known-fail` from a rule, and `flaky` for a random failure that passed on retr
 
 ## Building images (milestone 2)
 
-`idesk build --plan plan.json --registry <host:port>` (or `--ids a,b,c`) gets each image
+`idesk images --plan plan.json --registry <host:port>` (alias `idesk build`) (or `--ids a,b,c`) gets each image
 the plan needs, in this order:
 
 1. **local**: `idesk-cache/<id>:<fingerprint>` is already on this machine;
 2. **registry**: pull `<registry>/idesk/<id>:<fingerprint>`;
-3. **build**: run unified-testing's own `lib/build-single-image.sh` for that one image,
-   then tag it and push it to the registry.
+3. **build**: fetch the source (git fetch of the pinned commit, cached under
+   `~/.cache/idesk/src`), apply the patch, and `docker build` with the same build args
+   unified-testing uses; with `--push`, push it to the registry. (In milestone 2 this
+   step called unified-testing's `lib/build-single-image.sh`; the remake does it itself.)
 
 Each image is also tagged with the name unified-testing expects
 (`transport-implementations-<id>`), so `idesk run` and unified's `run.sh` both find it.
 The fingerprint covers the `images.yaml` entry and the image's build inputs; browser
 images fold in their base image's fingerprint, and bases are built first. `--dry-run`
-lists what would be built; `--no-push` builds without pushing. A report goes to
+lists what would be built; images are pushed only with `--push`. A report goes to
 `<out>/build-report.json`, build logs to `<out>/logs/`.
 
 In the sandbox the registry is a plain `registry:2` container on `localhost:5000`. On
@@ -255,6 +318,9 @@ the IAM policy JSON. Not run: `terraform validate/plan` (no Terraform binary all
 no AWS credentials used), and nothing on AWS.
 
 ## Not done yet
+
+- The TUI's failure view (`x`, failure logs) was checked only with passing runs at
+  medium size; failure verdicts were checked by fault injection in milestone 1.
 
 - Browser images (chromium/firefox/webkit) could not be built or run in the sandbox
   (Playwright's download servers are not reachable from it).

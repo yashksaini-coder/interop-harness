@@ -319,7 +319,8 @@ fn run_once(cfg: &RunConfig, t: &PlannedTest, attempt: u32, nonce: &str, events:
     if timed_out {
         a.outcome = "timeout".into();
         a.failed_phase = Some(if !listened { "listen" } else if hs.is_none() { "dial+handshake" } else { "ping" }.into());
-    } else if a.dialer_exit == Some(0) && hs.is_some() {
+    } else if (a.dialer_exit == Some(0) || a.dialer_exit == Some(143)) && hs.is_some() {
+        // 143 = SIGTERM after it already reported, which unified-testing also counts as a pass
         a.outcome = "pass".into();
         if ping.is_none() {
             a.note = Some("no ping_rtt in dialer output".into());
@@ -355,7 +356,19 @@ fn run_once(cfg: &RunConfig, t: &PlannedTest, attempt: u32, nonce: &str, events:
     a
 }
 
-pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, String>) -> Result<Vec<TestResult>> {
+/// What the runner reports while it works (the CLI prints these, the TUI draws them).
+pub enum RunEvent<'a> {
+    Started { index: usize },
+    Finished { index: usize, result: &'a TestResult, done: usize, total: usize },
+}
+
+pub fn print_progress(ev: RunEvent) {
+    if let RunEvent::Finished { result: r, done, total, .. } = ev {
+        eprintln!("[{}/{}] {:<11} {}{}", done, total, r.verdict, r.planned.test.name, r.failed_phase.as_ref().map(|p| format!("  (phase: {p})")).unwrap_or_default());
+    }
+}
+
+pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, String>, progress: &(dyn Fn(RunEvent) + Sync), cancel: &std::sync::atomic::AtomicBool) -> Result<Vec<TestResult>> {
     std::fs::create_dir_all(format!("{}/logs", cfg.out_dir))?;
     let port = setup(cfg)?;
     let events = start_monitor(port)?;
@@ -377,9 +390,17 @@ pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, Strin
             let (queue, results, events, done) = (queue.clone(), results.clone(), events.clone(), done.clone());
             let nonce = nonce.clone();
             s.spawn(move || loop {
+                if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                    break;
+                }
                 let Some(i) = queue.lock().unwrap().next() else { break };
                 let t = &plan.tests[i];
-                let r = {
+                progress(RunEvent::Started { index: i });
+                let missing = [&t.test.dialer, &t.test.listener].into_iter().find(|id| !image_ids.contains_key(*id)).cloned();
+                let r = if let Some(id) = missing {
+                    let a = Attempt { outcome: "infra".into(), note: Some(format!("image for {id} is not available")), ..Default::default() };
+                    judge(t, vec![a], image_ids)
+                } else {
                     let mut attempts = vec![run_once(cfg, t, 0, &nonce, &events)];
                     let mut n = 0;
                     while matches!(attempts.last().unwrap().outcome.as_str(), "fail" | "timeout") && n < cfg.retries {
@@ -388,9 +409,12 @@ pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, Strin
                     }
                     judge(t, attempts, image_ids)
                 };
-                let mut d = done.lock().unwrap();
-                *d += 1;
-                eprintln!("[{}/{}] {:<11} {}{}", *d, total, r.verdict, t.test.name, r.failed_phase.as_ref().map(|p| format!("  (phase: {p})")).unwrap_or_default());
+                let n = {
+                    let mut d = done.lock().unwrap();
+                    *d += 1;
+                    *d
+                };
+                progress(RunEvent::Finished { index: i, result: &r, done: n, total });
                 results.lock().unwrap().push((i, r));
             });
         }

@@ -16,11 +16,6 @@ pub enum Tree {
 }
 
 impl Tree {
-    pub fn repo(&self) -> &str {
-        match self {
-            Tree::GitRef { repo, .. } | Tree::WorkTree { repo } => repo,
-        }
-    }
     pub fn read(&self, path: &str) -> Result<String> {
         match self {
             Tree::GitRef { repo, rev } => {

@@ -145,3 +145,97 @@ pub fn default_anchors(images: &ImagesFile) -> Vec<String> {
     }
     best.into_values().map(|(_, id)| id).collect()
 }
+
+/// unified-testing's selection flags, same names and syntax (see filter.rs).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, clap::Args)]
+pub struct Filters {
+    /// Implementations to include (alias: --image-select)
+    #[arg(long, alias = "image-select", default_value = "")]
+    pub impl_select: String,
+    /// Implementations to leave out (alias: --image-ignore)
+    #[arg(long, alias = "image-ignore", default_value = "")]
+    pub impl_ignore: String,
+    #[arg(long, default_value = "")]
+    pub transport_select: String,
+    #[arg(long, default_value = "")]
+    pub transport_ignore: String,
+    #[arg(long, default_value = "")]
+    pub secure_select: String,
+    #[arg(long, default_value = "")]
+    pub secure_ignore: String,
+    #[arg(long, default_value = "")]
+    pub muxer_select: String,
+    #[arg(long, default_value = "")]
+    pub muxer_ignore: String,
+    /// Test-name patterns to include, e.g. "go-v0.52 x rust"
+    #[arg(long, default_value = "")]
+    pub test_select: String,
+    /// Test-name patterns to leave out, e.g. "~failing"
+    #[arg(long, default_value = "")]
+    pub test_ignore: String,
+}
+
+#[allow(dead_code)]
+pub struct Selection {
+    pub selected: Vec<TestCase>,
+    pub ignored: Vec<TestCase>,
+    pub impls: Vec<String>,
+    pub transports: Vec<String>,
+    pub secure: Vec<String>,
+    pub muxers: Vec<String>,
+}
+
+fn uniq(it: impl Iterator<Item = String>) -> Vec<String> {
+    let s: std::collections::BTreeSet<String> = it.collect();
+    s.into_iter().collect()
+}
+
+impl ImagesFile {
+    pub fn alias_map(&self) -> crate::filter::Aliases {
+        self.aliases.iter().map(|a| (a.alias.clone(), a.value.clone())).collect()
+    }
+    pub fn ids(&self) -> Vec<String> {
+        self.implementations.iter().map(|i| i.id.clone()).collect()
+    }
+    pub fn all_transports(&self) -> Vec<String> {
+        uniq(self.implementations.iter().flat_map(|i| i.transports.clone()))
+    }
+    pub fn all_secure(&self) -> Vec<String> {
+        uniq(self.implementations.iter().flat_map(|i| i.secure.clone()))
+    }
+    pub fn all_muxers(&self) -> Vec<String> {
+        uniq(self.implementations.iter().flat_map(|i| i.muxers.clone()))
+    }
+}
+
+/// Same three stages as transport/lib/generate-tests.sh: dimension select/ignore, then
+/// test-name select/ignore. A test runs when dialer, listener, transport, secure channel and
+/// muxer all survive, and its name survives the test filters.
+pub fn select(images: &ImagesFile, f: &Filters) -> Result<Selection> {
+    use crate::filter::{expand, matches, select_ignore};
+    let al = images.alias_map();
+    let ids = images.ids();
+    let (ts, ss, ms) = (images.all_transports(), images.all_secure(), images.all_muxers());
+    let dim = |sel: &str, ign: &str, all: &[String]| -> Result<Vec<String>> { Ok(select_ignore(all, &expand(sel, &al, all)?, &expand(ign, &al, all)?)) };
+    let impls = dim(&f.impl_select, &f.impl_ignore, &ids)?;
+    let transports = dim(&f.transport_select, &f.transport_ignore, &ts)?;
+    let secure = dim(&f.secure_select, &f.secure_ignore, &ss)?;
+    let muxers = dim(&f.muxer_select, &f.muxer_ignore, &ms)?;
+    let tsel = expand(&f.test_select, &al, &ids)?;
+    let tign = expand(&f.test_ignore, &al, &ids)?;
+    let (mut selected, mut ignored) = (Vec::new(), Vec::new());
+    for t in enumerate(images) {
+        let dims = impls.contains(&t.dialer)
+            && impls.contains(&t.listener)
+            && transports.contains(&t.transport)
+            && t.secure.as_ref().map(|s| secure.contains(s)).unwrap_or(true)
+            && t.muxer.as_ref().map(|m| muxers.contains(m)).unwrap_or(true);
+        let name_ok = (tsel.is_empty() || matches(&t.name, &tsel)) && (tign.is_empty() || !matches(&t.name, &tign));
+        if dims && name_ok {
+            selected.push(t);
+        } else {
+            ignored.push(t);
+        }
+    }
+    Ok(Selection { selected, ignored, impls, transports, secure, muxers })
+}
