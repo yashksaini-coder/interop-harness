@@ -1,0 +1,6 @@
+#9 8.403 W: Failed to fetch https://deb.nodesource.com/node_22.x/dists/nodistro/InRelease  Could not resolve 'deb.nodesource.com'
+#9 21.72 Error: getaddrinfo ENOTFOUND cdn.playwright.dev
+#9 21.72   code: 'ENOTFOUND',
+#9 21.80 Error: getaddrinfo ENOTFOUND playwright.download.prss.microsoft.com
+#9 21.80   code: 'ENOTFOUND',
+#9 21.89 Error: getaddrinfo ENOTFOUND cdn.playwright.dev

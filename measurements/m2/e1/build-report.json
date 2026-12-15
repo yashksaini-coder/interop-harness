@@ -1,0 +1,58 @@
+{
+  "schema": "idesk/build/v1",
+  "registry": "localhost:5000",
+  "wall_s": 470.645732383,
+  "counts": {
+    "built": 6
+  },
+  "images": [
+    {
+      "id": "go-v0.50",
+      "fingerprint": "2711022c40b093a1",
+      "outcome": "built",
+      "seconds": 35.791425241,
+      "size_mb": 70.2,
+      "note": null
+    },
+    {
+      "id": "go-v0.51",
+      "fingerprint": "b1f0ad3ea42863f2",
+      "outcome": "built",
+      "seconds": 29.718663961,
+      "size_mb": 70.2,
+      "note": null
+    },
+    {
+      "id": "go-v0.52",
+      "fingerprint": "b62f38a2f37244b0",
+      "outcome": "built",
+      "seconds": 29.765207146,
+      "size_mb": 62.5,
+      "note": null
+    },
+    {
+      "id": "rust-v0.56",
+      "fingerprint": "70d65ffe66e06339",
+      "outcome": "built",
+      "seconds": 237.38797596,
+      "size_mb": 157.6,
+      "note": null
+    },
+    {
+      "id": "js-v2.x",
+      "fingerprint": "2cd38dbcc0f05c9a",
+      "outcome": "built",
+      "seconds": 94.823207714,
+      "size_mb": 4964.7,
+      "note": null
+    },
+    {
+      "id": "js-v3.x",
+      "fingerprint": "e2efd5279124fe84",
+      "outcome": "built",
+      "seconds": 42.857901706,
+      "size_mb": 4481.2,
+      "note": null
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema": "idesk/build/v1",
+  "registry": "localhost:5000",
+  "wall_s": 401.535407164,
+  "counts": {
+    "built": 2,
+    "failed": 3,
+    "local-hit": 1
+  },
+  "images": [
+    {
+      "id": "go-v0.45",
+      "fingerprint": "15bc58fdc4bb9b68",
+      "outcome": "built",
+      "seconds": 33.888172553,
+      "size_mb": 60.4,
+      "note": null
+    },
+    {
+      "id": "rust-v0.55",
+      "fingerprint": "9ec79ad50881320a",
+      "outcome": "built",
+      "seconds": 285.030892683,
+      "size_mb": 236.3,
+      "note": null
+    },
+    {
+      "id": "js-v3.x",
+      "fingerprint": "e2efd5279124fe84",
+      "outcome": "local-hit",
+      "seconds": 0.086164007,
+      "size_mb": 4481.2,
+      "note": null
+    },
+    {
+      "id": "chromium-js-v3.x",
+      "fingerprint": "ef4175cac30c9b8c",
+      "outcome": "failed",
+      "seconds": 43.962948414,
+      "size_mb": null,
+      "note": "build failed, see /home/user/runs/m3/build/logs/chromium-js-v3.x.build.log"
+    },
+    {
+      "id": "firefox-js-v3.x",
+      "fingerprint": "1054c5b643554f1b",
+      "outcome": "failed",
+      "seconds": 15.833526772,
+      "size_mb": null,
+      "note": "build failed, see /home/user/runs/m3/build/logs/firefox-js-v3.x.build.log"
+    },
+    {
+      "id": "webkit-js-v3.x",
+      "fingerprint": "c82102f38bd1f9a6",
+      "outcome": "failed",
+      "seconds": 22.547731433,
+      "size_mb": null,
+      "note": "build failed, see /home/user/runs/m3/build/logs/webkit-js-v3.x.build.log"
+    }
+  ]
+}

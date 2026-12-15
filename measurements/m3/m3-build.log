@@ -1,0 +1,8 @@
+built            go-v0.45                            33.9 s  15bc58fdc4bb9b68
+built            rust-v0.55                         285.0 s  9ec79ad50881320a
+local-hit        js-v3.x                              0.1 s  e2efd5279124fe84
+failed           chromium-js-v3.x                    44.0 s  ef4175cac30c9b8c  (build failed, see /home/user/runs/m3/build/logs/chromium-js-v3.x.build.log)
+failed           firefox-js-v3.x                     15.8 s  1054c5b643554f1b  (build failed, see /home/user/runs/m3/build/logs/firefox-js-v3.x.build.log)
+failed           webkit-js-v3.x                      22.5 s  c82102f38bd1f9a6  (build failed, see /home/user/runs/m3/build/logs/webkit-js-v3.x.build.log)
+6 images in 401.5 s: {"built": 2, "failed": 3, "local-hit": 1}
+report: /home/user/runs/m3/build/build-report.json

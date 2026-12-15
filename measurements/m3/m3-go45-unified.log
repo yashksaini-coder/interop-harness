@@ -1,0 +1,353 @@
+
+                        ╔╦╦╗  ╔═╗
+▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ ║╠╣╚╦═╬╝╠═╗ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+═══════════════════════ ║║║║║║║╔╣║║ ════════════════════════
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ╚╩╩═╣╔╩═╣╔╝ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+                            ╚╝  ╚╝
+
+╲ Transport Test
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Test Type: transport
+  → Test Run Key: 961d0b6d
+  → Test Pass: transport-961d0b6d-111218-15-12-2026
+  → Test Pass Dir: /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026
+  → Cache Dir: /srv/cache
+  → Workers: 4
+  → Impl Select: go-v0.45|go-v0.50|go-v0.51|go-v0.52|rust-v0.56|js-v2.x|js-v3.x
+  → Impl Ignore: chromium|firefox|webkit|webrtc-direct-v2
+  → Test Select: go-v0.45
+  → Create Snapshot: false
+  → Export Docker Images: false
+  → Debug: false
+  → Force Matrix Rebuild: false
+  → Force Image Rebuild: false
+
+  ✓ Generated inputs.yaml: /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026/inputs.yaml
+
+╲ Checking dependencies...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Checking versioned tools...
+    → bash...              [OK] 5.2
+    → docker...            [OK] 29.10.1
+    → yq...                [OK] 4.44.3
+    → git...               [OK] 2.43.0
+
+  → Checking required utilities...
+    → patch...             [OK]
+    → wget...              [OK]
+    → zip...               [OK]
+    → unzip...             [OK]
+    → cut...               [OK]
+    → bc...                [OK]
+    → sha256sum...         [OK]
+    → timeout...           [OK]
+    → flock...             [OK]
+    → tar...               [OK]
+    → gzip...              [OK]
+    → awk...               [OK]
+    → sed...               [OK]
+    → grep...              [OK]
+    → sort...              [OK]
+    → head...              [OK]
+    → tail...              [OK]
+    → wc...                [OK]
+    → tr...                [OK]
+    → paste...             [OK]
+    → cat...               [OK]
+    → mkdir...             [OK]
+    → cp...                [OK]
+    → mv...                [OK]
+    → rm...                [OK]
+    → chmod...             [OK]
+    → find...              [OK]
+    → xargs...             [OK]
+    → basename...          [OK]
+    → dirname...           [OK]
+    → mktemp...            [OK]
+    → date...              [OK]
+    → sleep...             [OK]
+    → uname...             [OK]
+    → hostname...          [OK]
+    → ps...                [OK]
+
+  → Checking Docker services...
+    → docker daemon...     [OK]
+    → docker compose...    [OK] using 'docker compose'
+
+  → Checking optional dependencies...
+    → pandoc...            [OK]
+
+  ✓ All required dependencies are satisfied
+
+╲ Generating test matrix...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Implementation select: go-v0.45|go-v0.50|go-v0.51|go-v0.52|rust-v0.56|js-v2.x|js-v3.x
+    ✓ Expanded to: go-v0.45|go-v0.50|go-v0.51|go-v0.52|js-v2.x|js-v3.x|rust-v0.56
+  → Implementation ignore: chromium|firefox|webkit|webrtc-direct-v2
+  → No transport-select specified (will select all transports)
+  → No transport-ignore specified (will ignore none)
+  → No secure-select specified (will select all secure channels)
+  → No secure-ignore specified (will ignore none)
+  → No muxer-select specified (will select all muxers)
+  → No muxer-ignore specified (will ignore none)
+  → Test select: go-v0.45
+  → No test-ignore specified (will ignore none)
+
+  → Checking for cached test-matrix.yaml file
+    ✗ [MISS] Generating new file
+
+  → Filtering implementations...
+    ✓ Filtered to 7 implementations (50 total)
+  → Filtering transports...
+    ✓ Filtered to 7 transports (7 total)
+  → Filtering secure channels...
+    ✓ Filtered to 2 secure channels (2 total)
+  → Filtering muxers...
+    ✓ Filtered to 2 muxers (2 total)
+
+  → Loading implementation data into memory...
+    ✓ Loaded data for 50 implementations
+
+  → Generating main test combinations (using 4 workers)...
+    ✓ 85 Selected
+    ✗ 5312 Ignored
+
+  ✓ Copied ./images.yaml: /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026/./images.yaml
+  ✓ Generated test-matrix.yaml: /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026/test-matrix.yaml
+    ✓ Cached as: /srv/cache/test-run-matrix/transport-961d0b6d.yaml
+
+╲ Test Selection...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Selected main tests:
+    - rust-v0.56 x go-v0.45 (tcp, noise, yamux)
+    - rust-v0.56 x go-v0.45 (tcp, tls, yamux)
+    - rust-v0.56 x go-v0.45 (ws, noise, yamux)
+    - rust-v0.56 x go-v0.45 (ws, tls, yamux)
+    - rust-v0.56 x go-v0.45 (quic-v1)
+    - go-v0.45 x rust-v0.56 (tcp, noise, yamux)
+    - go-v0.45 x rust-v0.56 (tcp, tls, yamux)
+    - go-v0.45 x rust-v0.56 (ws, noise, yamux)
+    - go-v0.45 x rust-v0.56 (ws, tls, yamux)
+    - go-v0.45 x rust-v0.56 (quic-v1)
+    - go-v0.45 x go-v0.45 (webtransport)
+    - go-v0.45 x go-v0.45 (tcp, noise, yamux)
+    - go-v0.45 x go-v0.45 (tcp, tls, yamux)
+    - go-v0.45 x go-v0.45 (wss, noise, yamux)
+    - go-v0.45 x go-v0.45 (wss, tls, yamux)
+    - go-v0.45 x go-v0.45 (ws, noise, yamux)
+    - go-v0.45 x go-v0.45 (ws, tls, yamux)
+    - go-v0.45 x go-v0.45 (quic-v1)
+    - go-v0.45 x go-v0.45 (webrtc-direct)
+    - go-v0.45 x go-v0.50 (webtransport)
+    - go-v0.45 x go-v0.50 (tcp, noise, yamux)
+    - go-v0.45 x go-v0.50 (tcp, tls, yamux)
+    - go-v0.45 x go-v0.50 (wss, noise, yamux)
+    - go-v0.45 x go-v0.50 (wss, tls, yamux)
+    - go-v0.45 x go-v0.50 (ws, noise, yamux)
+    - go-v0.45 x go-v0.50 (ws, tls, yamux)
+    - go-v0.45 x go-v0.50 (quic-v1)
+    - go-v0.45 x go-v0.50 (webrtc-direct)
+    - go-v0.45 x go-v0.51 (webtransport)
+    - go-v0.45 x go-v0.51 (tcp, noise, yamux)
+    - go-v0.45 x go-v0.51 (tcp, tls, yamux)
+    - go-v0.45 x go-v0.51 (wss, noise, yamux)
+    - go-v0.45 x go-v0.51 (wss, tls, yamux)
+    - go-v0.45 x go-v0.51 (ws, noise, yamux)
+    - go-v0.45 x go-v0.51 (ws, tls, yamux)
+    - go-v0.45 x go-v0.51 (quic-v1)
+    - go-v0.45 x go-v0.51 (webrtc-direct)
+    - go-v0.45 x go-v0.52 (webtransport)
+    - go-v0.45 x go-v0.52 (tcp, noise, yamux)
+    - go-v0.45 x go-v0.52 (tcp, tls, yamux)
+    - go-v0.45 x go-v0.52 (wss, noise, yamux)
+    - go-v0.45 x go-v0.52 (wss, tls, yamux)
+    - go-v0.45 x go-v0.52 (ws, noise, yamux)
+    - go-v0.45 x go-v0.52 (ws, tls, yamux)
+    - go-v0.45 x go-v0.52 (quic-v1)
+    - go-v0.45 x go-v0.52 (webrtc-direct)
+    - go-v0.45 x js-v2.x (tcp, noise, yamux)
+    - go-v0.45 x js-v2.x (ws, noise, yamux)
+    - go-v0.45 x js-v3.x (tcp, noise, yamux)
+    - go-v0.45 x js-v3.x (ws, noise, yamux)
+    - go-v0.45 x js-v3.x (webrtc-direct)
+    - go-v0.50 x go-v0.45 (webtransport)
+    - go-v0.50 x go-v0.45 (tcp, noise, yamux)
+    - go-v0.50 x go-v0.45 (tcp, tls, yamux)
+    - go-v0.50 x go-v0.45 (wss, noise, yamux)
+    - go-v0.50 x go-v0.45 (wss, tls, yamux)
+    - go-v0.50 x go-v0.45 (ws, noise, yamux)
+    - go-v0.50 x go-v0.45 (ws, tls, yamux)
+    - go-v0.50 x go-v0.45 (quic-v1)
+    - go-v0.50 x go-v0.45 (webrtc-direct)
+    - go-v0.51 x go-v0.45 (webtransport)
+    - go-v0.51 x go-v0.45 (tcp, noise, yamux)
+    - go-v0.51 x go-v0.45 (tcp, tls, yamux)
+    - go-v0.51 x go-v0.45 (wss, noise, yamux)
+    - go-v0.51 x go-v0.45 (wss, tls, yamux)
+    - go-v0.51 x go-v0.45 (ws, noise, yamux)
+    - go-v0.51 x go-v0.45 (ws, tls, yamux)
+    - go-v0.51 x go-v0.45 (quic-v1)
+    - go-v0.51 x go-v0.45 (webrtc-direct)
+    - go-v0.52 x go-v0.45 (webtransport)
+    - go-v0.52 x go-v0.45 (tcp, noise, yamux)
+    - go-v0.52 x go-v0.45 (tcp, tls, yamux)
+    - go-v0.52 x go-v0.45 (wss, noise, yamux)
+    - go-v0.52 x go-v0.45 (wss, tls, yamux)
+    - go-v0.52 x go-v0.45 (ws, noise, yamux)
+    - go-v0.52 x go-v0.45 (ws, tls, yamux)
+    - go-v0.52 x go-v0.45 (quic-v1)
+    - go-v0.52 x go-v0.45 (webrtc-direct)
+    - js-v2.x x go-v0.45 (tcp, noise, yamux)
+    - js-v2.x x go-v0.45 (wss, noise, yamux)
+    - js-v2.x x go-v0.45 (ws, noise, yamux)
+    - js-v3.x x go-v0.45 (tcp, noise, yamux)
+    - js-v3.x x go-v0.45 (wss, noise, yamux)
+    - js-v3.x x go-v0.45 (ws, noise, yamux)
+    - js-v3.x x go-v0.45 (webrtc-direct)
+
+  → Total selected: 85 tests
+  → Total ignored: 5312 tests
+
+  ✓ Automatically running the tests...
+
+╲ Building Docker images...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Building 7 required implementations
+
+  ✓ transport-implementations-rust-v0.56 (already built)
+  ✓ transport-implementations-go-v0.45 (already built)
+  ✓ transport-implementations-go-v0.50 (already built)
+  ✓ transport-implementations-go-v0.51 (already built)
+  ✓ transport-implementations-go-v0.52 (already built)
+  ✓ transport-implementations-js-v2.x (already built)
+  ✓ transport-implementations-js-v3.x (already built)
+
+  → Building Redis proxy image...
+  ✓ libp2p-redis-proxy (already built)
+  ✓ All images built successfully
+
+╲ Staring global services...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  ✓ Created network: transport-network
+    → Starting Redis...started
+
+  ✓ Global services ready
+
+╲ Running tests... (4 workers)
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → [4/85] rust-v0.56 x go-v0.45 (ws, tls, yamux)...[SUCCESS]
+  → [3/85] rust-v0.56 x go-v0.45 (ws, noise, yamux)...[SUCCESS]
+  → [2/85] rust-v0.56 x go-v0.45 (tcp, tls, yamux)...[SUCCESS]
+  → [1/85] rust-v0.56 x go-v0.45 (tcp, noise, yamux)...[SUCCESS]
+  → [5/85] rust-v0.56 x go-v0.45 (quic-v1)...[SUCCESS]
+  → [6/85] go-v0.45 x rust-v0.56 (tcp, noise, yamux)...[SUCCESS]
+  → [7/85] go-v0.45 x rust-v0.56 (tcp, tls, yamux)...[SUCCESS]
+  → [8/85] go-v0.45 x rust-v0.56 (ws, noise, yamux)...[SUCCESS]
+  → [9/85] go-v0.45 x rust-v0.56 (ws, tls, yamux)...[SUCCESS]
+  → [10/85] go-v0.45 x rust-v0.56 (quic-v1)...[SUCCESS]
+  → [11/85] go-v0.45 x go-v0.45 (webtransport)...[SUCCESS]
+  → [12/85] go-v0.45 x go-v0.45 (tcp, noise, yamux)...[SUCCESS]
+  → [13/85] go-v0.45 x go-v0.45 (tcp, tls, yamux)...[SUCCESS]
+  → [14/85] go-v0.45 x go-v0.45 (wss, noise, yamux)...[SUCCESS]
+  → [15/85] go-v0.45 x go-v0.45 (wss, tls, yamux)...[SUCCESS]
+  → [16/85] go-v0.45 x go-v0.45 (ws, noise, yamux)...[SUCCESS]
+  → [17/85] go-v0.45 x go-v0.45 (ws, tls, yamux)...[SUCCESS]
+  → [18/85] go-v0.45 x go-v0.45 (quic-v1)...[SUCCESS]
+  → [19/85] go-v0.45 x go-v0.45 (webrtc-direct)...[SUCCESS]
+  → [20/85] go-v0.45 x go-v0.50 (webtransport)...[SUCCESS]
+  → [21/85] go-v0.45 x go-v0.50 (tcp, noise, yamux)...[SUCCESS]
+  → [22/85] go-v0.45 x go-v0.50 (tcp, tls, yamux)...[SUCCESS]
+  → [23/85] go-v0.45 x go-v0.50 (wss, noise, yamux)...[SUCCESS]
+  → [24/85] go-v0.45 x go-v0.50 (wss, tls, yamux)...[SUCCESS]
+  → [25/85] go-v0.45 x go-v0.50 (ws, noise, yamux)...[SUCCESS]
+  → [26/85] go-v0.45 x go-v0.50 (ws, tls, yamux)...[SUCCESS]
+  → [27/85] go-v0.45 x go-v0.50 (quic-v1)...[SUCCESS]
+  → [28/85] go-v0.45 x go-v0.50 (webrtc-direct)...[SUCCESS]
+  → [29/85] go-v0.45 x go-v0.51 (webtransport)...[SUCCESS]
+  → [30/85] go-v0.45 x go-v0.51 (tcp, noise, yamux)...[SUCCESS]
+  → [31/85] go-v0.45 x go-v0.51 (tcp, tls, yamux)...[SUCCESS]
+  → [32/85] go-v0.45 x go-v0.51 (wss, noise, yamux)...[SUCCESS]
+  → [33/85] go-v0.45 x go-v0.51 (wss, tls, yamux)...[SUCCESS]
+  → [34/85] go-v0.45 x go-v0.51 (ws, noise, yamux)...[SUCCESS]
+  → [35/85] go-v0.45 x go-v0.51 (ws, tls, yamux)...[SUCCESS]
+  → [36/85] go-v0.45 x go-v0.51 (quic-v1)...[SUCCESS]
+  → [37/85] go-v0.45 x go-v0.51 (webrtc-direct)...[SUCCESS]
+  → [38/85] go-v0.45 x go-v0.52 (webtransport)...[SUCCESS]
+  → [39/85] go-v0.45 x go-v0.52 (tcp, noise, yamux)...[SUCCESS]
+  → [40/85] go-v0.45 x go-v0.52 (tcp, tls, yamux)...[SUCCESS]
+  → [41/85] go-v0.45 x go-v0.52 (wss, noise, yamux)...[SUCCESS]
+  → [42/85] go-v0.45 x go-v0.52 (wss, tls, yamux)...[SUCCESS]
+  → [43/85] go-v0.45 x go-v0.52 (ws, noise, yamux)...[SUCCESS]
+  → [44/85] go-v0.45 x go-v0.52 (ws, tls, yamux)...[SUCCESS]
+  → [45/85] go-v0.45 x go-v0.52 (quic-v1)...[SUCCESS]
+  → [46/85] go-v0.45 x go-v0.52 (webrtc-direct)...[SUCCESS]
+  → [47/85] go-v0.45 x js-v2.x (tcp, noise, yamux)...[SUCCESS]
+  → [48/85] go-v0.45 x js-v2.x (ws, noise, yamux)...[SUCCESS]
+  → [49/85] go-v0.45 x js-v3.x (tcp, noise, yamux)...[SUCCESS]
+  → [50/85] go-v0.45 x js-v3.x (ws, noise, yamux)...[SUCCESS]
+  → [52/85] go-v0.50 x go-v0.45 (webtransport)...[FAILED]
+  → [51/85] go-v0.45 x js-v3.x (webrtc-direct)...[SUCCESS]
+  → [53/85] go-v0.50 x go-v0.45 (tcp, noise, yamux)...[SUCCESS]
+  → [54/85] go-v0.50 x go-v0.45 (tcp, tls, yamux)...[SUCCESS]
+  → [55/85] go-v0.50 x go-v0.45 (wss, noise, yamux)...[SUCCESS]
+  → [56/85] go-v0.50 x go-v0.45 (wss, tls, yamux)...[SUCCESS]
+  → [57/85] go-v0.50 x go-v0.45 (ws, noise, yamux)...[SUCCESS]
+  → [58/85] go-v0.50 x go-v0.45 (ws, tls, yamux)...[SUCCESS]
+  → [59/85] go-v0.50 x go-v0.45 (quic-v1)...[SUCCESS]
+  → [60/85] go-v0.50 x go-v0.45 (webrtc-direct)...[SUCCESS]
+  → [61/85] go-v0.51 x go-v0.45 (webtransport)...[FAILED]
+  → [62/85] go-v0.51 x go-v0.45 (tcp, noise, yamux)...[SUCCESS]
+  → [63/85] go-v0.51 x go-v0.45 (tcp, tls, yamux)...[SUCCESS]
+  → [64/85] go-v0.51 x go-v0.45 (wss, noise, yamux)...[SUCCESS]
+  → [65/85] go-v0.51 x go-v0.45 (wss, tls, yamux)...[SUCCESS]
+  → [66/85] go-v0.51 x go-v0.45 (ws, noise, yamux)...[SUCCESS]
+  → [67/85] go-v0.51 x go-v0.45 (ws, tls, yamux)...[SUCCESS]
+  → [68/85] go-v0.51 x go-v0.45 (quic-v1)...[SUCCESS]
+  → [69/85] go-v0.51 x go-v0.45 (webrtc-direct)...[SUCCESS]
+  → [70/85] go-v0.52 x go-v0.45 (webtransport)...[FAILED]
+  → [71/85] go-v0.52 x go-v0.45 (tcp, noise, yamux)...[SUCCESS]
+  → [72/85] go-v0.52 x go-v0.45 (tcp, tls, yamux)...[SUCCESS]
+  → [73/85] go-v0.52 x go-v0.45 (wss, noise, yamux)...[SUCCESS]
+  → [74/85] go-v0.52 x go-v0.45 (wss, tls, yamux)...[SUCCESS]
+  → [75/85] go-v0.52 x go-v0.45 (ws, noise, yamux)...[SUCCESS]
+  → [76/85] go-v0.52 x go-v0.45 (ws, tls, yamux)...[SUCCESS]
+  → [77/85] go-v0.52 x go-v0.45 (quic-v1)...[SUCCESS]
+  → [78/85] go-v0.52 x go-v0.45 (webrtc-direct)...[SUCCESS]
+  → [79/85] js-v2.x x go-v0.45 (tcp, noise, yamux)...[SUCCESS]
+  → [80/85] js-v2.x x go-v0.45 (wss, noise, yamux)...[SUCCESS]
+  → [81/85] js-v2.x x go-v0.45 (ws, noise, yamux)...[SUCCESS]
+  → [82/85] js-v3.x x go-v0.45 (tcp, noise, yamux)...[SUCCESS]
+  → [83/85] js-v3.x x go-v0.45 (wss, noise, yamux)...[SUCCESS]
+  → [84/85] js-v3.x x go-v0.45 (ws, noise, yamux)...[SUCCESS]
+  → [85/85] js-v3.x x go-v0.45 (webrtc-direct)...[SUCCESS]
+
+╲ Stopping global services...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+    → Stopping Redis...stopped
+  ✓ Network removed: transport-network
+
+  ✓ Global services stopped
+
+╲ Collecting results...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Results:
+    → Total: 85
+    ✓ Passed: 82
+    ✗ Failed: 3
+    - go-v0.50 x go-v0.45 (webtransport)
+    - go-v0.51 x go-v0.45 (webtransport)
+    - go-v0.52 x go-v0.45 (webtransport)
+
+  → Total time: 00:05:19
+
+  ✗ 3 test(s) failed
+
+╲ Generating results dashboard...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  ✓ Generated /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026/results.yaml
+  ✓ Generated /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026/LATEST_TEST_RESULTS.md
+  ✓ Generated /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026/results.md
+  ✓ Generated /srv/cache/test-run/transport-961d0b6d-111218-15-12-2026/results.html
+
+  ✓ Dashboard generation complete
+

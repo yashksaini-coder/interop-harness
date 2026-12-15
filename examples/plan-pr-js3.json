@@ -1,0 +1,196 @@
+{
+  "lane": "pr",
+  "changed": [
+    "js-v3.x"
+  ],
+  "anchors": [
+    "chromium-js-v3.x",
+    "dotnet-v1.0",
+    "eth-p2p-z-v0.0.2",
+    "firefox-js-v3.x",
+    "go-v0.52",
+    "haskell-v0.1",
+    "js-v3.x",
+    "leanp2p",
+    "lua-v0.1.0",
+    "nim-v2.2.0",
+    "python-v0.x",
+    "rust-v0.56",
+    "webkit-js-v3.x"
+  ],
+  "universe": 5397,
+  "tests": [
+    {
+      "name": "rust-v0.56 x js-v3.x (ws, noise, mplex)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex"
+    },
+    {
+      "name": "rust-v0.56 x js-v3.x (ws, noise, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "rust-v0.56 x js-v3.x (tcp, noise, mplex)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex"
+    },
+    {
+      "name": "rust-v0.56 x js-v3.x (tcp, noise, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (tcp, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (ws, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (webrtc-direct)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (tcp, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex"
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (ws, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex"
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (wss, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "wss",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (webrtc-direct)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null
+    },
+    {
+      "name": "js-v3.x x js-v3.x (tcp, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (ws, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (webrtc-direct)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null
+    }
+  ],
+  "dropped": {
+    "lane: pair does not touch a changed impl": 169,
+    "not selected": 5208
+  },
+  "images_to_build": [
+    "js-v3.x"
+  ],
+  "images_needed": [
+    "go-v0.52",
+    "js-v3.x",
+    "rust-v0.56"
+  ]
+}

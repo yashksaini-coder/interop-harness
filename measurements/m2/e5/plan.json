@@ -1,0 +1,27 @@
+{
+  "lane": "change",
+  "changed": [],
+  "anchors": [
+    "chromium-js-v3.x",
+    "dotnet-v1.0",
+    "eth-p2p-z-v0.0.2",
+    "firefox-js-v3.x",
+    "go-v0.52",
+    "haskell-v0.1",
+    "js-v3.x",
+    "leanp2p",
+    "lua-v0.1.0",
+    "nim-v2.2.0",
+    "python-v0.x",
+    "rust-v0.56",
+    "webkit-js-v3.x"
+  ],
+  "universe": 5397,
+  "tests": [],
+  "dropped": {
+    "lane: pair does not touch a changed impl": 189,
+    "not selected": 5208
+  },
+  "images_to_build": [],
+  "images_needed": []
+}

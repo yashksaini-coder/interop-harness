@@ -1,0 +1,344 @@
+
+                        ╔╦╦╗  ╔═╗
+▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ ║╠╣╚╦═╬╝╠═╗ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+═══════════════════════ ║║║║║║║╔╣║║ ════════════════════════
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ╚╩╩═╣╔╩═╣╔╝ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+                            ╚╝  ╚╝
+
+╲ Transport Test
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Test Type: transport
+  → Test Run Key: 7d29b71d
+  → Test Pass: transport-7d29b71d-111849-15-12-2026
+  → Test Pass Dir: /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026
+  → Cache Dir: /srv/cache
+  → Workers: 4
+  → Impl Select: rust-v0.55|go-v0.50|go-v0.51|go-v0.52|rust-v0.56|js-v2.x|js-v3.x
+  → Impl Ignore: chromium|firefox|webkit|webrtc-direct-v2
+  → Test Select: rust-v0.55
+  → Create Snapshot: false
+  → Export Docker Images: false
+  → Debug: false
+  → Force Matrix Rebuild: false
+  → Force Image Rebuild: false
+
+  ✓ Generated inputs.yaml: /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026/inputs.yaml
+
+╲ Checking dependencies...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Checking versioned tools...
+    → bash...              [OK] 5.2
+    → docker...            [OK] 29.10.1
+    → yq...                [OK] 4.44.3
+    → git...               [OK] 2.43.0
+
+  → Checking required utilities...
+    → patch...             [OK]
+    → wget...              [OK]
+    → zip...               [OK]
+    → unzip...             [OK]
+    → cut...               [OK]
+    → bc...                [OK]
+    → sha256sum...         [OK]
+    → timeout...           [OK]
+    → flock...             [OK]
+    → tar...               [OK]
+    → gzip...              [OK]
+    → awk...               [OK]
+    → sed...               [OK]
+    → grep...              [OK]
+    → sort...              [OK]
+    → head...              [OK]
+    → tail...              [OK]
+    → wc...                [OK]
+    → tr...                [OK]
+    → paste...             [OK]
+    → cat...               [OK]
+    → mkdir...             [OK]
+    → cp...                [OK]
+    → mv...                [OK]
+    → rm...                [OK]
+    → chmod...             [OK]
+    → find...              [OK]
+    → xargs...             [OK]
+    → basename...          [OK]
+    → dirname...           [OK]
+    → mktemp...            [OK]
+    → date...              [OK]
+    → sleep...             [OK]
+    → uname...             [OK]
+    → hostname...          [OK]
+    → ps...                [OK]
+
+  → Checking Docker services...
+    → docker daemon...     [OK]
+    → docker compose...    [OK] using 'docker compose'
+
+  → Checking optional dependencies...
+    → pandoc...            [OK]
+
+  ✓ All required dependencies are satisfied
+
+╲ Generating test matrix...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Implementation select: rust-v0.55|go-v0.50|go-v0.51|go-v0.52|rust-v0.56|js-v2.x|js-v3.x
+    ✓ Expanded to: go-v0.50|go-v0.51|go-v0.52|js-v2.x|js-v3.x|rust-v0.55|rust-v0.56
+  → Implementation ignore: chromium|firefox|webkit|webrtc-direct-v2
+  → No transport-select specified (will select all transports)
+  → No transport-ignore specified (will ignore none)
+  → No secure-select specified (will select all secure channels)
+  → No secure-ignore specified (will ignore none)
+  → No muxer-select specified (will select all muxers)
+  → No muxer-ignore specified (will ignore none)
+  → Test select: rust-v0.55
+  → No test-ignore specified (will ignore none)
+
+  → Checking for cached test-matrix.yaml file
+    ✗ [MISS] Generating new file
+
+  → Filtering implementations...
+    ✓ Filtered to 7 implementations (50 total)
+  → Filtering transports...
+    ✓ Filtered to 7 transports (7 total)
+  → Filtering secure channels...
+    ✓ Filtered to 2 secure channels (2 total)
+  → Filtering muxers...
+    ✓ Filtered to 2 muxers (2 total)
+
+  → Loading implementation data into memory...
+    ✓ Loaded data for 50 implementations
+
+  → Generating main test combinations (using 4 workers)...
+    ✓ 82 Selected
+    ✗ 5315 Ignored
+
+  ✓ Copied ./images.yaml: /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026/./images.yaml
+  ✓ Generated test-matrix.yaml: /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026/test-matrix.yaml
+    ✓ Cached as: /srv/cache/test-run-matrix/transport-7d29b71d.yaml
+
+╲ Test Selection...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Selected main tests:
+    - rust-v0.55 x rust-v0.55 (tcp, noise, yamux)
+    - rust-v0.55 x rust-v0.55 (tcp, noise, mplex)
+    - rust-v0.55 x rust-v0.55 (tcp, tls, yamux)
+    - rust-v0.55 x rust-v0.55 (tcp, tls, mplex)
+    - rust-v0.55 x rust-v0.55 (ws, noise, yamux)
+    - rust-v0.55 x rust-v0.55 (ws, noise, mplex)
+    - rust-v0.55 x rust-v0.55 (ws, tls, yamux)
+    - rust-v0.55 x rust-v0.55 (ws, tls, mplex)
+    - rust-v0.55 x rust-v0.55 (quic-v1)
+    - rust-v0.55 x rust-v0.55 (webrtc-direct)
+    - rust-v0.55 x rust-v0.56 (tcp, noise, yamux)
+    - rust-v0.55 x rust-v0.56 (tcp, noise, mplex)
+    - rust-v0.55 x rust-v0.56 (tcp, tls, yamux)
+    - rust-v0.55 x rust-v0.56 (tcp, tls, mplex)
+    - rust-v0.55 x rust-v0.56 (ws, noise, yamux)
+    - rust-v0.55 x rust-v0.56 (ws, noise, mplex)
+    - rust-v0.55 x rust-v0.56 (ws, tls, yamux)
+    - rust-v0.55 x rust-v0.56 (ws, tls, mplex)
+    - rust-v0.55 x rust-v0.56 (quic-v1)
+    - rust-v0.55 x go-v0.50 (tcp, noise, yamux)
+    - rust-v0.55 x go-v0.50 (tcp, tls, yamux)
+    - rust-v0.55 x go-v0.50 (ws, noise, yamux)
+    - rust-v0.55 x go-v0.50 (ws, tls, yamux)
+    - rust-v0.55 x go-v0.50 (quic-v1)
+    - rust-v0.55 x go-v0.50 (webrtc-direct)
+    - rust-v0.55 x go-v0.51 (tcp, noise, yamux)
+    - rust-v0.55 x go-v0.51 (tcp, tls, yamux)
+    - rust-v0.55 x go-v0.51 (ws, noise, yamux)
+    - rust-v0.55 x go-v0.51 (ws, tls, yamux)
+    - rust-v0.55 x go-v0.51 (quic-v1)
+    - rust-v0.55 x go-v0.51 (webrtc-direct)
+    - rust-v0.55 x go-v0.52 (tcp, noise, yamux)
+    - rust-v0.55 x go-v0.52 (tcp, tls, yamux)
+    - rust-v0.55 x go-v0.52 (ws, noise, yamux)
+    - rust-v0.55 x go-v0.52 (ws, tls, yamux)
+    - rust-v0.55 x go-v0.52 (quic-v1)
+    - rust-v0.55 x go-v0.52 (webrtc-direct)
+    - rust-v0.55 x js-v2.x (tcp, noise, yamux)
+    - rust-v0.55 x js-v2.x (tcp, noise, mplex)
+    - rust-v0.55 x js-v2.x (ws, noise, yamux)
+    - rust-v0.55 x js-v2.x (ws, noise, mplex)
+    - rust-v0.55 x js-v3.x (tcp, noise, yamux)
+    - rust-v0.55 x js-v3.x (tcp, noise, mplex)
+    - rust-v0.55 x js-v3.x (ws, noise, yamux)
+    - rust-v0.55 x js-v3.x (ws, noise, mplex)
+    - rust-v0.55 x js-v3.x (webrtc-direct)
+    - rust-v0.56 x rust-v0.55 (tcp, noise, yamux)
+    - rust-v0.56 x rust-v0.55 (tcp, noise, mplex)
+    - rust-v0.56 x rust-v0.55 (tcp, tls, yamux)
+    - rust-v0.56 x rust-v0.55 (tcp, tls, mplex)
+    - rust-v0.56 x rust-v0.55 (ws, noise, yamux)
+    - rust-v0.56 x rust-v0.55 (ws, noise, mplex)
+    - rust-v0.56 x rust-v0.55 (ws, tls, yamux)
+    - rust-v0.56 x rust-v0.55 (ws, tls, mplex)
+    - rust-v0.56 x rust-v0.55 (quic-v1)
+    - go-v0.50 x rust-v0.55 (tcp, noise, yamux)
+    - go-v0.50 x rust-v0.55 (tcp, tls, yamux)
+    - go-v0.50 x rust-v0.55 (ws, noise, yamux)
+    - go-v0.50 x rust-v0.55 (ws, tls, yamux)
+    - go-v0.50 x rust-v0.55 (quic-v1)
+    - go-v0.50 x rust-v0.55 (webrtc-direct)
+    - go-v0.51 x rust-v0.55 (tcp, noise, yamux)
+    - go-v0.51 x rust-v0.55 (tcp, tls, yamux)
+    - go-v0.51 x rust-v0.55 (ws, noise, yamux)
+    - go-v0.51 x rust-v0.55 (ws, tls, yamux)
+    - go-v0.51 x rust-v0.55 (quic-v1)
+    - go-v0.51 x rust-v0.55 (webrtc-direct)
+    - go-v0.52 x rust-v0.55 (tcp, noise, yamux)
+    - go-v0.52 x rust-v0.55 (tcp, tls, yamux)
+    - go-v0.52 x rust-v0.55 (ws, noise, yamux)
+    - go-v0.52 x rust-v0.55 (ws, tls, yamux)
+    - go-v0.52 x rust-v0.55 (quic-v1)
+    - go-v0.52 x rust-v0.55 (webrtc-direct)
+    - js-v2.x x rust-v0.55 (tcp, noise, yamux)
+    - js-v2.x x rust-v0.55 (tcp, noise, mplex)
+    - js-v2.x x rust-v0.55 (ws, noise, yamux)
+    - js-v2.x x rust-v0.55 (ws, noise, mplex)
+    - js-v3.x x rust-v0.55 (tcp, noise, yamux)
+    - js-v3.x x rust-v0.55 (tcp, noise, mplex)
+    - js-v3.x x rust-v0.55 (ws, noise, yamux)
+    - js-v3.x x rust-v0.55 (ws, noise, mplex)
+    - js-v3.x x rust-v0.55 (webrtc-direct)
+
+  → Total selected: 82 tests
+  → Total ignored: 5315 tests
+
+  ✓ Automatically running the tests...
+
+╲ Building Docker images...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Building 7 required implementations
+
+  ✓ transport-implementations-rust-v0.55 (already built)
+  ✓ transport-implementations-rust-v0.56 (already built)
+  ✓ transport-implementations-go-v0.50 (already built)
+  ✓ transport-implementations-go-v0.51 (already built)
+  ✓ transport-implementations-go-v0.52 (already built)
+  ✓ transport-implementations-js-v2.x (already built)
+  ✓ transport-implementations-js-v3.x (already built)
+
+  → Building Redis proxy image...
+  ✓ libp2p-redis-proxy (already built)
+  ✓ All images built successfully
+
+╲ Staring global services...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  ✓ Created network: transport-network
+    → Starting Redis...started
+
+  ✓ Global services ready
+
+╲ Running tests... (4 workers)
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → [4/82] rust-v0.55 x rust-v0.55 (tcp, tls, mplex)...[SUCCESS]
+  → [2/82] rust-v0.55 x rust-v0.55 (tcp, noise, mplex)...[SUCCESS]
+  → [1/82] rust-v0.55 x rust-v0.55 (tcp, noise, yamux)...[SUCCESS]
+  → [3/82] rust-v0.55 x rust-v0.55 (tcp, tls, yamux)...[SUCCESS]
+  → [5/82] rust-v0.55 x rust-v0.55 (ws, noise, yamux)...[SUCCESS]
+  → [7/82] rust-v0.55 x rust-v0.55 (ws, tls, yamux)...[SUCCESS]
+  → [6/82] rust-v0.55 x rust-v0.55 (ws, noise, mplex)...[SUCCESS]
+  → [8/82] rust-v0.55 x rust-v0.55 (ws, tls, mplex)...[SUCCESS]
+  → [9/82] rust-v0.55 x rust-v0.55 (quic-v1)...[SUCCESS]
+  → [11/82] rust-v0.55 x rust-v0.56 (tcp, noise, yamux)...[SUCCESS]
+  → [10/82] rust-v0.55 x rust-v0.55 (webrtc-direct)...[SUCCESS]
+  → [12/82] rust-v0.55 x rust-v0.56 (tcp, noise, mplex)...[SUCCESS]
+  → [13/82] rust-v0.55 x rust-v0.56 (tcp, tls, yamux)...[SUCCESS]
+  → [14/82] rust-v0.55 x rust-v0.56 (tcp, tls, mplex)...[SUCCESS]
+  → [15/82] rust-v0.55 x rust-v0.56 (ws, noise, yamux)...[SUCCESS]
+  → [16/82] rust-v0.55 x rust-v0.56 (ws, noise, mplex)...[SUCCESS]
+  → [17/82] rust-v0.55 x rust-v0.56 (ws, tls, yamux)...[SUCCESS]
+  → [18/82] rust-v0.55 x rust-v0.56 (ws, tls, mplex)...[SUCCESS]
+  → [19/82] rust-v0.55 x rust-v0.56 (quic-v1)...[SUCCESS]
+  → [20/82] rust-v0.55 x go-v0.50 (tcp, noise, yamux)...[SUCCESS]
+  → [21/82] rust-v0.55 x go-v0.50 (tcp, tls, yamux)...[SUCCESS]
+  → [22/82] rust-v0.55 x go-v0.50 (ws, noise, yamux)...[SUCCESS]
+  → [23/82] rust-v0.55 x go-v0.50 (ws, tls, yamux)...[SUCCESS]
+  → [24/82] rust-v0.55 x go-v0.50 (quic-v1)...[SUCCESS]
+  → [25/82] rust-v0.55 x go-v0.50 (webrtc-direct)...[SUCCESS]
+  → [26/82] rust-v0.55 x go-v0.51 (tcp, noise, yamux)...[SUCCESS]
+  → [27/82] rust-v0.55 x go-v0.51 (tcp, tls, yamux)...[SUCCESS]
+  → [28/82] rust-v0.55 x go-v0.51 (ws, noise, yamux)...[SUCCESS]
+  → [29/82] rust-v0.55 x go-v0.51 (ws, tls, yamux)...[SUCCESS]
+  → [30/82] rust-v0.55 x go-v0.51 (quic-v1)...[SUCCESS]
+  → [31/82] rust-v0.55 x go-v0.51 (webrtc-direct)...[SUCCESS]
+  → [32/82] rust-v0.55 x go-v0.52 (tcp, noise, yamux)...[SUCCESS]
+  → [33/82] rust-v0.55 x go-v0.52 (tcp, tls, yamux)...[SUCCESS]
+  → [34/82] rust-v0.55 x go-v0.52 (ws, noise, yamux)...[SUCCESS]
+  → [35/82] rust-v0.55 x go-v0.52 (ws, tls, yamux)...[SUCCESS]
+  → [36/82] rust-v0.55 x go-v0.52 (quic-v1)...[SUCCESS]
+  → [37/82] rust-v0.55 x go-v0.52 (webrtc-direct)...[SUCCESS]
+  → [38/82] rust-v0.55 x js-v2.x (tcp, noise, yamux)...[SUCCESS]
+  → [39/82] rust-v0.55 x js-v2.x (tcp, noise, mplex)...[SUCCESS]
+  → [40/82] rust-v0.55 x js-v2.x (ws, noise, yamux)...[SUCCESS]
+  → [41/82] rust-v0.55 x js-v2.x (ws, noise, mplex)...[SUCCESS]
+  → [42/82] rust-v0.55 x js-v3.x (tcp, noise, yamux)...[SUCCESS]
+  → [43/82] rust-v0.55 x js-v3.x (tcp, noise, mplex)...[SUCCESS]
+  → [44/82] rust-v0.55 x js-v3.x (ws, noise, yamux)...[SUCCESS]
+  → [45/82] rust-v0.55 x js-v3.x (ws, noise, mplex)...[SUCCESS]
+  → [47/82] rust-v0.56 x rust-v0.55 (tcp, noise, yamux)...[SUCCESS]
+  → [48/82] rust-v0.56 x rust-v0.55 (tcp, noise, mplex)...[SUCCESS]
+  → [46/82] rust-v0.55 x js-v3.x (webrtc-direct)...[SUCCESS]
+  → [49/82] rust-v0.56 x rust-v0.55 (tcp, tls, yamux)...[SUCCESS]
+  → [50/82] rust-v0.56 x rust-v0.55 (tcp, tls, mplex)...[SUCCESS]
+  → [51/82] rust-v0.56 x rust-v0.55 (ws, noise, yamux)...[SUCCESS]
+  → [52/82] rust-v0.56 x rust-v0.55 (ws, noise, mplex)...[SUCCESS]
+  → [53/82] rust-v0.56 x rust-v0.55 (ws, tls, yamux)...[SUCCESS]
+  → [54/82] rust-v0.56 x rust-v0.55 (ws, tls, mplex)...[SUCCESS]
+  → [55/82] rust-v0.56 x rust-v0.55 (quic-v1)...[SUCCESS]
+  → [56/82] go-v0.50 x rust-v0.55 (tcp, noise, yamux)...[SUCCESS]
+  → [57/82] go-v0.50 x rust-v0.55 (tcp, tls, yamux)...[SUCCESS]
+  → [58/82] go-v0.50 x rust-v0.55 (ws, noise, yamux)...[SUCCESS]
+  → [59/82] go-v0.50 x rust-v0.55 (ws, tls, yamux)...[SUCCESS]
+  → [60/82] go-v0.50 x rust-v0.55 (quic-v1)...[SUCCESS]
+  → [61/82] go-v0.50 x rust-v0.55 (webrtc-direct)...[SUCCESS]
+  → [62/82] go-v0.51 x rust-v0.55 (tcp, noise, yamux)...[SUCCESS]
+  → [63/82] go-v0.51 x rust-v0.55 (tcp, tls, yamux)...[SUCCESS]
+  → [64/82] go-v0.51 x rust-v0.55 (ws, noise, yamux)...[SUCCESS]
+  → [65/82] go-v0.51 x rust-v0.55 (ws, tls, yamux)...[SUCCESS]
+  → [66/82] go-v0.51 x rust-v0.55 (quic-v1)...[SUCCESS]
+  → [67/82] go-v0.51 x rust-v0.55 (webrtc-direct)...[SUCCESS]
+  → [68/82] go-v0.52 x rust-v0.55 (tcp, noise, yamux)...[SUCCESS]
+  → [69/82] go-v0.52 x rust-v0.55 (tcp, tls, yamux)...[SUCCESS]
+  → [70/82] go-v0.52 x rust-v0.55 (ws, noise, yamux)...[SUCCESS]
+  → [71/82] go-v0.52 x rust-v0.55 (ws, tls, yamux)...[SUCCESS]
+  → [72/82] go-v0.52 x rust-v0.55 (quic-v1)...[SUCCESS]
+  → [73/82] go-v0.52 x rust-v0.55 (webrtc-direct)...[SUCCESS]
+  → [74/82] js-v2.x x rust-v0.55 (tcp, noise, yamux)...[SUCCESS]
+  → [75/82] js-v2.x x rust-v0.55 (tcp, noise, mplex)...[SUCCESS]
+  → [76/82] js-v2.x x rust-v0.55 (ws, noise, yamux)...[SUCCESS]
+  → [77/82] js-v2.x x rust-v0.55 (ws, noise, mplex)...[SUCCESS]
+  → [78/82] js-v3.x x rust-v0.55 (tcp, noise, yamux)...[SUCCESS]
+  → [79/82] js-v3.x x rust-v0.55 (tcp, noise, mplex)...[SUCCESS]
+  → [80/82] js-v3.x x rust-v0.55 (ws, noise, yamux)...[SUCCESS]
+  → [81/82] js-v3.x x rust-v0.55 (ws, noise, mplex)...[SUCCESS]
+  → [82/82] js-v3.x x rust-v0.55 (webrtc-direct)...[SUCCESS]
+
+╲ Stopping global services...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+    → Stopping Redis...stopped
+  ✓ Network removed: transport-network
+
+  ✓ Global services stopped
+
+╲ Collecting results...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  → Results:
+    → Total: 82
+    ✓ Passed: 82
+    ✗ Failed: 0
+
+  → Total time: 00:05:24
+
+  ✓ All tests passed!
+
+╲ Generating results dashboard...
+ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  ✓ Generated /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026/results.yaml
+  ✓ Generated /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026/LATEST_TEST_RESULTS.md
+  ✓ Generated /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026/results.md
+  ✓ Generated /srv/cache/test-run/transport-7d29b71d-111849-15-12-2026/results.html
+
+  ✓ Dashboard generation complete
+

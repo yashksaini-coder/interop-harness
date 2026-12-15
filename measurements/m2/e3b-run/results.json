@@ -1,0 +1,1064 @@
+{
+  "schema": "idesk/results/v1",
+  "lane": "change",
+  "started_unix": 1797330685.337156,
+  "wall_s": 97.080783302,
+  "workers": 4,
+  "host_cpus": 4,
+  "counts": {
+    "pass": 42
+  },
+  "failed_by_phase": {},
+  "tests": [
+    {
+      "name": "rust-v0.56 x js-v3.x (ws, noise, mplex)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "f9e11fcd",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 5988.054990768433,
+          "total_ms": 6159.900936999999,
+          "handshake_plus_one_rtt_ms": 33.628,
+          "ping_rtt_ms": 6.597,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__ws__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__ws__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "rust-v0.56 x js-v3.x (ws, noise, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "5a56e549",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6501.824378967285,
+          "total_ms": 6747.63097,
+          "handshake_plus_one_rtt_ms": 65.662,
+          "ping_rtt_ms": 17.487,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "rust-v0.56 x js-v3.x (tcp, noise, mplex)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "8a889410",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6518.679857254028,
+          "total_ms": 6682.040013,
+          "handshake_plus_one_rtt_ms": 28.841,
+          "ping_rtt_ms": 6.376,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__tcp__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__tcp__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "rust-v0.56 x js-v3.x (tcp, noise, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "7d4d411d",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6258.852243423462,
+          "total_ms": 6451.155637,
+          "handshake_plus_one_rtt_ms": 41.168,
+          "ping_rtt_ms": 9.708,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/rust-v0.56_x_js-v3.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.50 x js-v3.x (tcp, noise, yamux)",
+      "dialer": "go-v0.50",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "8da5d2bf",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 5993.705987930298,
+          "total_ms": 6194.394446,
+          "handshake_plus_one_rtt_ms": 50.529,
+          "ping_rtt_ms": 9.005,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.50_x_js-v3.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.50_x_js-v3.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:817aa7d7f85981eb30fea2ac3fd601e3b95508bac312c06f0b6d6b7fca83def8",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.50 x js-v3.x (ws, noise, yamux)",
+      "dialer": "go-v0.50",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "eb58065b",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6243.263006210327,
+          "total_ms": 6453.264907000001,
+          "handshake_plus_one_rtt_ms": 55.232,
+          "ping_rtt_ms": 7.116,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.50_x_js-v3.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.50_x_js-v3.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:817aa7d7f85981eb30fea2ac3fd601e3b95508bac312c06f0b6d6b7fca83def8",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.50 x js-v3.x (webrtc-direct)",
+      "dialer": "go-v0.50",
+      "listener": "js-v3.x",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "76d13dc3",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6124.451637268066,
+          "total_ms": 6765.454364,
+          "handshake_plus_one_rtt_ms": 461.055,
+          "ping_rtt_ms": 7.516,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.50_x_js-v3.x__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.50_x_js-v3.x__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:817aa7d7f85981eb30fea2ac3fd601e3b95508bac312c06f0b6d6b7fca83def8",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.51 x js-v3.x (tcp, noise, yamux)",
+      "dialer": "go-v0.51",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "5ec12c3e",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6150.03514289856,
+          "total_ms": 6331.650475,
+          "handshake_plus_one_rtt_ms": 42.748,
+          "ping_rtt_ms": 6.813,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.51_x_js-v3.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.51_x_js-v3.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:32c510068e1a016fb80594b11545e773e7c0e3f103921620ffba58b33d0bf46d",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.51 x js-v3.x (ws, noise, yamux)",
+      "dialer": "go-v0.51",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "f333c254",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6125.547647476196,
+          "total_ms": 6315.120183,
+          "handshake_plus_one_rtt_ms": 45.079,
+          "ping_rtt_ms": 5.042,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.51_x_js-v3.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.51_x_js-v3.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:32c510068e1a016fb80594b11545e773e7c0e3f103921620ffba58b33d0bf46d",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.51 x js-v3.x (webrtc-direct)",
+      "dialer": "go-v0.51",
+      "listener": "js-v3.x",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "e5bb2e38",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6497.791528701782,
+          "total_ms": 7109.571143,
+          "handshake_plus_one_rtt_ms": 462.082,
+          "ping_rtt_ms": 10.098,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.51_x_js-v3.x__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.51_x_js-v3.x__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:32c510068e1a016fb80594b11545e773e7c0e3f103921620ffba58b33d0bf46d",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (tcp, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "4c29b653",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6610.330581665039,
+          "total_ms": 6793.760093999999,
+          "handshake_plus_one_rtt_ms": 37.714,
+          "ping_rtt_ms": 9.398,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.52_x_js-v3.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.52_x_js-v3.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:522f9aa14a337f1bee69628e3e13155af18ae9f9c93784084581bf6e955c81e3",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (ws, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "7c21eedc",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 6463.008642196655,
+          "total_ms": 6729.631143,
+          "handshake_plus_one_rtt_ms": 44.306,
+          "ping_rtt_ms": 6.484,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.52_x_js-v3.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.52_x_js-v3.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:522f9aa14a337f1bee69628e3e13155af18ae9f9c93784084581bf6e955c81e3",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (webrtc-direct)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "ffa69323",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 9228.845357894897,
+          "total_ms": 9858.335878,
+          "handshake_plus_one_rtt_ms": 486.134,
+          "ping_rtt_ms": 10.917,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/go-v0.52_x_js-v3.x__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/go-v0.52_x_js-v3.x__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:522f9aa14a337f1bee69628e3e13155af18ae9f9c93784084581bf6e955c81e3",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v2.x x js-v3.x (tcp, noise, mplex)",
+      "dialer": "js-v2.x",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "b8416aeb",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 11138.498306274414,
+          "total_ms": 11814.644515,
+          "handshake_plus_one_rtt_ms": 73.0,
+          "ping_rtt_ms": 21.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__tcp__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__tcp__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v2.x x js-v3.x (tcp, noise, yamux)",
+      "dialer": "js-v2.x",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "8912c479",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 11151.765823364258,
+          "total_ms": 11515.074744,
+          "handshake_plus_one_rtt_ms": 99.0,
+          "ping_rtt_ms": 44.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v2.x x js-v3.x (ws, noise, mplex)",
+      "dialer": "js-v2.x",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "146d5a72",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 9998.189687728882,
+          "total_ms": 11207.330704,
+          "handshake_plus_one_rtt_ms": 128.0,
+          "ping_rtt_ms": 32.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__ws__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__ws__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v2.x x js-v3.x (ws, noise, yamux)",
+      "dialer": "js-v2.x",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "92955d4e",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 8308.59375,
+          "total_ms": 8685.383097999998,
+          "handshake_plus_one_rtt_ms": 140.0,
+          "ping_rtt_ms": 48.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v2.x_x_js-v3.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (tcp, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "5733b707",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 331.8960666656494,
+          "total_ms": 8133.400615999999,
+          "handshake_plus_one_rtt_ms": 56.0,
+          "ping_rtt_ms": 1.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__tcp__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__tcp__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc"
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "a4a9d3a0",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 337.1143341064453,
+          "total_ms": 8203.359315,
+          "handshake_plus_one_rtt_ms": 40.0,
+          "ping_rtt_ms": 6.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc"
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (ws, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "67edc4ce",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 288.433313369751,
+          "total_ms": 7536.8183,
+          "handshake_plus_one_rtt_ms": 46.0,
+          "ping_rtt_ms": 2.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__ws__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__ws__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc"
+    },
+    {
+      "name": "js-v3.x x rust-v0.56 (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "rust-v0.56",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "0f7d7cc7",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 222.95403480529785,
+          "total_ms": 6505.965123,
+          "handshake_plus_one_rtt_ms": 73.0,
+          "ping_rtt_ms": 9.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_rust-v0.56__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:b2b5590fb0370a9578c8476a7f8ebb44774a993d6dcbcfdfcff15fc105ddcbcc"
+    },
+    {
+      "name": "js-v3.x x go-v0.50 (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.50",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "a455b42b",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 249.38392639160156,
+          "total_ms": 6674.455156,
+          "handshake_plus_one_rtt_ms": 49.0,
+          "ping_rtt_ms": 8.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:817aa7d7f85981eb30fea2ac3fd601e3b95508bac312c06f0b6d6b7fca83def8"
+    },
+    {
+      "name": "js-v3.x x go-v0.50 (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.50",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "883e74eb",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 243.07847023010254,
+          "total_ms": 6597.025753000001,
+          "handshake_plus_one_rtt_ms": 86.0,
+          "ping_rtt_ms": 9.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:817aa7d7f85981eb30fea2ac3fd601e3b95508bac312c06f0b6d6b7fca83def8"
+    },
+    {
+      "name": "js-v3.x x go-v0.50 (wss, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.50",
+      "transport": "wss",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "113cd1c2",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 355.4255962371826,
+          "total_ms": 6874.524853000001,
+          "handshake_plus_one_rtt_ms": 114.0,
+          "ping_rtt_ms": 17.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__wss__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__wss__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:817aa7d7f85981eb30fea2ac3fd601e3b95508bac312c06f0b6d6b7fca83def8"
+    },
+    {
+      "name": "js-v3.x x go-v0.50 (webrtc-direct)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.50",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "6acd9739",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 264.8322582244873,
+          "total_ms": 7365.096286,
+          "handshake_plus_one_rtt_ms": 589.0,
+          "ping_rtt_ms": 1.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.50__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:817aa7d7f85981eb30fea2ac3fd601e3b95508bac312c06f0b6d6b7fca83def8"
+    },
+    {
+      "name": "js-v3.x x go-v0.51 (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.51",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "ec97d4fa",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 270.2014446258545,
+          "total_ms": 6502.849919,
+          "handshake_plus_one_rtt_ms": 58.0,
+          "ping_rtt_ms": 9.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:32c510068e1a016fb80594b11545e773e7c0e3f103921620ffba58b33d0bf46d"
+    },
+    {
+      "name": "js-v3.x x go-v0.51 (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.51",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "5d85334f",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 266.19911193847656,
+          "total_ms": 6846.877530000001,
+          "handshake_plus_one_rtt_ms": 87.0,
+          "ping_rtt_ms": 20.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:32c510068e1a016fb80594b11545e773e7c0e3f103921620ffba58b33d0bf46d"
+    },
+    {
+      "name": "js-v3.x x go-v0.51 (wss, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.51",
+      "transport": "wss",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "4f1dbc9a",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 276.8127918243408,
+          "total_ms": 6674.1723170000005,
+          "handshake_plus_one_rtt_ms": 132.0,
+          "ping_rtt_ms": 10.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__wss__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__wss__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:32c510068e1a016fb80594b11545e773e7c0e3f103921620ffba58b33d0bf46d"
+    },
+    {
+      "name": "js-v3.x x go-v0.51 (webrtc-direct)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.51",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "b89b64f9",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 231.4932346343994,
+          "total_ms": 7600.464854,
+          "handshake_plus_one_rtt_ms": 588.0,
+          "ping_rtt_ms": 5.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.51__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:32c510068e1a016fb80594b11545e773e7c0e3f103921620ffba58b33d0bf46d"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "a1f8709d",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 238.47723007202148,
+          "total_ms": 6484.994228,
+          "handshake_plus_one_rtt_ms": 43.0,
+          "ping_rtt_ms": 6.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:522f9aa14a337f1bee69628e3e13155af18ae9f9c93784084581bf6e955c81e3"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "dd301625",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 270.9505558013916,
+          "total_ms": 6901.8838559999995,
+          "handshake_plus_one_rtt_ms": 85.0,
+          "ping_rtt_ms": 9.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:522f9aa14a337f1bee69628e3e13155af18ae9f9c93784084581bf6e955c81e3"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (wss, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "wss",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "ef6d3256",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 245.99242210388184,
+          "total_ms": 6809.359633,
+          "handshake_plus_one_rtt_ms": 107.0,
+          "ping_rtt_ms": 11.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__wss__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__wss__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:522f9aa14a337f1bee69628e3e13155af18ae9f9c93784084581bf6e955c81e3"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (webrtc-direct)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "9e83ee8b",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 218.00780296325684,
+          "total_ms": 10694.434003999999,
+          "handshake_plus_one_rtt_ms": 697.0,
+          "ping_rtt_ms": 10.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_go-v0.52__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:522f9aa14a337f1bee69628e3e13155af18ae9f9c93784084581bf6e955c81e3"
+    },
+    {
+      "name": "js-v3.x x js-v2.x (tcp, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "js-v2.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "02107465",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 10086.915969848633,
+          "total_ms": 11426.301195,
+          "handshake_plus_one_rtt_ms": 122.0,
+          "ping_rtt_ms": 2.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__tcp__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__tcp__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5"
+    },
+    {
+      "name": "js-v3.x x js-v2.x (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "js-v2.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "88fb15b8",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 10381.985664367676,
+          "total_ms": 10694.927463999999,
+          "handshake_plus_one_rtt_ms": 97.0,
+          "ping_rtt_ms": 11.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5"
+    },
+    {
+      "name": "js-v3.x x js-v2.x (ws, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "js-v2.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "70d758bb",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 10139.780759811401,
+          "total_ms": 11771.224483999998,
+          "handshake_plus_one_rtt_ms": 130.0,
+          "ping_rtt_ms": 14.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__ws__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__ws__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5"
+    },
+    {
+      "name": "js-v3.x x js-v2.x (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "js-v2.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "874ee87b",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 11737.685918807983,
+          "total_ms": 12292.441851,
+          "handshake_plus_one_rtt_ms": 115.0,
+          "ping_rtt_ms": 4.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v2.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:1596399a79ed8e37abbd251d1f9ef3ceb80fc9bb29c1d14a29440f9b534aacd5"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (tcp, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "6bcba2d0",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 11615.13376235962,
+          "total_ms": 13165.545594,
+          "handshake_plus_one_rtt_ms": 75.0,
+          "ping_rtt_ms": 4.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__tcp__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__tcp__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "c6b6e0ac",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 12627.81286239624,
+          "total_ms": 13038.37562,
+          "handshake_plus_one_rtt_ms": 106.0,
+          "ping_rtt_ms": 1.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (ws, noise, mplex)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "mplex",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "263738e3",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 12460.237979888916,
+          "total_ms": 12879.459536,
+          "handshake_plus_one_rtt_ms": 135.0,
+          "ping_rtt_ms": 9.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__ws__noise__mplex_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__ws__noise__mplex_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "a78aafcf",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 7185.602188110352,
+          "total_ms": 7665.173545,
+          "handshake_plus_one_rtt_ms": 73.0,
+          "ping_rtt_ms": 2.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    },
+    {
+      "name": "js-v3.x x js-v3.x (webrtc-direct)",
+      "dialer": "js-v3.x",
+      "listener": "js-v3.x",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "a60289eb",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 5998.525857925415,
+          "total_ms": 6710.6768680000005,
+          "handshake_plus_one_rtt_ms": 123.0,
+          "ping_rtt_ms": 6.0,
+          "dialer_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/m2/e3b/run/logs/js-v3.x_x_js-v3.x__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f",
+      "listener_image": "sha256:45b567a8f60928a1d6c94b6340861ccd35771670abfc2ba03594ab37c46ea11f"
+    }
+  ]
+}

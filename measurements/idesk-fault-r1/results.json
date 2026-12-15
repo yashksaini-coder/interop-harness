@@ -1,0 +1,802 @@
+{
+  "schema": "idesk/results/v1",
+  "lane": "pr",
+  "started_unix": 1797326484.5488977,
+  "wall_s": 111.308156994,
+  "workers": 4,
+  "host_cpus": 4,
+  "counts": {
+    "fail": 1,
+    "flaky": 1,
+    "known-fail": 1,
+    "pass": 20,
+    "timeout": 2,
+    "unsupported": 1
+  },
+  "failed_by_phase": {
+    "fail: dial+handshake": 1,
+    "flaky: dial+handshake": 1,
+    "known-fail: dial+handshake": 1,
+    "timeout: listen": 2
+  },
+  "tests": [
+    {
+      "name": "rust-v0.56 x go-v0.52 (ws, tls, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "go-v0.52",
+      "transport": "ws",
+      "secure": "tls",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "e8222778",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 301.35560035705566,
+          "total_ms": 800.1403150000001,
+          "handshake_plus_one_rtt_ms": 12.117,
+          "ping_rtt_ms": 0.644,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__ws__tls__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__ws__tls__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "rust-v0.56 x go-v0.52 (ws, noise, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "go-v0.52",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "d1ddba99",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 249.8757839202881,
+          "total_ms": 661.16408,
+          "handshake_plus_one_rtt_ms": 8.713,
+          "ping_rtt_ms": 0.976,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "rust-v0.56 x go-v0.52 (tcp, tls, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "go-v0.52",
+      "transport": "tcp",
+      "secure": "tls",
+      "muxer": "yamux",
+      "verdict": "timeout",
+      "failed_phase": "listen",
+      "attempts": [
+        {
+          "test_key": "4ff60225",
+          "outcome": "timeout",
+          "failed_phase": "listen",
+          "dialer_exit": null,
+          "listener_exit": null,
+          "listen_ms": null,
+          "total_ms": 30825.242869,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__tls__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__tls__yamux_.a0.listener.log"
+        },
+        {
+          "test_key": "32b68c39",
+          "outcome": "timeout",
+          "failed_phase": "listen",
+          "dialer_exit": null,
+          "listener_exit": null,
+          "listen_ms": null,
+          "total_ms": 30631.827175000002,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__tls__yamux_.a1.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__tls__yamux_.a1.listener.log"
+        },
+        {
+          "test_key": "e5edb7fa",
+          "outcome": "timeout",
+          "failed_phase": "listen",
+          "dialer_exit": null,
+          "listener_exit": null,
+          "listen_ms": null,
+          "total_ms": 30633.703465,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__tls__yamux_.a2.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__tls__yamux_.a2.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "rust-v0.56 x go-v0.52 (tcp, noise, yamux)",
+      "dialer": "rust-v0.56",
+      "listener": "go-v0.52",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "612017ed",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 230.76200485229492,
+          "total_ms": 674.634397,
+          "handshake_plus_one_rtt_ms": 9.248,
+          "ping_rtt_ms": 0.489,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "rust-v0.56 x go-v0.52 (quic-v1)",
+      "dialer": "rust-v0.56",
+      "listener": "go-v0.52",
+      "transport": "quic-v1",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "b1a673fb",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 264.35208320617676,
+          "total_ms": 683.4271170000001,
+          "handshake_plus_one_rtt_ms": 11.965,
+          "ping_rtt_ms": 0.992,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__quic-v1_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/rust-v0.56_x_go-v0.52__quic-v1_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x rust-v0.56 (tcp, tls, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "rust-v0.56",
+      "transport": "tcp",
+      "secure": "tls",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "e8bc1080",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 278.03683280944824,
+          "total_ms": 743.296026,
+          "handshake_plus_one_rtt_ms": 13.088,
+          "ping_rtt_ms": 0.22,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__tcp__tls__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__tcp__tls__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740"
+    },
+    {
+      "name": "go-v0.52 x rust-v0.56 (tcp, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "rust-v0.56",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "e54ec14a",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 224.8237133026123,
+          "total_ms": 698.0120979999999,
+          "handshake_plus_one_rtt_ms": 5.819,
+          "ping_rtt_ms": 0.204,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740"
+    },
+    {
+      "name": "go-v0.52 x rust-v0.56 (ws, tls, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "rust-v0.56",
+      "transport": "ws",
+      "secure": "tls",
+      "muxer": "yamux",
+      "expect": "known-fail",
+      "verdict": "known-fail",
+      "failed_phase": "dial+handshake",
+      "attempts": [
+        {
+          "test_key": "8e0bfd6a",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 194.67902183532715,
+          "total_ms": 576.85996,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__tls__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__tls__yamux_.a0.listener.log"
+        },
+        {
+          "test_key": "a4659293",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 224.14445877075195,
+          "total_ms": 582.888196,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__tls__yamux_.a1.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__tls__yamux_.a1.listener.log"
+        },
+        {
+          "test_key": "e47750af",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 190.5374526977539,
+          "total_ms": 538.917149,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__tls__yamux_.a2.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__tls__yamux_.a2.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740"
+    },
+    {
+      "name": "go-v0.52 x rust-v0.56 (ws, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "rust-v0.56",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "7f01bec5",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 251.55138969421387,
+          "total_ms": 644.461235,
+          "handshake_plus_one_rtt_ms": 5.817,
+          "ping_rtt_ms": 0.745,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740"
+    },
+    {
+      "name": "go-v0.52 x rust-v0.56 (quic-v1)",
+      "dialer": "go-v0.52",
+      "listener": "rust-v0.56",
+      "transport": "quic-v1",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "65af48e4",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 279.6206474304199,
+          "total_ms": 729.676357,
+          "handshake_plus_one_rtt_ms": 15.985,
+          "ping_rtt_ms": 1.033,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__quic-v1_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_rust-v0.56__quic-v1_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:d80dcdd98bb5917ea97fea65b2754e3874e5391d7823f3d3f3b91b6b2b840740"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (tcp, tls, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "tcp",
+      "secure": "tls",
+      "muxer": "yamux",
+      "verdict": "timeout",
+      "failed_phase": "listen",
+      "attempts": [
+        {
+          "test_key": "3ddc56dd",
+          "outcome": "timeout",
+          "failed_phase": "listen",
+          "dialer_exit": null,
+          "listener_exit": null,
+          "listen_ms": null,
+          "total_ms": 30636.341492,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__tls__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__tls__yamux_.a0.listener.log"
+        },
+        {
+          "test_key": "bc839fdd",
+          "outcome": "timeout",
+          "failed_phase": "listen",
+          "dialer_exit": null,
+          "listener_exit": null,
+          "listen_ms": null,
+          "total_ms": 30597.181985,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__tls__yamux_.a1.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__tls__yamux_.a1.listener.log"
+        },
+        {
+          "test_key": "8add2e59",
+          "outcome": "timeout",
+          "failed_phase": "listen",
+          "dialer_exit": null,
+          "listener_exit": null,
+          "listen_ms": null,
+          "total_ms": 30582.027271000003,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__tls__yamux_.a2.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__tls__yamux_.a2.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (tcp, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "ea943326",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 234.10606384277344,
+          "total_ms": 590.712626,
+          "handshake_plus_one_rtt_ms": 6.326,
+          "ping_rtt_ms": 0.492,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (ws, tls, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "ws",
+      "secure": "tls",
+      "muxer": "yamux",
+      "verdict": "fail",
+      "failed_phase": "dial+handshake",
+      "attempts": [
+        {
+          "test_key": "b4f8af73",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 203.63736152648926,
+          "total_ms": 591.252922,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__tls__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__tls__yamux_.a0.listener.log"
+        },
+        {
+          "test_key": "438e6536",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 229.63237762451172,
+          "total_ms": 611.116361,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__tls__yamux_.a1.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__tls__yamux_.a1.listener.log"
+        },
+        {
+          "test_key": "f8b3c853",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 213.0582332611084,
+          "total_ms": 567.0693180000001,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__tls__yamux_.a2.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__tls__yamux_.a2.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (ws, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "6a13d914",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 204.99777793884277,
+          "total_ms": 581.955375,
+          "handshake_plus_one_rtt_ms": 11.555,
+          "ping_rtt_ms": 0.411,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (wss, tls, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "wss",
+      "secure": "tls",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "edb25683",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 249.46022033691406,
+          "total_ms": 718.225143,
+          "handshake_plus_one_rtt_ms": 20.341,
+          "ping_rtt_ms": 2.068,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__wss__tls__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__wss__tls__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (wss, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "wss",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "97fdd8de",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 281.33320808410645,
+          "total_ms": 606.92164,
+          "handshake_plus_one_rtt_ms": 15.473,
+          "ping_rtt_ms": 0.982,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__wss__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__wss__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (quic-v1)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "quic-v1",
+      "secure": null,
+      "muxer": null,
+      "verdict": "flaky",
+      "failed_phase": "dial+handshake",
+      "attempts": [
+        {
+          "test_key": "a7dfc68c",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 247.56860733032227,
+          "total_ms": 569.006409,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__quic-v1_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__quic-v1_.a0.listener.log"
+        },
+        {
+          "test_key": "5220cf04",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 200.4685401916504,
+          "total_ms": 535.1809480000001,
+          "handshake_plus_one_rtt_ms": 12.095,
+          "ping_rtt_ms": 0.958,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__quic-v1_.a1.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__quic-v1_.a1.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (webtransport)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "webtransport",
+      "secure": null,
+      "muxer": null,
+      "verdict": "unsupported",
+      "attempts": [
+        {
+          "test_key": "0ef01443",
+          "outcome": "unsupported",
+          "evidence": "exit code 127",
+          "dialer_exit": 127,
+          "listener_exit": 127,
+          "listen_ms": null,
+          "total_ms": 571.7394,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__webtransport_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__webtransport_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x go-v0.52 (webrtc-direct)",
+      "dialer": "go-v0.52",
+      "listener": "go-v0.52",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "663213d8",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 238.4927272796631,
+          "total_ms": 1002.797935,
+          "handshake_plus_one_rtt_ms": 417.384,
+          "ping_rtt_ms": 0.819,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_go-v0.52__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (tcp, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "2fed74aa",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 7299.337148666382,
+          "total_ms": 7509.006859,
+          "handshake_plus_one_rtt_ms": 49.014,
+          "ping_rtt_ms": 7.376,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_js-v3.x__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_js-v3.x__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:6b41cd575a9d6d1b20a20e86f8bc42c27b189256afad05d66c8fd5a3b1a87774"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (ws, noise, yamux)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "6c334770",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 7163.1574630737305,
+          "total_ms": 7356.398565,
+          "handshake_plus_one_rtt_ms": 59.352,
+          "ping_rtt_ms": 11.296,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_js-v3.x__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_js-v3.x__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:6b41cd575a9d6d1b20a20e86f8bc42c27b189256afad05d66c8fd5a3b1a87774"
+    },
+    {
+      "name": "go-v0.52 x js-v3.x (webrtc-direct)",
+      "dialer": "go-v0.52",
+      "listener": "js-v3.x",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "15513753",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 7365.428924560547,
+          "total_ms": 8030.248441999999,
+          "handshake_plus_one_rtt_ms": 477.317,
+          "ping_rtt_ms": 8.927,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_js-v3.x__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/go-v0.52_x_js-v3.x__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972",
+      "listener_image": "sha256:6b41cd575a9d6d1b20a20e86f8bc42c27b189256afad05d66c8fd5a3b1a87774"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (tcp, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "tcp",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "7625b119",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 379.53686714172363,
+          "total_ms": 7780.243460000001,
+          "handshake_plus_one_rtt_ms": 61.0,
+          "ping_rtt_ms": 13.0,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__tcp__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__tcp__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:6b41cd575a9d6d1b20a20e86f8bc42c27b189256afad05d66c8fd5a3b1a87774",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (ws, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "ws",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "f65ac098",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 250.22220611572266,
+          "total_ms": 7748.360702,
+          "handshake_plus_one_rtt_ms": 65.0,
+          "ping_rtt_ms": 9.0,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__ws__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__ws__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:6b41cd575a9d6d1b20a20e86f8bc42c27b189256afad05d66c8fd5a3b1a87774",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (wss, noise, yamux)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "wss",
+      "secure": "noise",
+      "muxer": "yamux",
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "a1bce3b3",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 421.86808586120605,
+          "total_ms": 8020.996351000001,
+          "handshake_plus_one_rtt_ms": 132.0,
+          "ping_rtt_ms": 12.0,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__wss__noise__yamux_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__wss__noise__yamux_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:6b41cd575a9d6d1b20a20e86f8bc42c27b189256afad05d66c8fd5a3b1a87774",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    },
+    {
+      "name": "js-v3.x x go-v0.52 (webrtc-direct)",
+      "dialer": "js-v3.x",
+      "listener": "go-v0.52",
+      "transport": "webrtc-direct",
+      "secure": null,
+      "muxer": null,
+      "verdict": "pass",
+      "attempts": [
+        {
+          "test_key": "b151deb2",
+          "outcome": "pass",
+          "dialer_exit": 0,
+          "listener_exit": null,
+          "listen_ms": 336.78245544433594,
+          "total_ms": 8180.033479000001,
+          "handshake_plus_one_rtt_ms": 616.0,
+          "ping_rtt_ms": 2.0,
+          "dialer_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__webrtc-direct_.a0.dialer.log",
+          "listener_log": "/home/user/runs/idesk/fault-r1/logs/js-v3.x_x_go-v0.52__webrtc-direct_.a0.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:6b41cd575a9d6d1b20a20e86f8bc42c27b189256afad05d66c8fd5a3b1a87774",
+      "listener_image": "sha256:1872b4aa82b07a57784faa7a46d66e21b4abc1d45c915f37bfef888998799972"
+    }
+  ]
+}
