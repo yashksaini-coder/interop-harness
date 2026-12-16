@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History                                               
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ 210 tests   about 9m 17s on 2 workers  (5.3 s per test per worker, sandbox measurement)                                                    
+ 12 images needed, 9 to get first (i)   known-failing skipped (f)                                                                           
+                                                                                                                                            
+┌ Implementations (13/50) ──────────────────────────────────────────────────────┐┌ Transports (7/7) ───────────────────────────────────────┐
+│[x] leanp2p  1/1 versions                                                      ││[x] quic-v1                                              │
+│    [x] leanp2p                    not here                                    ││[x] tcp                                                  │
+│[-] rust  1/4 versions                                                         ││[x] webrtc                                               │
+│    [ ] rust-v0.53                 legacy not here                             ││[x] webrtc-direct                                        │
+│    [ ] rust-v0.54                 legacy not here                             ││[x] webtransport                                         │
+│    [ ] rust-v0.55                 legacy not here                             ││[x] ws                                                   │
+│    [x] rust-v0.56                 ready                                       ││[x] wss                                                  │
+│[-] go  1/16 versions                                                          ││                                                         │
+│    [ ] go-v0.38                   legacy not here                             │└─────────────────────────────────────────────────────────┘
+│    [ ] go-v0.39                   legacy not here                             │┌ Secure channels (2/2) ──────────────────────────────────┐
+│    [ ] go-v0.40                   legacy not here                             ││[x] noise                                                │
+│    [ ] go-v0.41                   legacy not here                             ││[x] tls                                                  │
+│    [ ] go-v0.42                   legacy not here                             ││                                                         │
+│    [ ] go-v0.43                   legacy not here                             ││                                                         │
+│    [ ] go-v0.44                   legacy not here                             ││                                                         │
+│    [ ] go-v0.45                   legacy not here                             ││                                                         │
+│    [ ] go-v0.47-pre               not here                                    │└─────────────────────────────────────────────────────────┘
+│    [ ] go-v0.47                   not here                                    │┌ Muxers (2/2) ───────────────────────────────────────────┐
+│    [ ] go-v0.48                   not here                                    ││[x] mplex                                                │
+│    [ ] go-v0.49                   not here                                    ││[x] yamux                                                │
+│    [ ] go-v0.50                   ready                                       ││                                                         │
+│    [ ] go-v0.51                   ready                                       ││                                                         │
+│    [x] go-v0.52                   ready                                       ││                                                         │
+│    [ ] go-v0.52-webrtc-direct-v2  not here                                    ││                                                         │
+└───────────────────────────────────────────────────────────────────────────────┘└─────────────────────────────────────────────────────────┘
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Same run from a shell: peermatrix run --ids                                                                                                 
+chromium-js-v3.x,dotnet-v1.0,eth-p2p-z-v0.0.2,firefox-js-v3.x,go-v0.52,haskell-v0.1,js-v3.x,leanp2p,lua-v0.1.0,nim-v2.2.0,python-v0.x,rust-v
+Space toggle (on a family: all of it) · Enter run · i get the images this needs · Tab next list · h only images ready here · l latest of    
+each family · a / n all / none · f known-failing tests on/off · ↑↓ PgUp PgDn move  ·  ? all keys · q quit                                   

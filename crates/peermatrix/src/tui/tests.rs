@@ -94,7 +94,39 @@ fn probe(last: bool) -> Probe {
         counts: [("pass".to_string(), 187), ("fail".to_string(), 2)].into_iter().collect(),
         tests: vec!["go-v0.52 x go-v0.52 (tcp, noise, yamux)".into()],
     });
-    Probe { report: Some(report()), local, last, live: false }
+    Probe { report: Some(report()), local, last, live: false, store: store() }
+}
+
+/// Past results: go and rust pass among themselves on tcp, go dialing rust failed last time
+/// (after a pass before), rust dialing go was flaky on an older rust image.
+fn store() -> ResultStore {
+    let fp = |id: usize| Some(format!("{id}").repeat(16));
+    let all = model::enumerate(&suite().images);
+    let row = |name: &str, verdict: &str, at: f64, dfp: Option<String>, lfp: Option<String>, phase: Option<&str>| store::StoredResult {
+        key: name.into(),
+        name: name.into(),
+        verdict: verdict.into(),
+        finished_unix: at,
+        run: Some(at - 60.0),
+        test: all.iter().find(|t| t.name == name).cloned(),
+        dialer_fp: dfp,
+        listener_fp: lfp,
+        failed_phase: phase.map(String::from),
+        attempts: vec![store::StoredAttempt { outcome: verdict.replace("flaky", "pass"), total_ms: 1500.0 }],
+    };
+    let t0 = 1_797_436_800.0; // 2026-12-16 16:00:00 UTC
+    ResultStore::from_rows(
+        "test-store.jsonl",
+        vec![
+            row("go-v0.52 x rust-v0.56 (tcp, noise, yamux)", "pass", t0 - 86400.0, fp(1), fp(2), None),
+            row("go-v0.52 x go-v0.52 (tcp, noise, yamux)", "pass", t0, fp(1), fp(1), None),
+            row("go-v0.52 x go-v0.52 (tcp, tls, yamux)", "pass", t0, fp(1), fp(1), None),
+            row("go-v0.52 x rust-v0.56 (tcp, noise, yamux)", "fail", t0, fp(1), fp(2), Some("handshake")),
+            row("rust-v0.56 x go-v0.52 (tcp, noise, yamux)", "flaky", t0, Some("9".repeat(16)), fp(1), None),
+            row("rust-v0.56 x rust-v0.56 (tcp, noise, yamux)", "pass", t0, fp(2), fp(2), None),
+            row("js-v3.x x js-v3.x (tcp, noise, yamux)", "pass", t0, fp(3), fp(3), None),
+        ],
+    )
 }
 
 fn app(last: bool) -> App {
@@ -134,7 +166,7 @@ fn home_screen() {
 
 #[test]
 fn home_screen_first_start() {
-    let mut a = App::with(suite(), opts(None), Probe { report: None, local: BTreeMap::new(), last: None, live: false });
+    let mut a = App::with(suite(), opts(None), Probe { report: None, local: BTreeMap::new(), last: None, live: false, store: store() });
     a.budget = report().budget; // the real start reads this machine; keep the snapshot fixed
     let t = render(&a, 120, 30);
     assert!(t.contains("Checking Docker"), "{t}");
@@ -192,7 +224,7 @@ fn implementations_screen() {
 
 #[test]
 fn time_estimate_falls_back_to_the_sandbox_figure() {
-    let a = App::with(suite(), opts(None), Probe { report: Some(report()), local: BTreeMap::new(), last: None, live: false });
+    let a = App::with(suite(), opts(None), Probe { report: Some(report()), local: BTreeMap::new(), last: None, live: false, store: store() });
     let (s, measured) = a.secs_per_test();
     assert!(!measured);
     assert_eq!(s, impls::DEFAULT_SECS_PER_TEST);
@@ -262,9 +294,9 @@ fn one_heavy_job_at_a_time() {
 fn keys_and_screens() {
     let mut a = app(true);
     // screens not built yet say which milestone brings them
-    key(&mut a, KeyCode::Char('4'));
+    key(&mut a, KeyCode::Char('6'));
     assert_eq!(a.screen, Screen::Home);
-    assert!(a.flash.as_deref().unwrap().contains("milestone 4"));
+    assert!(a.flash.as_deref().unwrap().contains("milestone 5"));
     // no run yet: 5 says how to start one
     key(&mut a, KeyCode::Char('5'));
     assert!(a.flash.as_deref().unwrap().contains("No run yet"));
@@ -317,12 +349,101 @@ fn run_screen_is_driven_by_core_events() {
     a.apply(Msg::Run(Ev::Resources { elapsed_s: 2.0, cpu_pct: 37.5, mem_used_mb: 3072, mem_total_mb: 8192, running: 0, done: 1, total: n }));
     assert!(a.running.is_empty());
     assert_eq!(a.results[&0].verdict, "pass");
-    let t = render(&a, 140, 30);
+    a.apply(Msg::Run(Ev::TestStarted { index: 1, name: a.run_tests[1].name.clone(), running: 1 }));
+    let t = render(&a, 140, 34);
     assert!(t.contains(&format!("1/{n} tests")), "{t}");
     assert!(t.contains("CPU 38%"), "{t}");
+    assert!(t.contains("3.0 of 8.0 GB"), "{t}");
     assert!(t.contains("1 already here"), "{t}");
+    assert!(t.contains("left"), "time left: {t}");
+    assert!(t.contains(&format!("{} queued", n - 2)), "{t}");
+    assert!(t.contains("idle"), "worker 2 is idle: {t}");
+    snapshot("5-run", &t);
+    // a failure, then the run ends: f reruns only what failed
+    let pt = PlannedTest { test: a.run_tests[1].clone(), expect: None, legacy: None };
+    let r = judge(&pt, vec![Attempt { outcome: "fail".into(), total_ms: 900.0, ..Default::default() }], &BTreeMap::new());
+    assert!(super::run::is_failure(&r.verdict), "{}", r.verdict);
+    a.apply(Msg::Run(Ev::TestFinished { index: 1, done: 2, total: n, test: TestSummary::of(&r), result: Some(Box::new(r)) }));
+    key(&mut a, KeyCode::Char('f'));
+    assert!(a.flash.as_deref().unwrap().contains("Wait for the run to end"));
     let mut c = BTreeMap::new();
     c.insert("pass".to_string(), 1);
-    a.feed(Ev::RunFinished { wall_s: 3.0, counts: c, failed_by_phase: BTreeMap::new(), out_dir: "o".into(), cancelled: false, exit_code: 0 });
+    a.apply(Msg::Run(Ev::RunFinished { wall_s: 3.0, counts: c, failed_by_phase: BTreeMap::new(), out_dir: "o".into(), cancelled: false, exit_code: 0 }));
     assert!(a.phase.starts_with("Finished"));
+    assert!(!a.running_job);
+    assert!(render(&a, 140, 34).contains("f reruns the 1 failed"));
+    a.img_busy = true; // keep the rerun from starting real containers; it gets as far as start_run
+    key(&mut a, KeyCode::Char('f'));
+    assert!(a.flash.as_deref().unwrap().contains("images are being fetched"), "{:?}", a.flash);
+}
+
+#[test]
+fn matrix_screen() {
+    let mut a = app(false);
+    key(&mut a, KeyCode::Char('4'));
+    assert_eq!(a.screen, Screen::Matrix);
+    assert_eq!(a.mx_transport().map(String::as_str), Some("tcp"));
+    let ids = a.mx_ids();
+    assert_eq!(ids, ["go-v0.52", "rust-v0.56", "js-v3.x", "chromium-js-v3.x"], "the pick, in images.yaml order");
+    let latest = a.store.latest_by_name();
+    // go dials rust: newest run failed, though an older one passed
+    assert_eq!(a.cell(&latest, "go-v0.52", "rust-v0.56"), (matrix::Cell::Fail, false));
+    // rust dials go: flaky, on a rust image that has changed since
+    assert_eq!(a.cell(&latest, "rust-v0.56", "go-v0.52"), (matrix::Cell::Flaky, true));
+    // rust x rust has a yamux pass and no mplex result yet: the cell shows the pass
+    assert_eq!(a.cell(&latest, "rust-v0.56", "rust-v0.56"), (matrix::Cell::Pass, false));
+    // js and go share tcp but have never run together
+    assert_eq!(a.cell(&latest, "js-v3.x", "go-v0.52"), (matrix::Cell::NotRun, false));
+    let t = render(&a, 140, 30);
+    assert!(t.contains("4 x 4 implementations"), "{t}");
+    assert!(t.contains("go-v0.52 dials go-v0.52"), "cursor starts top left: {t}");
+    assert!(t.contains("on older images"), "{t}");
+    snapshot("4-matrix", &t);
+
+    // move to go dials rust: the cell pane shows the failed phase and the history
+    key(&mut a, KeyCode::Right);
+    let t = render(&a, 140, 30);
+    assert!(t.contains("go-v0.52 dials rust-v0.56"), "{t}");
+    assert!(t.contains("failed in handshake"), "{t}");
+    assert!(t.contains("✗✓"), "newest first: {t}");
+
+    // quic-v1 next: go and rust share it, js has none
+    key(&mut a, KeyCode::Char('T'));
+    assert_eq!(a.mx_transport().map(String::as_str), Some("quic-v1"));
+    assert_eq!(a.cell(&a.store.latest_by_name(), "js-v3.x", "js-v3.x"), (matrix::Cell::None, false));
+    key(&mut a, KeyCode::Char('t'));
+
+    // all implementations: the legacy go-v0.45 joins and the cursor stays on the same pair
+    key(&mut a, KeyCode::Char('a'));
+    assert_eq!(a.mx_ids().len(), 5);
+    assert_eq!((a.mx_ids()[a.mx_r].as_str(), a.mx_ids()[a.mx_c].as_str()), ("go-v0.52", "rust-v0.56"));
+    // rust dials go-v0.45 over quic is known failing: skipped unless f
+    let (tests, skipped) = {
+        a.mx_t = a.items[1].iter().position(|t| t == "quic-v1").unwrap();
+        a.cell_tests("rust-v0.56", "go-v0.45")
+    };
+    assert_eq!((tests.len(), skipped), (0, 1));
+    assert_eq!(a.cell(&a.store.latest_by_name(), "rust-v0.56", "go-v0.45").0, matrix::Cell::Skipped);
+    key(&mut a, KeyCode::Char('f'));
+    assert_eq!(a.cell_tests("rust-v0.56", "go-v0.45").0.len(), 1);
+    key(&mut a, KeyCode::Char('f'));
+    key(&mut a, KeyCode::Char('a'));
+
+    // marks, and what Enter would run
+    a.mx_t = a.items[1].iter().position(|t| t == "tcp").unwrap();
+    key(&mut a, KeyCode::Char(' '));
+    key(&mut a, KeyCode::Down);
+    key(&mut a, KeyCode::Char(' '));
+    assert_eq!(a.mx_marked.len(), 2);
+    assert!(render(&a, 140, 30).contains("Enter runs the 2 marked cells"));
+    key(&mut a, KeyCode::Char('n'));
+    assert!(a.mx_marked.is_empty());
+    // a run already going: Enter says so and starts nothing
+    a.running_job = true;
+    key(&mut a, KeyCode::Char('r'));
+    assert!(a.flash.as_deref().unwrap().contains("Wait"), "{:?}", a.flash);
+    assert_eq!(a.screen, Screen::Matrix);
+    // the row of rust over tcp: rust x go (noise, yamux) + rust x rust (2 muxers) + rust x js
+    let row: usize = a.mx_ids().iter().map(|l| a.cell_tests("rust-v0.56", l).0.len()).sum();
+    assert_eq!(row, 4);
 }

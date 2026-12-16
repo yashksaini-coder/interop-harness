@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History                                               
+┌ This machine ───────────────────────────────────────────┐┌ Images ───────────────────────────────────────────────────────────────────────┐
+│CPUs    2    memory 8.2 GB                               ││6 of 50 ready here, 9.8 GB                                                     │
+│Workers 2    tests at once, set by --workers             ││0 out of date, 44 not here                                                     │
+│Docker  29.10.1                                          ││Current pick: 13 implementations, 210 tests                                    │
+│Disk    54.6 GB free                                     ││9 of its 12 images still to get (3 Images)                                     │
+│                                                         ││Registry: localhost:5000 (reachable)                                           │
+│                                                         ││                                                                               │
+└─────────────────────────────────────────────────────────┘└───────────────────────────────────────────────────────────────────────────────┘
+┌ Last run ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│No run yet in /tmp/m4/tui-run                                                                                                             │
+│                                                                                                                                          │
+│Enter picks implementations to test                                                                                                       │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Checks ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ok   docker       server 29.10.1                                                                                                          │
+│ok   git          git version 2.43.0                                                                                                      │
+│ok   patch        GNU patch 2.7.6                                                                                                         │
+│ok   budget       2 CPUs, 8192 MB memory -> 2 workers (2 CPUs)                                                                            │
+│ok   disk         54.6 GB free on /var/lib/docker (10+ GB recommended when pulling, 50+ GB to build everything)                           │
+│ok   images.yaml  50 implementations, 5397 tests in the full matrix                                                                       │
+│ok   registry     localhost:5000 (HTTP 200)                                                                                               │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+Enter pick implementations · R rerun the last run's tests · d check this machine again  ·  ? all keys · q quit                              
+                                                                                                                                            

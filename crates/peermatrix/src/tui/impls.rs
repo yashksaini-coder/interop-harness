@@ -65,11 +65,13 @@ impl App {
     /// Tests for the current choice: exact ids (no substring surprises), then the failing alias.
     pub fn recount(&mut self) {
         let [i, t, s, m] = &self.on;
-        self.tests = model::enumerate(&self.suite.images)
-            .into_iter()
+        self.tests = self
+            .universe
+            .iter()
             .filter(|x| i.contains(&x.dialer) && i.contains(&x.listener) && t.contains(&x.transport))
             .filter(|x| x.secure.as_ref().map(|v| s.contains(v)).unwrap_or(true) && x.muxer.as_ref().map(|v| m.contains(v)).unwrap_or(true))
             .filter(|x| !self.skip_failing || !peermatrix_core::filter::matches(&x.name, &self.failing))
+            .cloned()
             .collect();
     }
 

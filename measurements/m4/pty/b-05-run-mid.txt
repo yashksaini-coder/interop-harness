@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History                                               
+┌ Running (images ready in 1 s) ───────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│███████████████████████████████               2/9 tests · 2 running · 9 s · about 27 s left                                               │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Verdicts ──────────────────────────────────────────────────────────────────────────┐┌ CPU ─────────────────┐┌ Memory ────────────────────┐
+│ pass 2   images: 6 already here                                                    ││███████CPU 49%        ││███    1.6 of 15.7 GB       │
+└────────────────────────────────────────────────────────────────────────────────────┘└──────────────────────┘└────────────────────────────┘
+┌ Workers (2) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  1     1 s  go-v0.50 x js-v2.x (tcp, noise, yamux)                                                                                       │
+│  2     1 s  go-v0.51 x js-v2.x (tcp, noise, yamux)                                                                                       │
+│ 5 queued, next: go-v0.52 x js-v2.x (tcp, noise, yamux), js-v2.x x js-v2.x (tcp, noise, mplex)                                            │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Tests ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│pass        rust-v0.56 x js-v2.x (tcp, noise, mplex)                                 6.6 s  hs+rtt 32.3 ms                                │
+│pass        rust-v0.56 x js-v2.x (tcp, noise, yamux)                                 6.6 s  hs+rtt 42.9 ms                                │
+│running     go-v0.50 x js-v2.x (tcp, noise, yamux)                                                                                        │
+│running     go-v0.51 x js-v2.x (tcp, noise, yamux)                                                                                        │
+│queued      go-v0.52 x js-v2.x (tcp, noise, yamux)                                                                                        │
+│queued      js-v2.x x js-v2.x (tcp, noise, mplex)                                                                                         │
+│queued      js-v2.x x js-v2.x (tcp, noise, yamux)                                                                                         │
+│queued      js-v3.x x js-v2.x (tcp, noise, mplex)                                                                                         │
+│queued      js-v3.x x js-v2.x (tcp, noise, yamux)                                                                                         │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ q stops the run: tests already started finish first                                                                                        
+↑↓ move · x next failure · Enter logs · f rerun the failed tests · F follow · q stop the run / back  ·  ? all keys · q quit                 
+                                                                                                                                            

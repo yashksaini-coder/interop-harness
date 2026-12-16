@@ -61,9 +61,14 @@ pub struct RunOpts {
     /// expectations.yaml: skip / known-fail / flaky rules (optional; filters do the ignoring otherwise)
     #[arg(long)]
     pub expectations: Option<String>,
-    /// Append verdicts to this result store (JSON lines); `peermatrix plan --store` then skips pairs that already passed
+    /// Result store (JSON lines, one per test, every run kept). Default $PEERMATRIX_STORE or
+    /// ~/.local/state/peermatrix/results.jsonl. The matrix screen reads it; `peermatrix plan --store`
+    /// skips pairs that already passed
     #[arg(long)]
     pub store: Option<String>,
+    /// Don't save this run's results to the store
+    #[arg(long)]
+    pub no_store: bool,
     #[arg(long, default_value = "redis:7-alpine")]
     pub redis_image: String,
     #[arg(long, default_value = "libp2p-redis-proxy")]
@@ -206,13 +211,13 @@ impl Suite {
         };
         let pass_name = format!("{}-{}", self.repo.test_dir, started as u64);
         report::write_all(&o.out, &rep, &pass_name)?;
-        if let Some(sp) = &o.store {
-            let st = crate::store::ResultStore::open(sp)?;
-            let rows: Vec<crate::store::StoredResult> = results
-                .iter()
-                .filter_map(|t| Some(crate::store::StoredResult { key: crate::store::key(t.dialer_image.as_ref()?, t.listener_image.as_ref()?, &t.planned.test), name: t.planned.test.name.clone(), verdict: t.verdict.clone(), finished_unix: crate::store::now() }))
-                .collect();
-            st.append(&rows)?;
+        if !o.no_store {
+            let sp = o.store.clone().unwrap_or_else(crate::store::default_path);
+            let st = crate::store::ResultStore::open(&sp)?;
+            let rows: Vec<crate::store::StoredResult> = results.iter().filter(|t| t.verdict != "not-run").filter_map(|t| crate::store::StoredResult::from_result(t, started, &self.fps)).collect();
+            if let Err(e) = st.append(&rows) {
+                sink(Event::log(Level::Warn, format!("could not save results to {sp}: {e:#}")));
+            }
         }
         if o.prune_after {
             let _ = resources::prune(&self.repo.image_template, &[], &self.fps, None);

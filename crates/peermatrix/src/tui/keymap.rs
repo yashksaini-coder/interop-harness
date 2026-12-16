@@ -41,7 +41,25 @@ pub const IMAGES: &[Binding] = &[
     b("↑↓ PgUp PgDn", "move"),
 ];
 
-pub const RUN: &[Binding] = &[b("↑↓", "move"), b("x", "next failure"), b("Enter", "logs"), b("F", "follow"), b("q", "stop the run / back")];
+pub const MATRIX: &[Binding] = &[
+    b("Enter", "run the marked cells, or this one"),
+    b("Space", "mark a cell"),
+    b("t / T", "next / previous transport"),
+    b("r / c", "run this row / column"),
+    b("a", "all implementations / the pick"),
+    b("f", "known-failing tests on/off"),
+    b("n", "clear marks"),
+    b("←↑↓→ hjkl", "move"),
+];
+
+pub const RUN: &[Binding] = &[
+    b("↑↓", "move"),
+    b("x", "next failure"),
+    b("Enter", "logs"),
+    b("f", "rerun the failed tests"),
+    b("F", "follow"),
+    b("q", "stop the run / back"),
+];
 
 pub const LOG: &[Binding] = &[b("Tab", "dialer / listener"), b("↑↓ PgUp PgDn", "scroll"), b("g / G", "top / end"), b("q", "back")];
 
@@ -50,6 +68,7 @@ pub fn for_screen(s: Screen) -> &'static [Binding] {
         Screen::Home => HOME,
         Screen::Impls => IMPLS,
         Screen::Images => IMAGES,
+        Screen::Matrix => MATRIX,
         Screen::Run => RUN,
         Screen::Log => LOG,
     }
@@ -60,7 +79,7 @@ pub const SCREENS: &[(&str, Option<Screen>, &str)] = &[
     ("Home", Some(Screen::Home), ""),
     ("Implementations", Some(Screen::Impls), ""),
     ("Images", Some(Screen::Images), ""),
-    ("Matrix", None, "milestone 4"),
+    ("Matrix", Some(Screen::Matrix), ""),
     ("Live run", Some(Screen::Run), ""),
     ("Failures", None, "milestone 5"),
     ("History", None, "milestone 6"),

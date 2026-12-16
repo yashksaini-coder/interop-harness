@@ -57,13 +57,24 @@ shows the keys for the screen you are on.
 | `1` | Home | This machine (CPUs, memory, workers, Docker, free disk), how many images are here, the last run, and the doctor checks. `Enter` picks implementations, `R` runs the last run's tests again, `d` checks the machine again. |
 | `2` | Implementations | Four lists: implementations (grouped by family), transports, secure channels, muxers. `Space` ticks (on a family row: every version), `a` all, `n` none, `l` latest of each family, `h` only images already here, `f` known-failing tests on or off, `i` get the missing images, `Enter` runs. The header shows the test count, a time estimate (from your last run, or the sandbox figure of 5.3 s per test per worker) and how many images must be fetched first. The bottom line is the same selection as a `peermatrix run` command line for CI. |
 | `3` | Images | Every image: here, out of date or not here, its fingerprint, size, and whether the registry has it. `Space` selects, `s` selects what the current pick needs, `m` all that are missing, `p` gets the selection (local, then registry, then build), `b` builds from source, `x` removes from this machine, `c` looks up the registry, `r` rescans. A bar shows each pull or build as it happens. |
-| `4` | Matrix | Milestone 4. |
-| `5` | Live run | Live verdicts, handshake+RTT and a progress bar. `x` jumps to the next failure, `Enter` opens the dialer's log, `Tab` the listener's, `q` stops the run (tests already started finish first). |
+| `4` | Matrix | A dialer × listener grid for one transport (`t` / `T` switch transports), rows and columns numbered in `images.yaml` order. Each cell is the newest verdict of that pair's tests from the result store: `✓` pass, `~` flaky, `✗` fail, `-` expected to fail, `·` not run yet, `k` only known-failing tests (skipped), blank when the pair shares no test on that transport. Dimmed cells ran on images that have changed since. The side pane lists the cell's tests with verdict, time and the last 5 runs. `Space` marks cells, `Enter` runs the marked cells (or the one under the cursor), `r` the row, `c` the column, `a` switches between the pick from screen 2 and every implementation, `f` known-failing tests on or off. |
+| `5` | Live run | Progress with time left (from the pace so far, or from your last run before every worker has finished a test), verdict counts, CPU and memory gauges, what each worker is running and for how long, the queue, and every test as its verdict lands. `x` jumps to the next failure, `Enter` opens the dialer's log, `Tab` the listener's, `f` reruns the failed tests once the run is over, `q` stops the run (tests already started finish first). |
 | `6`, `7` | Failures, History | Milestones 5 and 6. |
+
+### Result store
+
+Every run, from the TUI or `peermatrix run`, appends one line per test to the result store:
+`$PEERMATRIX_STORE`, else `$XDG_STATE_HOME/peermatrix/results.jsonl`, else
+`~/.local/state/peermatrix/results.jsonl` (`--store FILE` picks another, `--no-store` saves
+nothing). Each line has the test, its verdict and failed phase, every attempt's outcome and
+time, and both image fingerprints, so the matrix can tell a result taken on today's images from
+one taken on older ones. Nothing is overwritten; lines written by milestones 1-3 still read.
+Only `peermatrix plan --store` uses it to skip tests; `run` never skips because of it.
 
 Only one long job (a run, a pull, a build or a removal) runs at a time. Screen snapshots are
 tested in `crates/peermatrix/src/tui/snapshots/` (`UPDATE_SNAPSHOTS=1 cargo test` rewrites them).
-Screens from a real terminal on an empty machine are in `measurements/m3-screens/pty/`.
+Screens from a real terminal are in `measurements/m3-screens/pty/` (home, pick, images on an
+empty machine) and `measurements/m4/pty/` (matrix and live run at 2 vCPU / 8 GB).
 
 ## Command line
 
@@ -144,6 +155,7 @@ go-v0.51, go-v0.52, rust-v0.56, js-v2.x, js-v3.x, known-failing skipped), 2 work
 | peermatrix, images present | 392 s | 763 s | 3.5 GB | 13.3 GB | 189/189 |
 | peermatrix, empty machine, pulls images first | 412 s (31 s pulling) | 778 s | 8 GB* | 5.8 GB | 189/189 |
 | peermatrix building all 6 images (no unified scripts) | 896 s | 1470 s | 5.6 GB | 11.8 GB | 6 built |
+| peermatrix after milestone 4 (Dec 16), images present | 332 s | 605 s | 8 GB* | 5.8 GB | 189/189 |
 
 \* Page cache from unpacking images; no OOM kills, process memory stayed near 0.1 GB.
 The registry was on the same host, so pulls had no network cost; the js images are about
@@ -366,8 +378,11 @@ no AWS credentials used), and nothing on AWS.
 
 ## Not done yet
 
-- The TUI's failure view (`x`, failure logs) was checked only with passing runs at
-  medium size; failure verdicts were checked by fault injection in milestone 1.
+- The TUI's failure view (`x`, failure logs), the matrix's failure cells and `f` (rerun
+  failed) were checked only with fixture data and passing real runs; failure verdicts were
+  checked by fault injection in milestone 1.
+- The CPU and memory gauges read the whole machine, not a cgroup, so inside a capped
+  container they show the host's figures.
 
 - Browser images (chromium/firefox/webkit) could not be built or run in the sandbox
   (Playwright's download servers are not reachable from it).

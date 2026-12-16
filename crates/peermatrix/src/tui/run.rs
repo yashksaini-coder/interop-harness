@@ -1,5 +1,6 @@
 //! 5 Live run (and the log view, which milestone 5 turns into the failure screen).
-//! Driven only by core events, as `peermatrix run --json` prints them.
+//! Driven only by core events, as `peermatrix run --json` prints them: progress and time left,
+//! verdicts, CPU and memory gauges, what each worker runs now and what is queued, then results.
 use super::{verdict_style, App, Screen};
 use peermatrix_core::events::Event as Ev;
 use peermatrix_core::runner::TestResult;
@@ -11,6 +12,7 @@ use ratatui::widgets::{Block, Borders, Gauge, List, ListItem, ListState, Paragra
 use ratatui::Frame;
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
+use std::time::Instant;
 
 impl App {
     /// Apply one event from the core stream to the run screen's state.
@@ -26,9 +28,13 @@ impl App {
             Ev::ImagesDone { wall_s, .. } => self.phase = format!("Running (images ready in {wall_s:.0} s)"),
             Ev::TestStarted { index, .. } => {
                 self.running.insert(index);
+                let now = Instant::now();
+                self.started_at.insert(index, now);
+                self.first_start.get_or_insert(now);
             }
             Ev::TestFinished { index, result, .. } => {
                 self.running.remove(&index);
+                self.started_at.remove(&index);
                 if let Some(r) = result {
                     self.results.insert(index, *r);
                 }
@@ -113,7 +119,35 @@ impl App {
                 self.log_which = 0;
                 self.open_log()
             }
+            KeyCode::Char('f') => {
+                if self.running_job {
+                    self.flash = Some("Wait for the run to end, then f reruns what failed".into());
+                    return;
+                }
+                let failed: Vec<_> = self.results.values().filter(|r| is_failure(&r.verdict)).map(|r| r.planned.test.clone()).collect();
+                if failed.is_empty() {
+                    self.flash = Some("Nothing failed in this run".into());
+                } else {
+                    self.start_run(failed);
+                }
+            }
             _ => {}
+        }
+    }
+
+    /// Seconds left: from the pace so far once every worker finished a test, before that from
+    /// this machine's last run (or the default pace).
+    pub fn secs_left(&self) -> Option<f64> {
+        if !self.running_job {
+            return None;
+        }
+        let total = self.run_tests.len();
+        let done = self.results.len();
+        let left = total.saturating_sub(done) as f64;
+        let workers = self.budget.workers.max(1);
+        match self.first_start {
+            Some(t) if done >= workers => Some(t.elapsed().as_secs_f64() / done as f64 * left),
+            _ => Some(left * self.secs_per_test().0 / workers as f64),
         }
     }
 
@@ -135,29 +169,31 @@ impl App {
     }
 }
 
+/// A verdict that rerunning could change (not an expected failure).
+pub fn is_failure(v: &str) -> bool {
+    matches!(v, "fail" | "timeout" | "infra")
+}
+
 pub fn draw_run(f: &mut Frame, area: Rect, app: &App) {
+    let workers = app.budget.workers.max(1);
+    let worker_h = (workers.min(8) + 3) as u16;
     let rows = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(3), Constraint::Length(3), Constraint::Min(6), Constraint::Length(3)])
+        .constraints([Constraint::Length(3), Constraint::Length(3), Constraint::Length(worker_h), Constraint::Min(5), Constraint::Length(1)])
         .split(area);
     let total = app.run_tests.len().max(1);
     let done = app.results.len();
-    let secs = app.finished.or(app.started.map(|s| s.elapsed())).map(|d| d.as_secs()).unwrap_or(0);
+    let secs = app.finished.or(app.started.map(|s| s.elapsed())).map(|d| d.as_secs_f64()).unwrap_or(0.0);
+    let left = app.secs_left().map(|l| format!(" · about {} left", super::dur(l))).unwrap_or_default();
     let g = Gauge::default()
         .block(Block::default().borders(Borders::ALL).title(format!(" {} ", app.phase)))
         .gauge_style(Style::default().fg(Color::Cyan))
         .ratio(done as f64 / total as f64)
-        .label(format!(
-            "{done}/{} tests · {} running · {}m{:02}s{}",
-            app.run_tests.len(),
-            app.running.len(),
-            secs / 60,
-            secs % 60,
-            app.load
-                .map(|(c, u, t)| format!(" · CPU {c:.0}% · mem {:.1}/{:.1} GB", u as f64 / 1024.0, t as f64 / 1024.0))
-                .unwrap_or_default()
-        ));
+        .label(format!("{done}/{} tests · {} running · {}{left}", app.run_tests.len(), app.running.len(), super::dur(secs)));
     f.render_widget(g, rows[0]);
+
+    // verdicts, CPU, memory
+    let mid = Layout::default().direction(Direction::Horizontal).constraints([Constraint::Min(30), Constraint::Length(24), Constraint::Length(30)]).split(rows[1]);
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     for r in app.results.values() {
         *counts.entry(r.verdict.as_str()).or_insert(0) += 1;
@@ -171,9 +207,50 @@ pub fn draw_run(f: &mut Frame, area: Rect, app: &App) {
         for i in &app.images {
             *ic.entry(i.outcome.as_str()).or_insert(0) += 1;
         }
-        spans.push(Span::raw(format!("   images: {}", ic.iter().map(|(k, v)| format!("{v} {}", super::outcome_words(k))).collect::<Vec<_>>().join(", "))));
+        spans.push(Span::styled(format!("  images: {}", ic.iter().map(|(k, v)| format!("{v} {}", super::outcome_words(k))).collect::<Vec<_>>().join(", ")), super::dim()));
     }
-    f.render_widget(Paragraph::new(Line::from(spans)).block(Block::default().borders(Borders::ALL).title(" Verdicts ")), rows[1]);
+    f.render_widget(Paragraph::new(Line::from(spans)).block(Block::default().borders(Borders::ALL).title(" Verdicts ")), mid[0]);
+    let load_style = |r: f64| Style::default().fg(if r > 0.9 { Color::Red } else if r > 0.75 { Color::Yellow } else { Color::Green });
+    let (cpu, mem) = match app.load {
+        Some((c, u, t)) => {
+            let r = (c / 100.0).clamp(0.0, 1.0);
+            let m = if t > 0 { (u as f64 / t as f64).clamp(0.0, 1.0) } else { 0.0 };
+            (
+                Gauge::default().ratio(r).gauge_style(load_style(r)).label(format!("CPU {c:.0}%")),
+                Gauge::default().ratio(m).gauge_style(load_style(m)).label(format!("{:.1} of {:.1} GB", u as f64 / 1024.0, t as f64 / 1024.0)),
+            )
+        }
+        None => (Gauge::default().ratio(0.0).label("CPU not read yet"), Gauge::default().ratio(0.0).label("not read yet")),
+    };
+    f.render_widget(cpu.block(Block::default().borders(Borders::ALL).title(" CPU ")), mid[1]);
+    f.render_widget(mem.block(Block::default().borders(Borders::ALL).title(" Memory ")), mid[2]);
+
+    // what each worker runs now, then the queue
+    let mut busy: Vec<(usize, Option<Instant>)> = app.running.iter().map(|i| (*i, app.started_at.get(i).copied())).collect();
+    busy.sort_by_key(|(i, t)| (*t, *i));
+    let mut wl = vec![];
+    for w in 0..workers.min(8) {
+        let line = match busy.get(w) {
+            Some((i, t)) => {
+                let el = t.map(|t| super::dur(t.elapsed().as_secs_f64())).unwrap_or_default();
+                Line::from(vec![Span::styled(format!(" {:>2} ", w + 1), super::dim()), Span::styled(format!("{el:>7}  "), Style::default().fg(Color::Cyan)), Span::raw(app.run_tests.get(*i).map(|t| t.name.clone()).unwrap_or_default())])
+            }
+            None => Line::from(vec![Span::styled(format!(" {:>2} ", w + 1), super::dim()), Span::styled(if app.running_job { "   idle" } else { "   done" }, super::dim())]),
+        };
+        wl.push(line);
+    }
+    if busy.len() > 8 {
+        wl.push(Line::from(Span::styled(format!(" and {} more running", busy.len() - 8), super::dim())));
+    }
+    let queued: Vec<&str> = app.run_tests.iter().enumerate().filter(|(i, _)| !app.results.contains_key(i) && !app.running.contains(i)).map(|(_, t)| t.name.as_str()).collect();
+    let q = if queued.is_empty() {
+        Line::from(Span::styled(" Queue empty", super::dim()))
+    } else {
+        Line::from(vec![Span::raw(format!(" {} queued", queued.len())), Span::styled(format!(", next: {}", queued.iter().take(2).copied().collect::<Vec<_>>().join(", ")), super::dim())])
+    };
+    wl.push(q);
+    f.render_widget(Paragraph::new(wl).block(Block::default().borders(Borders::ALL).title(format!(" Workers ({workers}) "))), rows[2]);
+
     let items: Vec<ListItem> = app
         .run_tests
         .iter()
@@ -206,13 +283,16 @@ pub fn draw_run(f: &mut Frame, area: Rect, app: &App) {
         .highlight_style(Style::default().add_modifier(Modifier::REVERSED));
     let mut st = ListState::default();
     st.select(Some(app.run_cursor));
-    f.render_stateful_widget(list, rows[2], &mut st);
+    f.render_stateful_widget(list, rows[3], &mut st);
+    let failed = app.results.values().filter(|r| is_failure(&r.verdict)).count();
     let help = if app.running_job {
-        "q stops the run: tests already started finish first"
+        " q stops the run: tests already started finish first".to_string()
+    } else if failed > 0 {
+        format!(" Run over · f reruns the {failed} failed · q back")
     } else {
-        "Run over · q back to implementations · R on Home runs these tests again"
+        " Run over · q back · R on Home runs these tests again".to_string()
     };
-    f.render_widget(Paragraph::new(help).block(Block::default().borders(Borders::ALL)), rows[3]);
+    f.render_widget(Paragraph::new(Span::styled(help, super::dim())), rows[4]);
 }
 
 pub fn draw_log(f: &mut Frame, area: Rect, app: &App) {

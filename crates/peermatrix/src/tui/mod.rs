@@ -1,13 +1,14 @@
 //! The TUI. One module per screen, one shared `App` state, one keymap (keymap.rs).
 //!
-//! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 5 Live run with the
-//! log view. 4 Matrix, 6 Failures and 7 History come in later milestones.
+//! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 4 Matrix, 5 Live run
+//! with the log view. 6 Failures and 7 History come in later milestones.
 //! Every long job (a run, getting images, registry lookups, the machine check) runs on a
 //! thread and reports back over one channel; the UI thread only applies messages and draws.
 mod home;
 mod images;
 mod impls;
 pub mod keymap;
+mod matrix;
 mod run;
 
 use peermatrix_core::build::{ImageMode, ImageResult};
@@ -17,6 +18,7 @@ use peermatrix_core::inventory::{self, ImageState};
 use peermatrix_core::model::{self, TestCase};
 use peermatrix_core::resources::{self, Budget};
 use peermatrix_core::runner::TestResult;
+use peermatrix_core::store::{self, ResultStore};
 use peermatrix_core::suite::{RunOpts, Suite};
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -38,6 +40,7 @@ pub enum Screen {
     Home,
     Impls,
     Images,
+    Matrix,
     Run,
     Log,
 }
@@ -63,6 +66,8 @@ pub struct Probe {
     pub last: Option<LastRun>,
     /// Look at Docker again after jobs (false in tests: the local image list stays as given).
     pub live: bool,
+    /// Past results for the matrix (the store file; tests pass fixed rows)
+    pub store: ResultStore,
 }
 
 /// Progress of the image job started on the images screen.
@@ -109,7 +114,19 @@ pub struct App {
     pub on: [BTreeSet<String>; 4],
     pub skip_failing: bool,
     failing: Vec<String>,
+    /// Every test the suite has (images.yaml), before any pick
+    pub universe: Vec<TestCase>,
     pub tests: Vec<TestCase>,
+    // matrix
+    pub store: ResultStore,
+    /// Index into the transports (items[1]) the grid shows
+    pub mx_t: usize,
+    pub mx_r: usize,
+    pub mx_c: usize,
+    /// Marked cells, (dialer, listener)
+    pub mx_marked: BTreeSet<(String, String)>,
+    /// Show every implementation, not only the pick
+    pub mx_all: bool,
     // run
     pub running_job: bool,
     cancel: Arc<AtomicBool>,
@@ -125,6 +142,10 @@ pub struct App {
     pub done_msg: Option<String>,
     /// Latest machine load from the event stream: CPU %, used MB, total MB
     pub load: Option<(f64, u64, u64)>,
+    /// When each running test started (index into run_tests), for the workers panel
+    pub started_at: BTreeMap<usize, Instant>,
+    /// When the first test started, for the time-left estimate
+    pub first_start: Option<Instant>,
     // log view
     pub log_text: String,
     pub log_title: String,
@@ -136,7 +157,9 @@ impl App {
     /// The real start: look at local images and the last run now (fast), check the machine
     /// in the background (Docker and registry calls can take seconds).
     pub fn new(suite: Suite, opts: RunOpts) -> App {
-        let probe = Probe { report: None, local: inventory::local_images(), last: doctor::last_run(&opts.out), live: true };
+        let sp = opts.store.clone().unwrap_or_else(store::default_path);
+        let results = ResultStore::open(&sp).unwrap_or_else(|_| ResultStore::from_rows(&sp, vec![]));
+        let probe = Probe { report: None, local: inventory::local_images(), last: doctor::last_run(&opts.out), live: true, store: results };
         let app = App::with(suite, opts, probe);
         let (suite, registry, tx) = (app.suite.clone(), app.opts.registry.clone(), app.tx.clone());
         std::thread::spawn(move || {
@@ -159,6 +182,9 @@ impl App {
         };
         let inv = inventory::scan_with(&suite, &probe.local);
         let rows = impls::rows(im);
+        let universe = model::enumerate(im);
+        // the matrix opens on tcp, the transport nearly every implementation has
+        let mx_t = items[1].iter().position(|t| t == "tcp").unwrap_or(0);
         let (tx, rx) = channel();
         let mut a = App {
             suite: Arc::new(suite),
@@ -186,7 +212,14 @@ impl App {
             on,
             skip_failing: true,
             failing,
+            universe,
             tests: vec![],
+            store: probe.store,
+            mx_t,
+            mx_r: 0,
+            mx_c: 0,
+            mx_marked: BTreeSet::new(),
+            mx_all: false,
             running_job: false,
             cancel: Arc::new(AtomicBool::new(false)),
             phase: String::new(),
@@ -200,6 +233,8 @@ impl App {
             finished: None,
             done_msg: None,
             load: None,
+            started_at: BTreeMap::new(),
+            first_start: None,
             log_text: String::new(),
             log_title: String::new(),
             log_scroll: 0,
@@ -262,6 +297,9 @@ impl App {
                     self.rescan();
                     if self.fixed_local.is_none() {
                         self.last = doctor::last_run(&self.opts.out);
+                        if let Ok(st) = ResultStore::open(&self.store.path) {
+                            self.store = st;
+                        }
                     }
                 }
             }
@@ -318,10 +356,13 @@ impl App {
         self.finished = None;
         self.done_msg = None;
         self.load = None;
+        self.started_at.clear();
+        self.first_start = None;
         self.phase = "Getting images".into();
         self.running_job = true;
         self.go(Screen::Run);
-        let (suite, opts, budget, cancel) = (self.suite.clone(), self.opts.clone(), self.budget.clone(), self.cancel.clone());
+        let (suite, mut opts, budget, cancel) = (self.suite.clone(), self.opts.clone(), self.budget.clone(), self.cancel.clone());
+        opts.store = Some(self.store.path.clone());
         let tx = Mutex::new(self.tx.clone());
         std::thread::spawn(move || {
             let sel = model::Selection { selected: tests, ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] };
@@ -436,6 +477,7 @@ impl App {
             Screen::Home => self.key_home(code),
             Screen::Impls => self.key_impls(code),
             Screen::Images => self.key_images(code),
+            Screen::Matrix => self.key_matrix(code),
             Screen::Run => self.key_run(code),
             Screen::Log => self.key_log(code),
         }
@@ -502,6 +544,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         Screen::Home => home::draw(f, rows[1], app),
         Screen::Impls => impls::draw(f, rows[1], app),
         Screen::Images => images::draw(f, rows[1], app),
+        Screen::Matrix => matrix::draw(f, rows[1], app),
         Screen::Run => run::draw_run(f, rows[1], app),
         Screen::Log => run::draw_log(f, rows[1], app),
     }
