@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History                                               
+┌ 4 of 22 tests · 7 runs since 12-16 18:30 · showing: changed (v) · 2 flaky ───────────────────────────────────────────────────────────────┐
+│broke      faulty-go x faulty-go (tcp, noise, yamux)           ✓✓✓✓✗✗✗   7 runs  since 12-16 18:32, the faulty-go image changed           │
+│broke      faulty-go x go-v0.52 (tcp, noise, yamux)            ✓✓✓✓✗✗✗   7 runs  since 12-16 18:32, the faulty-go image changed (dialer)  │
+│fixed      faulty-go x faulty-go (ws, tls, yamux)              ✗✗✗✗✓✓✓   7 runs  since 12-16 18:32, the faulty-go image changed           │
+│fixed      faulty-go x go-v0.52 (ws, tls, yamux)               ✗✗✗✗✓✓✓   7 runs  since 12-16 18:32, the faulty-go image changed (dialer)  │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ faulty-go x faulty-go (tcp, noise, yamux) · 7 runs, newest first ────────────────────────────────────────────────────────────────────────┐
+│broke: fail since 12-16 18:32, when the faulty-go image changed                                                                           │
+│when (UTC)   verdict     phase            attempts                  time  dialer    listener                                              │
+│12-16 18:33  fail        dial+handshake   fail, fail               0.4 s  f21c7edb  f21c7edb                                              │
+│12-16 18:33  fail        dial+handshake   fail, fail               0.5 s  f21c7edb  f21c7edb                                              │
+│12-16 18:32  fail        dial+handshake   fail, fail               0.5 s  f21c7edb  f21c7edb  ← image changed                             │
+│12-16 18:32  pass                         pass                     0.5 s  f740b805  f740b805                                              │
+│12-16 18:31  pass                         pass                     0.5 s  f740b805  f740b805                                              │
+│12-16 18:31  pass                         pass                     0.5 s  f740b805  f740b805                                              │
+│12-16 18:30  pass                         pass                     0.5 s  f740b805  f740b805                                              │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ r reruns this test · R reruns the 4 shown · v shows: every test                                                                            
+Showing: changed                                                                                                                            
+                                                                                                                                            

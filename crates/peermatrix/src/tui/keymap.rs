@@ -73,6 +73,13 @@ pub const FAILURES: &[Binding] = &[
     b("v", "needs a look / did not pass / all"),
 ];
 
+pub const HISTORY: &[Binding] = &[
+    b("↑↓ PgUp PgDn", "pick a test"),
+    b("r", "rerun it"),
+    b("R", "rerun all shown"),
+    b("v", "filter"),
+];
+
 pub fn for_screen(s: Screen) -> &'static [Binding] {
     match s {
         Screen::Home => HOME,
@@ -81,6 +88,7 @@ pub fn for_screen(s: Screen) -> &'static [Binding] {
         Screen::Matrix => MATRIX,
         Screen::Run => RUN,
         Screen::Failures => FAILURES,
+        Screen::History => HISTORY,
     }
 }
 
@@ -92,7 +100,7 @@ pub const SCREENS: &[(&str, Option<Screen>, &str)] = &[
     ("Matrix", Some(Screen::Matrix), ""),
     ("Live run", Some(Screen::Run), ""),
     ("Failures", Some(Screen::Failures), ""),
-    ("History", None, "milestone 6"),
+    ("History", Some(Screen::History), ""),
 ];
 
 /// "key what · key what", every binding.

@@ -1,10 +1,11 @@
 //! The TUI. One module per screen, one shared `App` state, one keymap (keymap.rs).
 //!
 //! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 4 Matrix, 5 Live run,
-//! 6 Failures. 7 History comes in milestone 6.
+//! 6 Failures, 7 History.
 //! Every long job (a run, getting images, registry lookups, the machine check) runs on a
 //! thread and reports back over one channel; the UI thread only applies messages and draws.
 mod failures;
+mod history;
 mod home;
 mod images;
 mod impls;
@@ -45,6 +46,7 @@ pub enum Screen {
     Matrix,
     Run,
     Failures,
+    History,
 }
 
 /// What background threads send to the UI thread.
@@ -166,6 +168,11 @@ pub struct App {
     pub exp_path: String,
     /// Text for the terminal's clipboard, sent after the next frame (OSC 52)
     pub clipboard: Option<String>,
+    // history
+    /// Selected test, by name
+    pub hi_name: Option<String>,
+    /// Index into history::FILTERS
+    pub hi_filter: u8,
 }
 
 /// The tests in a run's results.json (empty when there is none).
@@ -271,6 +278,8 @@ impl App {
             expectations,
             exp_path,
             clipboard: None,
+            hi_name: None,
+            hi_filter: 0,
         };
         a.recount();
         a
@@ -513,6 +522,7 @@ impl App {
             Screen::Matrix => self.key_matrix(code),
             Screen::Run => self.key_run(code),
             Screen::Failures => self.key_failures(code),
+            Screen::History => self.key_history(code),
         }
         true
     }
@@ -576,6 +586,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         Screen::Matrix => matrix::draw(f, rows[1], app),
         Screen::Run => run::draw_run(f, rows[1], app),
         Screen::Failures => failures::draw(f, rows[1], app),
+        Screen::History => history::draw(f, rows[1], app),
     }
     let foot = match &app.flash {
         Some(m) => Line::from(Span::styled(format!(" {m}"), Style::default().fg(Color::Yellow))),

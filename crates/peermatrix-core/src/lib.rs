@@ -8,6 +8,7 @@ pub mod events;
 pub mod expectations;
 pub mod filter;
 pub mod fingerprint;
+pub mod history;
 pub mod inventory;
 pub mod model;
 pub mod planner;

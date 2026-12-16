@@ -1,0 +1,8 @@
+run 1 (fault.sh v1): 22 tests in 33.2 s: {"fail": 2, "flaky": 1, "pass": 17, "timeout": 2}  wall 33.842991662 s
+run 2 (fault.sh v1): 22 tests in 33.3 s: {"fail": 2, "pass": 18, "timeout": 2}  wall 33.789592659 s
+run 3 (fault.sh v1): 22 tests in 33.0 s: {"fail": 3, "pass": 17, "timeout": 2}  wall 33.445117879 s
+run 4 (fault.sh v1): 22 tests in 34.1 s: {"fail": 2, "flaky": 1, "pass": 17, "timeout": 2}  wall 34.687106916 s
+run 5 (fault.sh v2): 22 tests in 32.7 s: {"fail": 3, "pass": 17, "timeout": 2}  wall 33.677996743 s
+run 6 (fault.sh v2): 22 tests in 33.9 s: {"fail": 2, "flaky": 1, "pass": 17, "timeout": 2}  wall 34.417526673 s
+run 7 (fault.sh v2): 22 tests in 33.2 s: {"fail": 3, "pass": 17, "timeout": 2}  wall 33.702336302 s
+done

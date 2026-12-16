@@ -293,10 +293,11 @@ fn one_heavy_job_at_a_time() {
 #[test]
 fn keys_and_screens() {
     let mut a = app(true);
-    // screens not built yet say which milestone brings them
+    // every screen is built now
     key(&mut a, KeyCode::Char('7'));
+    assert_eq!(a.screen, Screen::History);
+    key(&mut a, KeyCode::Esc);
     assert_eq!(a.screen, Screen::Home);
-    assert!(a.flash.as_deref().unwrap().contains("milestone 6"));
     // no run yet: 5 says how to start one
     key(&mut a, KeyCode::Char('5'));
     assert!(a.flash.as_deref().unwrap().contains("No run yet"));
@@ -604,4 +605,98 @@ fn base64_matches_the_standard_alphabet() {
     assert_eq!(base64(b"ab"), "YWI=");
     assert_eq!(base64(b"hello"), "aGVsbG8=");
     assert_eq!(base64(b"peermatrix run --ids a,b"), "cGVlcm1hdHJpeCBydW4gLS1pZHMgYSxi");
+}
+
+/// Five tests over several runs: one flaky on the same images, one that broke when the rust
+/// image changed, one fixed by a new go image, one always passing, one always failing.
+fn history_store() -> ResultStore {
+    let all = model::enumerate(&suite().images);
+    let t0 = 1_797_436_800.0; // 2026-12-16 16:00:00 UTC
+    let row = |name: &str, verdict: &str, run: usize, d: &str, l: &str| {
+        let at = t0 + run as f64 * 600.0;
+        let tries: Vec<&str> = if verdict == "flaky" { vec!["fail", "pass"] } else if verdict == "pass" { vec!["pass"] } else { vec![verdict, verdict] };
+        store::StoredResult {
+            key: name.into(),
+            name: name.into(),
+            verdict: verdict.into(),
+            finished_unix: at,
+            run: Some(at - 60.0),
+            test: all.iter().find(|t| t.name == name).cloned(),
+            dialer_fp: Some(d.repeat(16)),
+            listener_fp: Some(l.repeat(16)),
+            failed_phase: (verdict == "fail").then(|| "dial+handshake".to_string()),
+            attempts: tries.into_iter().map(|o| store::StoredAttempt { outcome: o.into(), total_ms: 1200.0 }).collect(),
+        }
+    };
+    let (flaky, broke, fixed, ok, bad) = (
+        "go-v0.52 x rust-v0.56 (tcp, noise, yamux)",
+        "rust-v0.56 x go-v0.52 (tcp, noise, yamux)",
+        "go-v0.52 x go-v0.52 (tcp, tls, yamux)",
+        "rust-v0.56 x rust-v0.56 (tcp, noise, yamux)",
+        "js-v3.x x js-v3.x (tcp, noise, yamux)",
+    );
+    let mut rows = vec![];
+    for (i, v) in ["pass", "fail", "pass", "flaky"].iter().enumerate() {
+        rows.push(row(flaky, v, i, "1", "2"));
+    }
+    for (i, (v, d)) in [("pass", "2"), ("pass", "2"), ("fail", "9"), ("fail", "9")].iter().enumerate() {
+        rows.push(row(broke, v, i, d, "1"));
+    }
+    for (i, (v, d)) in [("fail", "8"), ("fail", "8"), ("pass", "1"), ("pass", "1")].iter().enumerate() {
+        rows.push(row(fixed, v, i, d, d));
+    }
+    for i in 0..4 {
+        rows.push(row(ok, "pass", i, "2", "2"));
+        rows.push(row(bad, "timeout", i, "3", "3"));
+    }
+    ResultStore::from_rows("test-store.jsonl", rows)
+}
+
+#[test]
+fn history_screen() {
+    // nothing saved yet
+    let mut p = probe(false);
+    p.store = ResultStore::from_rows("nowhere.jsonl", vec![]);
+    let mut a = App::with(suite(), opts(None), p);
+    key(&mut a, KeyCode::Char('7'));
+    assert!(render(&a, 140, 34).contains("No results saved yet"));
+
+    let mut p = probe(false);
+    p.store = history_store();
+    let mut a = App::with(suite(), opts(None), p);
+    key(&mut a, KeyCode::Char('7'));
+    let words = |a: &App| a.hi_list().0.iter().map(|h| h.status.word()).collect::<Vec<_>>();
+    assert_eq!(words(&a), ["flaky", "broke", "failing"], "needs a look, most urgent first");
+    let t = render(&a, 140, 34);
+    assert!(t.contains("3 of 5 tests · 4 runs since 12-16 15:59"), "{t}");
+    assert!(t.contains("flaky 50%"), "{t}");
+    assert!(t.contains("2 of 4 runs on these images failed or passed only on a retry"), "{t}");
+    assert!(t.contains("✓✗✓~"), "trail, oldest to newest: {t}");
+    assert!(t.contains("since 12-16 16:20, the rust-v0.56 image changed (dialer)"), "{t}");
+    assert!(t.contains("fail, pass"), "the flaky run's attempts: {t}");
+    snapshot("7-history", &t);
+
+    // the broken test, run by run: the row where the image changed is marked
+    key(&mut a, KeyCode::Down);
+    let t = render(&a, 140, 34);
+    assert!(t.contains("← image changed"), "{t}");
+    assert!(t.contains("99999999  11111111"), "{t}");
+
+    // filters
+    key(&mut a, KeyCode::Char('v'));
+    assert_eq!(words(&a), ["flaky"]);
+    key(&mut a, KeyCode::Char('v'));
+    assert_eq!(words(&a), ["broke", "fixed"]);
+    key(&mut a, KeyCode::Down);
+    assert!(render(&a, 140, 34).contains("passing since 12-16 16:20, when the go-v0.52 image changed"));
+    key(&mut a, KeyCode::Char('v'));
+    assert_eq!(words(&a), ["flaky", "broke", "failing", "fixed", "passing"]);
+
+    // reruns go through the same queue as every other run
+    a.img_busy = true;
+    key(&mut a, KeyCode::Char('R'));
+    assert!(a.flash.as_deref().unwrap().contains("Wait: images are being fetched"));
+    key(&mut a, KeyCode::Char('r'));
+    assert!(a.flash.as_deref().unwrap().contains("Wait"));
+    assert_eq!(a.screen, Screen::History);
 }

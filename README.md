@@ -60,7 +60,7 @@ shows the keys for the screen you are on.
 | `4` | Matrix | A dialer × listener grid for one transport (`t` / `T` switch transports), rows and columns numbered in `images.yaml` order. Each cell is the newest verdict of that pair's tests from the result store: `✓` pass, `~` flaky, `✗` fail, `-` expected to fail, `·` not run yet, `k` only known-failing tests (skipped), blank when the pair shares no test on that transport. Dimmed cells ran on images that have changed since. The side pane lists the cell's tests with verdict, time and the last 5 runs. `Space` marks cells, `Enter` runs the marked cells (or the one under the cursor), `r` the row, `c` the column, `a` switches between the pick from screen 2 and every implementation, `f` known-failing tests on or off. |
 | `5` | Live run | Progress with time left (from the pace so far, or from your last run before every worker has finished a test), verdict counts, CPU and memory gauges, what each worker is running and for how long, the queue, and every test as its verdict lands. `x` jumps to the next failure, `Enter` opens that test on the Failures screen, `f` reruns the failed tests once the run is over, `q` stops the run (tests already started finish first). |
 | `6` | Failures | The tests of the current run, or of the last saved run (`results.json` in `--out`) when nothing has run yet, worst first. `v` switches between the tests that need a look (fail, timeout, infra, flaky), every test that did not pass, and every test. For the selected test: the pair, transport, verdict and failed phase, both image ids, whether a rule expects it to fail, and a repro command. Each attempt's outcome, phase, exit codes, listen and total time and the Redis key it used (`Tab` steps through attempts); the dialer and listener logs side by side (`PgUp` `PgDn` `J` `K` scroll, `g` / `G` top and end). `r` reruns the test, `R` every failed test in the list, `c` copies the repro command, `m` (pressed twice) adds a known-fail rule for the test to the expectations file, and on a test it marked, takes the rule out again. |
-| `7` | History | Milestone 6. |
+| `7` | History | Every test in the result store with its status across past runs: `flaky` (mixed results on the same images, with the share of runs that failed or passed only on a retry), `broke` and `fixed` (the result flipped, with the image change that came with it, e.g. "since 12-16 18:32, the faulty-go image changed (dialer)"), `failing`, `passing` or `expected` (known-fail). Each row has a trail of the last 12 results (`✓` pass, `~` passed on a retry, `✗` fail, `t` timeout, `!` infra, `-` expected or unsupported). For the selected test: every run, newest first, with verdict, phase, attempts, time and both image fingerprints, and `← image changed` where one changed. `v` switches between the tests that need a look (flaky, broke, failing), only flaky, only changed (broke, fixed) and every test. `r` reruns the selected test, `R` every test shown, so `v` to flaky then `R` reruns the flaky tests. |
 
 ### Result store
 
@@ -76,7 +76,8 @@ Only one long job (a run, a pull, a build or a removal) runs at a time. Screen s
 tested in `crates/peermatrix/src/tui/snapshots/` (`UPDATE_SNAPSHOTS=1 cargo test` rewrites them).
 Screens from a real terminal are in `measurements/m3-screens/pty/` (home, pick, images on an
 empty machine), `measurements/m4/pty/` (matrix and live run at 2 vCPU / 8 GB) and
-`measurements/m5/pty/` (Failures screen with injected failures).
+`measurements/m5/pty/` (Failures screen with injected failures) and `measurements/m6/pty/`
+(History screen over 7 runs with an image change, then a rerun of the flaky tests).
 
 ## Command line
 
@@ -135,6 +136,33 @@ peermatrix run --impl-select "~go" --test-ignore "~failing" --list-tests --json
 Full per-attempt detail and log paths stay in `results.json`. The exit code is 1 when any test
 failed, timed out or hit an infrastructure error, 0 otherwise (known failures and flaky passes
 don't fail the run). `peermatrix images --json` prints the `image_started`, `image_ready` and `images_done` events.
+
+### History from the command line
+
+`peermatrix history` prints the same statuses as screen 7, from the result store:
+
+```sh
+peermatrix history              # tests that need a look: flaky, broke, failing
+peermatrix history --flaky      # only flaky tests, highest flake rate first
+peermatrix history --all        # every test in the store
+peermatrix history --store results.jsonl --json   # schema peermatrix/history/v1
+```
+
+```
+7 runs in m6store.jsonl
+flaky     67%      ++x+x+x   7 runs  faulty-go x faulty-go (quic-v1)
+flaky     33%      ~++~+~+   7 runs  faulty-go x go-v0.52 (quic-v1)
+broke              ++++xxx   7 runs  faulty-go x go-v0.52 (tcp, noise, yamux)  pass -> fail when the faulty-go image changed (dialer)
+failing            xxxxxxx   7 runs  go-v0.52 x faulty-go (tcp, tls, yamux)
+```
+
+The trail runs oldest to newest (`+` pass, `~` passed on a retry, `x` fail, timeout or infra,
+`-` neither). A test is flaky when, on the images of its newest run, it both passed and failed
+or passed only on a retry; the rate is the share of those runs that failed or needed a retry.
+A test broke (or was fixed) when its newest flip between failing and passing came with the
+fingerprints shown; `same images` means the flip happened with no image change. The JSON lists
+each test with `status`, `flake_rate` (`[bad, counted]`), `flip` (with old and new dialer and
+listener fingerprints) and `verdicts` newest first, so CI can fail on new flakes with `jq`.
 
 ## Fitting a medium instance
 
@@ -417,6 +445,10 @@ no AWS credentials used), and nothing on AWS.
 - A rerun from the TUI (`r`, `R`, `f`) writes its `results.json` into the same `--out` folder,
   so the next start shows only the rerun as the last run. Every result is still in the
   result store.
+- Flake rates only count runs on the images of a test's newest run, so after an image change
+  a flaky test needs at least two runs on the new images before it shows as flaky again.
+- The result store only grows; nothing trims old lines yet. At about 440 bytes per test result (measured),
+  a daily 800-test run adds about 0.35 MB a day.
 - The CPU and memory gauges read the whole machine, not a cgroup, so inside a capped
   container they show the host's figures.
 

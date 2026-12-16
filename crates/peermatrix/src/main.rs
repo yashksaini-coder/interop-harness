@@ -3,7 +3,7 @@
 //! compose; prebuilt images by default; a TUI; and a resource budget sized for a medium VM.
 mod tui;
 
-use peermatrix_core::{build, doctor, events, expectations, fingerprint, model, planner, replay, resources, runner, store, suite};
+use peermatrix_core::{build, doctor, events, expectations, fingerprint, history, model, planner, replay, resources, runner, store, suite};
 use events::Event;
 
 use anyhow::{Context, Result};
@@ -150,6 +150,21 @@ enum Cmd {
         only_available: bool,
         #[arg(long, default_value = "plan.json")]
         out: String,
+    },
+    /// Flaky, broken and fixed tests across every run in the result store
+    History {
+        /// Result store to read (default: $PEERMATRIX_STORE or ~/.local/state/peermatrix/results.jsonl)
+        #[arg(long)]
+        store: Option<String>,
+        /// Only flaky tests (mixed results on the same images)
+        #[arg(long)]
+        flaky: bool,
+        /// Every test, also the ones passing or expected to fail
+        #[arg(long)]
+        all: bool,
+        /// One JSON document (peermatrix/history/v1)
+        #[arg(long)]
+        json: bool,
     },
     /// Compare unified-testing's PR selection with peermatrix's over past commits
     Replay {
@@ -376,6 +391,46 @@ fn main() -> Result<()> {
             }
             println!("images needed: {}, to build: {} ({})", p.images_needed.len(), p.images_to_build.len(), p.images_to_build.join(", "));
             println!("wrote {out}");
+        }
+        Cmd::History { store, flaky, all, json } => {
+            let path = store.unwrap_or_else(store::default_path);
+            let st = store::ResultStore::open(&path)?;
+            let (runs, first) = history::runs(&st);
+            let hs: Vec<history::TestHistory> = history::all(&st)
+                .into_iter()
+                .filter(|h| if flaky { h.status == history::Status::Flaky } else { all || matches!(h.status, history::Status::Flaky | history::Status::Broke | history::Status::Failing) })
+                .collect();
+            if json {
+                let tests: Vec<serde_json::Value> = hs
+                    .iter()
+                    .map(|h| {
+                        let mut v = serde_json::to_value(h).expect("history serializes");
+                        v["verdicts"] = h.runs.iter().map(|r| r.verdict.clone()).collect::<Vec<_>>().into();
+                        v
+                    })
+                    .collect();
+                let doc = serde_json::json!({"schema": "peermatrix/history/v1", "store": path, "runs": runs, "first_run_unix": first, "tests": tests});
+                println!("{}", serde_json::to_string_pretty(&doc)?);
+                return Ok(());
+            }
+            println!("{runs} runs in {path}");
+            for h in &hs {
+                let rate = h.rate_pct().map(|p| format!("{p}%")).unwrap_or_default();
+                let trail: String = h.runs.iter().take(12).rev().map(|r| match history::kind(&r.verdict) {
+                    history::Kind::Good => '+',
+                    history::Kind::Retried => '~',
+                    history::Kind::Bad => 'x',
+                    history::Kind::Neutral => '-',
+                }).collect();
+                let why = match (&h.flip, h.status) {
+                    (Some(f), history::Status::Broke | history::Status::Fixed) => format!("  {} -> {} {}", f.from, f.to, history::cause(f, h.test.as_ref())),
+                    _ => String::new(),
+                };
+                println!("{:<8} {:>4} {:>12} {:>3} runs  {}{why}", h.status.word(), rate, trail, h.run_count, h.name);
+            }
+            if hs.is_empty() {
+                println!("nothing {}", if flaky { "flaky" } else { "needs a look (--all shows every test)" });
+            }
         }
         Cmd::Replay { r, since, out } => {
             let csv = replay::replay(&r.repo, &r.test_dir, &since)?;
