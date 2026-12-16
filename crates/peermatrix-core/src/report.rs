@@ -105,7 +105,7 @@ pub fn write(dir: &str, rep: &RunReport) -> Result<()> {
     Ok(())
 }
 
-fn iso(unix: f64) -> String {
+pub fn iso(unix: f64) -> String {
     // civil-from-days (Howard Hinnant), UTC, no extra crates
     let secs = unix as i64;
     let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));

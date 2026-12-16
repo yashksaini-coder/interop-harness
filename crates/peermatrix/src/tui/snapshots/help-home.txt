@@ -1,0 +1,30 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History
+┌ This machine ──────────────────────────────────┐┌ Images ────────────────────────────────────────────────────────────┐
+│CPUs    2    memory 7.9 GB                      ││1 of 5 ready here, 220 MB                                           │
+│Workers 2    tests at once, set by 2 CPUs       ││1 out of date, 3 not here                                           │
+│Docker  29.1.0                                  ││Current pick: 4 implementations, 16 tests                           │
+│Disk    41.5 GB free                            ││2 of its 3 images still to get (3 Images)                           │
+│                                                ││Registry: localhost:5000 (reachable)                                │
+│                           ┌ Keys ────────────────────────────────────────────────────────┐                           │
+└───────────────────────────│This screen                                                   │───────────────────────────┘
+┌ Last run ─────────────────│  Enter         pick implementations                          │───────────────────────────┐
+│2026-12-16 16:00:00 UTC: 18│  R             rerun the last run's tests                    │                           │
+│fail 2  pass 187           │  d             check this machine again                      │                           │
+│Results in runs/latest, 5.3│                                                              │                           │
+│R runs the same tests again│Everywhere                                                    │                           │
+│                           │  1-7           go to a screen                                │                           │
+└───────────────────────────│  ?             all keys                                      │───────────────────────────┘
+┌ Checks ───────────────────│  Esc           back                                          │───────────────────────────┐
+│ok   docker       server 29│  q             quit                                          │                           │
+│ok   git          git versi│  Ctrl-C        quit now                                      │                           │
+│warn patch        not found│                                                              │                           │
+│ok   budget       2 CPUs, 7│Any key closes this.                                          │                           │
+│ok   disk         41.5 GB f└──────────────────────────────────────────────────────────────┘                           │
+│ok   registry     localhost:5000 (HTTP 200)                                                                           │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+Enter pick implementations · R rerun the last run's tests · d check this machine again  ·  ? all keys · q quit
+

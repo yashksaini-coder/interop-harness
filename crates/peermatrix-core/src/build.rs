@@ -9,6 +9,7 @@
 
 use crate::fingerprint::{self, hex, Tree};
 use crate::model::{ImagesFile, Impl};
+use crate::events::{Event, Sink};
 use crate::runner::docker;
 use anyhow::{anyhow, Context, Result};
 use serde::Serialize;
@@ -248,7 +249,7 @@ struct Ctx<'a> {
     fps: &'a BTreeMap<String, String>,
     done: BTreeMap<String, ImageResult>,
     order: Vec<String>,
-    progress: &'a (dyn Fn(&ImageResult) + Sync),
+    sink: Sink<'a>,
 }
 
 fn pull(r: &str) -> bool {
@@ -264,6 +265,9 @@ fn ensure_one(cx: &mut Ctx, id: &str) -> Result<()> {
     let cfg = cx.cfg;
     let i = *cx.by_id.get(id).ok_or_else(|| anyhow!("unknown implementation {id}"))?;
     let fp = cx.fps[id].clone();
+    if !cfg.dry_run {
+        (cx.sink)(Event::ImageStarted { id: id.to_string(), fingerprint: fp.clone() });
+    }
     let target = cfg.image_template.replace("{id}", id);
     let local = format!("peermatrix-cache/{id}:{fp}");
     let remote = cfg.registry.as_ref().map(|r| format!("{r}/peermatrix/{id}:{fp}"));
@@ -323,16 +327,18 @@ fn ensure_one(cx: &mut Ctx, id: &str) -> Result<()> {
     };
     let secs = t.elapsed().as_secs_f64();
     let r = ImageResult { id: id.to_string(), fingerprint: fp, outcome: outcome.into(), seconds: secs, size_mb: if cfg.dry_run { None } else { size_mb(&target) }, note };
-    (cx.progress)(&r);
+    (cx.sink)(Event::ImageReady { image: r.clone() });
     cx.order.push(id.to_string());
     cx.done.insert(id.to_string(), r);
     Ok(())
 }
 
-pub fn build(cfg: &BuildConfig, images: &ImagesFile, fps: &BTreeMap<String, String>, ids: &[String], progress: &(dyn Fn(&ImageResult) + Sync)) -> Result<BuildReport> {
+/// Get every image in `ids`, sending `ImageStarted` and `ImageReady` for each (and for any
+/// base image a browser image needs). The caller sends `ImagesDone` with the report.
+pub fn build(cfg: &BuildConfig, images: &ImagesFile, fps: &BTreeMap<String, String>, ids: &[String], sink: Sink) -> Result<BuildReport> {
     std::fs::create_dir_all(&cfg.out_dir)?;
     let t0 = Instant::now();
-    let mut cx = Ctx { cfg, by_id: images.implementations.iter().map(|i| (i.id.as_str(), i)).collect(), fps, done: BTreeMap::new(), order: vec![], progress };
+    let mut cx = Ctx { cfg, by_id: images.implementations.iter().map(|i| (i.id.as_str(), i)).collect(), fps, done: BTreeMap::new(), order: vec![], sink };
     for id in ids {
         ensure_one(&mut cx, id)?;
     }
@@ -340,7 +346,7 @@ pub fn build(cfg: &BuildConfig, images: &ImagesFile, fps: &BTreeMap<String, Stri
     let mut results: Vec<ImageResult> = order.iter().map(|id| done[id].clone()).collect();
     if ids.iter().any(|id| by_id.get(id.as_str()).map(|i| i.legacy).unwrap_or(false)) {
         let r = ensure_proxy(cfg)?;
-        progress(&r);
+        sink(Event::ImageReady { image: r.clone() });
         results.push(r);
     }
     let mut counts = BTreeMap::new();

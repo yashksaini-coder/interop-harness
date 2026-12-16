@@ -1,6 +1,6 @@
 //! The whole pipeline in one place, shared by `peermatrix run` and the TUI:
 //! load images.yaml -> select tests (unified flags) -> get images (pull first) -> run -> report.
-use crate::build::{self, BuildConfig, BuildReport, ImageMode, ImageResult};
+use crate::build::{self, BuildConfig, BuildReport, ImageMode};
 use crate::expectations::{Expect, Expectations};
 use crate::fingerprint::Tree;
 use crate::model::{self, ImagesFile, Selection, TestCase};
@@ -126,7 +126,7 @@ impl Suite {
     }
 
     /// Free space first if the disk is tight, then get every image the plan needs.
-    /// Reports one `ImageReady` per image, then `ImagesDone`.
+    /// Reports `ImageStarted` and `ImageReady` per image, then `ImagesDone`.
     pub fn ensure_images(&self, o: &RunOpts, ids: &[String], sink: Sink) -> Result<BuildReport> {
         let cfg = self.build_config(o, false);
         let root = resources::docker_root();
@@ -134,7 +134,7 @@ impl Suite {
             let r = resources::prune(&self.repo.image_template, ids, &self.fps, Some(&cfg.cache_dir))?;
             sink(Event::log(Level::Warn, format!("disk below {} GB: pruned {} images, now {:.1} GB free", o.min_free_gb, r.removed_images.len(), r.free_gb_after.unwrap_or(0.0))));
         }
-        let rep = build::build(&cfg, &self.images, &self.fps, ids, &|r: &ImageResult| sink(Event::ImageReady { image: r.clone() }))?;
+        let rep = build::build(&cfg, &self.images, &self.fps, ids, sink)?;
         sink(Event::ImagesDone { wall_s: rep.wall_s, counts: rep.counts.clone() });
         Ok(rep)
     }

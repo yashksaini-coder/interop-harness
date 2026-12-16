@@ -1,0 +1,328 @@
+//! Screen tests. Each screen is drawn from a fixed starting point (`Probe`) into a test
+//! terminal and compared with a text snapshot in src/tui/snapshots/. To accept a change on
+//! purpose: `UPDATE_SNAPSHOTS=1 cargo test -p peermatrix`, then review the diff.
+use super::*;
+use peermatrix_core::doctor::{Check, Status};
+use ratatui::backend::TestBackend;
+use ratatui::Terminal;
+
+const YAML: &str = r#"
+test-aliases:
+  - alias: failing
+    value: "rust-v0.56 x go-v0.45 (quic-v1)"
+implementations:
+  - id: go-v0.45
+    source: {type: github, repo: libp2p/go-libp2p, commit: abc, dockerfile: Dockerfile}
+    transports: [tcp, quic-v1]
+    secureChannels: [noise, tls]
+    muxers: [yamux]
+    legacy: true
+  - id: go-v0.52
+    source: {type: github, repo: libp2p/go-libp2p, commit: def, dockerfile: Dockerfile}
+    transports: [tcp, quic-v1]
+    secureChannels: [noise, tls]
+    muxers: [yamux]
+  - id: rust-v0.56
+    source: {type: local, path: images/rust/v0.56}
+    transports: [tcp, quic-v1]
+    secureChannels: [noise]
+    muxers: [yamux, mplex]
+  - id: js-v3.x
+    source: {type: github, repo: libp2p/js-libp2p, commit: aaa, dockerfile: Dockerfile}
+    transports: [tcp, ws]
+    secureChannels: [noise]
+    muxers: [yamux]
+  - id: chromium-js-v3.x
+    source: {type: browser, baseImage: js-v3.x, browser: chromium, dockerfile: images/js/v3.x/BrowserDockerfile}
+    transports: [webtransport]
+    dialOnly: [webtransport]
+"#;
+
+fn suite() -> Suite {
+    let images = model::load_images(YAML).unwrap();
+    let fps = images.ids().into_iter().enumerate().map(|(n, i)| (i, format!("{n}").repeat(16))).collect();
+    Suite { repo: peermatrix_core::suite::RepoArgs { repo: ".".into(), test_dir: "transport".into(), image_template: "t-{id}".into() }, images, fps }
+}
+
+fn opts(registry: Option<&str>) -> RunOpts {
+    use clap::Parser;
+    #[derive(Parser)]
+    struct P {
+        #[command(flatten)]
+        o: RunOpts,
+    }
+    let mut o = P::parse_from(["x"]).o;
+    o.registry = registry.map(String::from);
+    o.out = "runs/latest".into();
+    o
+}
+
+fn report() -> Report {
+    let budget = Budget { cpus: 2, mem_mb: 7900, workers: 2, reason: "2 CPUs".into() };
+    let c = |n: &str, s, d: &str| Check { name: n.into(), status: s, detail: d.into() };
+    Report {
+        schema: "peermatrix/doctor/v1",
+        budget,
+        docker: Some("29.1.0".into()),
+        disk_free_gb: Some(41.5),
+        registry: Some("localhost:5000".into()),
+        registry_reachable: Some(true),
+        implementations: 5,
+        matrix_tests: 20,
+        checks: vec![
+            c("docker", Status::Ok, "server 29.1.0"),
+            c("git", Status::Ok, "git version 2.43.0"),
+            c("patch", Status::Warn, "not found (needed only to build from source)"),
+            c("budget", Status::Ok, "2 CPUs, 7900 MB memory -> 2 workers (2 CPUs)"),
+            c("disk", Status::Ok, "41.5 GB free on /var/lib/docker"),
+            c("registry", Status::Ok, "localhost:5000 (HTTP 200)"),
+        ],
+    }
+}
+
+/// go-v0.52 is ready, rust-v0.56 is out of date, the rest are missing.
+fn probe(last: bool) -> Probe {
+    let mut local = BTreeMap::new();
+    local.insert(format!("peermatrix-cache/go-v0.52:{}", "1".repeat(16)), Some(62.5));
+    local.insert("t-go-v0.52".into(), Some(62.5));
+    local.insert("t-rust-v0.56".into(), Some(158.0));
+    let last = last.then(|| LastRun {
+        dir: "runs/latest".into(),
+        started_unix: 1_797_436_800.0, // 2026-12-16 16:00:00 UTC
+        wall_s: 248.5,
+        workers: 4,
+        counts: [("pass".to_string(), 187), ("fail".to_string(), 2)].into_iter().collect(),
+        tests: vec!["go-v0.52 x go-v0.52 (tcp, noise, yamux)".into()],
+    });
+    Probe { report: Some(report()), local, last, live: false }
+}
+
+fn app(last: bool) -> App {
+    App::with(suite(), opts(Some("localhost:5000")), probe(last))
+}
+
+fn render(app: &App, w: u16, h: u16) -> String {
+    let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+    term.draw(|f| draw(f, app)).unwrap();
+    let buf = term.backend().buffer();
+    (0..h).map(|y| (0..w).map(|x| buf[(x, y)].symbol()).collect::<String>().trim_end().to_string()).collect::<Vec<_>>().join("\n") + "\n"
+}
+
+fn snapshot(name: &str, text: &str) {
+    let path = format!("{}/src/tui/snapshots/{name}.txt", env!("CARGO_MANIFEST_DIR"));
+    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
+        std::fs::write(&path, text).unwrap();
+        return;
+    }
+    let want = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("no snapshot {path}; run with UPDATE_SNAPSHOTS=1 to create it"));
+    assert_eq!(want, text, "screen {name} changed; if on purpose, run with UPDATE_SNAPSHOTS=1 and review the diff");
+}
+
+fn key(app: &mut App, c: KeyCode) -> bool {
+    app.key(c, KeyModifiers::NONE)
+}
+
+#[test]
+fn home_screen() {
+    let a = app(true);
+    assert_eq!(a.screen, Screen::Home);
+    let t = render(&a, 120, 30);
+    assert!(t.contains("1 of 5 ready here"), "{t}");
+    assert!(t.contains("pass 187"), "{t}");
+    snapshot("1-home", &t);
+}
+
+#[test]
+fn home_screen_first_start() {
+    let mut a = App::with(suite(), opts(None), Probe { report: None, local: BTreeMap::new(), last: None, live: false });
+    a.budget = report().budget; // the real start reads this machine; keep the snapshot fixed
+    let t = render(&a, 120, 30);
+    assert!(t.contains("Checking Docker"), "{t}");
+    assert!(t.contains("No run yet"), "{t}");
+    snapshot("1-home-first-start", &t);
+    // R with no earlier run says so instead of doing nothing
+    key(&mut a, KeyCode::Char('R'));
+    assert!(a.flash.as_deref().unwrap().contains("No earlier run"));
+    // the background check lands
+    a.apply(Msg::Doctor(report()));
+    assert!(render(&a, 120, 30).contains("Docker  29.1.0"));
+}
+
+#[test]
+fn implementations_screen() {
+    let mut a = app(true);
+    key(&mut a, KeyCode::Char('2'));
+    assert_eq!(a.screen, Screen::Impls);
+    // rows: families in images.yaml order, each followed by its versions
+    assert_eq!(a.rows[0], Row::Family("go".into()));
+    assert_eq!(a.rows[3], Row::Family("rust".into()));
+    // anchors = latest non-legacy per family: go-v0.52, js-v3.x, rust-v0.56 (browser has a variant-free id but family chromium-js)
+    assert!(a.on[0].contains("go-v0.52") && a.on[0].contains("rust-v0.56") && a.on[0].contains("js-v3.x"));
+    let t = render(&a, 120, 32);
+    for b in ["legacy", "browser", "ready", "out of date", "not here"] {
+        assert!(t.contains(b), "badge {b} missing:\n{t}");
+    }
+    // 2 workers, last run measured 248.5 s * 4 / 189 = 5.26 s per test per worker
+    assert!(t.contains("from your last run"), "{t}");
+    snapshot("2-implementations", &t);
+
+    // Space on a family header toggles the whole family
+    let before = a.tests.len();
+    key(&mut a, KeyCode::Char(' ')); // cursor 0 = "go" (partly on) -> all of go on
+    assert!(a.on[0].contains("go-v0.45"));
+    key(&mut a, KeyCode::Char(' ')); // all on -> all off
+    assert!(!a.on[0].iter().any(|i| i.starts_with("go-")));
+    assert!(a.tests.len() < before);
+    // h = only images ready here
+    key(&mut a, KeyCode::Char('h'));
+    assert_eq!(a.on[0].iter().cloned().collect::<Vec<_>>(), vec!["go-v0.52".to_string()]);
+    // filters: transports panel, drop quic-v1
+    key(&mut a, KeyCode::Tab);
+    key(&mut a, KeyCode::Char(' '));
+    assert!(a.tests.iter().all(|t| t.transport == "tcp"));
+    assert!(a.command_line().contains("--transport-select"));
+    // f includes the known-failing tests again
+    key(&mut a, KeyCode::Char('a')); // all transports back
+    key(&mut a, KeyCode::BackTab);
+    key(&mut a, KeyCode::Char('a')); // all implementations
+    let all = a.tests.len();
+    key(&mut a, KeyCode::Char('f'));
+    assert_eq!(a.tests.len(), all + 1);
+}
+
+#[test]
+fn time_estimate_falls_back_to_the_sandbox_figure() {
+    let a = App::with(suite(), opts(None), Probe { report: Some(report()), local: BTreeMap::new(), last: None, live: false });
+    let (s, measured) = a.secs_per_test();
+    assert!(!measured);
+    assert_eq!(s, impls::DEFAULT_SECS_PER_TEST);
+    assert!((a.estimate_secs() - a.tests.len() as f64 * 5.3 / 2.0).abs() < 1e-9);
+}
+
+#[test]
+fn images_screen() {
+    let mut a = app(true);
+    key(&mut a, KeyCode::Char('3'));
+    assert_eq!(a.screen, Screen::Images);
+    a.apply(Msg::Registry("js-v3.x".into(), Some(true)));
+    a.apply(Msg::Registry("go-v0.45".into(), Some(false)));
+    let t = render(&a, 120, 20);
+    assert!(t.contains("here, out of date"), "{t}");
+    assert!(t.contains("build (not in registry)"), "{t}");
+    snapshot("3-images", &t);
+    // s = what the current pick needs; m = everything not ready
+    key(&mut a, KeyCode::Char('s'));
+    assert_eq!(a.img_sel, a.needed().into_iter().collect());
+    key(&mut a, KeyCode::Char('m'));
+    assert_eq!(a.img_sel.len(), 4);
+    key(&mut a, KeyCode::Char('n'));
+    assert!(a.img_sel.is_empty());
+}
+
+#[test]
+fn images_screen_shows_a_pull_as_it_happens() {
+    use peermatrix_core::build::ImageResult;
+    let mut a = app(true);
+    key(&mut a, KeyCode::Char('3'));
+    // what start_images sets up, without starting Docker work
+    a.img_busy = true;
+    a.img_job = Some(ImageJob { label: "Getting".into(), ids: vec!["js-v3.x".into(), "rust-v0.56".into()], ..Default::default() });
+    a.apply(Msg::Images(Ev::ImageStarted { id: "js-v3.x".into(), fingerprint: "3".repeat(16) }));
+    let t = render(&a, 120, 20);
+    assert!(t.contains("getting"), "{t}");
+    assert!(t.contains("queued"), "{t}");
+    let r = |id: &str, o: &str, s: f64| ImageResult { id: id.into(), fingerprint: "f".into(), outcome: o.into(), seconds: s, size_mb: Some(4480.0), note: None };
+    a.apply(Msg::Images(Ev::ImageReady { image: r("js-v3.x", "registry-hit", 21.0) }));
+    a.apply(Msg::Images(Ev::ImageStarted { id: "rust-v0.56".into(), fingerprint: "2".repeat(16) }));
+    a.apply(Msg::Images(Ev::ImageReady { image: r("rust-v0.56", "registry-hit", 3.0) }));
+    assert_eq!(a.img_job.as_ref().unwrap().done, 2);
+    // after the pull, Docker would list both images under their cache tags
+    let l = a.fixed_local.as_mut().unwrap();
+    l.insert(format!("peermatrix-cache/js-v3.x:{}", "3".repeat(16)), Some(4480.0));
+    l.insert(format!("peermatrix-cache/rust-v0.56:{}", "2".repeat(16)), Some(158.0));
+    a.apply(Msg::Images(Ev::ImagesDone { wall_s: 24.0, counts: [("registry-hit".to_string(), 2)].into_iter().collect() }));
+    assert!(!a.img_busy);
+    let t = render(&a, 120, 20);
+    assert!(t.contains("Done in 24 s: 2 pulled"), "{t}");
+    assert!(t.contains("pulled in 21 s"), "{t}");
+    assert!(a.ready().contains("js-v3.x") && a.ready().contains("rust-v0.56"));
+    snapshot("3-images-after-pull", &t);
+}
+
+#[test]
+fn one_heavy_job_at_a_time() {
+    let mut a = app(true);
+    a.running_job = true;
+    a.start_images(vec!["js-v3.x".into()], false);
+    assert!(a.img_job.is_none());
+    assert!(a.flash.as_deref().unwrap().contains("test run is going"));
+}
+
+#[test]
+fn keys_and_screens() {
+    let mut a = app(true);
+    // screens not built yet say which milestone brings them
+    key(&mut a, KeyCode::Char('4'));
+    assert_eq!(a.screen, Screen::Home);
+    assert!(a.flash.as_deref().unwrap().contains("milestone 4"));
+    // no run yet: 5 says how to start one
+    key(&mut a, KeyCode::Char('5'));
+    assert!(a.flash.as_deref().unwrap().contains("No run yet"));
+    // Esc goes back along the way you came
+    key(&mut a, KeyCode::Char('2'));
+    key(&mut a, KeyCode::Char('3'));
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.screen, Screen::Impls);
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.screen, Screen::Home);
+    // ? shows every key for this screen and the global ones; any key closes it
+    key(&mut a, KeyCode::Char('?'));
+    let t = render(&a, 120, 30);
+    for b in keymap::HOME.iter().chain(keymap::GLOBAL) {
+        assert!(t.contains(b.what), "help lacks {}:\n{t}", b.what);
+    }
+    snapshot("help-home", &t);
+    key(&mut a, KeyCode::Char('x'));
+    assert!(!a.help);
+    // the footer is the keymap
+    let t = render(&a, 200, 30);
+    assert!(t.contains(&keymap::line(keymap::HOME)), "{t}");
+    // a narrow terminal still shows how to see the rest and how to quit
+    let f = keymap::footer(keymap::IMAGES, 80);
+    assert!(f.chars().count() <= 80 && f.ends_with("? all keys · q quit"), "{f}");
+    assert!(!key(&mut a, KeyCode::Char('q')));
+}
+
+#[test]
+fn run_screen_is_driven_by_core_events() {
+    use peermatrix_core::build::ImageResult;
+    use peermatrix_core::events::TestSummary;
+    use peermatrix_core::planner::PlannedTest;
+    use peermatrix_core::runner::{judge, Attempt};
+    let mut a = app(false);
+    a.run_tests = a.tests.clone();
+    a.screen = Screen::Run;
+    a.running_job = true;
+    a.started = Some(Instant::now());
+    let n = a.run_tests.len();
+    let img = ImageResult { id: "go-v0.52".into(), fingerprint: "f".into(), outcome: "local-hit".into(), seconds: 0.1, size_mb: None, note: None };
+    a.apply(Msg::Run(Ev::SessionStarted { schema: "s", tests: n, images: 2, workers: 2, cpus: 2, mem_mb: 8192, budget_reason: "cpus".into(), out_dir: "o".into() }));
+    a.apply(Msg::Run(Ev::ImageReady { image: img }));
+    a.apply(Msg::Run(Ev::ImagesDone { wall_s: 1.0, counts: BTreeMap::new() }));
+    a.apply(Msg::Run(Ev::TestStarted { index: 0, name: a.run_tests[0].name.clone(), running: 1 }));
+    assert_eq!(a.running.len(), 1);
+    let pt = PlannedTest { test: a.run_tests[0].clone(), expect: None, legacy: None };
+    let r = judge(&pt, vec![Attempt { outcome: "pass".into(), total_ms: 900.0, ..Default::default() }], &BTreeMap::new());
+    a.apply(Msg::Run(Ev::TestFinished { index: 0, done: 1, total: n, test: TestSummary::of(&r), result: Some(Box::new(r)) }));
+    a.apply(Msg::Run(Ev::Resources { elapsed_s: 2.0, cpu_pct: 37.5, mem_used_mb: 3072, mem_total_mb: 8192, running: 0, done: 1, total: n }));
+    assert!(a.running.is_empty());
+    assert_eq!(a.results[&0].verdict, "pass");
+    let t = render(&a, 140, 30);
+    assert!(t.contains(&format!("1/{n} tests")), "{t}");
+    assert!(t.contains("CPU 38%"), "{t}");
+    assert!(t.contains("1 already here"), "{t}");
+    let mut c = BTreeMap::new();
+    c.insert("pass".to_string(), 1);
+    a.feed(Ev::RunFinished { wall_s: 3.0, counts: c, failed_by_phase: BTreeMap::new(), out_dir: "o".into(), cancelled: false, exit_code: 0 });
+    assert!(a.phase.starts_with("Finished"));
+}

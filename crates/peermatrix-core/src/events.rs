@@ -71,6 +71,8 @@ pub enum Event {
     SessionStarted { schema: &'static str, tests: usize, images: usize, workers: usize, cpus: usize, mem_mb: u64, budget_reason: String, out_dir: String },
     /// Anything worth a line that is not one of the other events (disk pruning, warnings).
     Log { level: Level, message: String },
+    /// Work on one image begins (looking it up locally, pulling or building).
+    ImageStarted { id: String, fingerprint: String },
     /// One image is ready (or failed): local hit, pulled, built.
     ImageReady { image: ImageResult },
     ImagesDone { wall_s: f64, counts: BTreeMap<String, usize> },

@@ -3,7 +3,7 @@
 //! compose; prebuilt images by default; a TUI; and a resource budget sized for a medium VM.
 mod tui;
 
-use peermatrix_core::{build, events, expectations, fingerprint, model, planner, replay, resources, runner, store, suite};
+use peermatrix_core::{build, doctor, events, expectations, fingerprint, model, planner, replay, resources, runner, store, suite};
 use events::Event;
 
 use anyhow::{Context, Result};
@@ -101,6 +101,9 @@ enum Cmd {
         r: RepoArgs,
         #[arg(long, env = "PEERMATRIX_REGISTRY")]
         registry: Option<String>,
+        /// The report as one JSON document (peermatrix/doctor/v1)
+        #[arg(long)]
+        json: bool,
     },
     /// Show the test universe: impls, anchors, test counts
     List {
@@ -188,7 +191,7 @@ fn print_text(e: Event) {
         Event::Log { level, message } => eprintln!("{}: {message}", format!("{level:?}").to_lowercase()),
         Event::ImageReady { image } => image_line(&image),
         Event::ImagesDone { wall_s, counts } => eprintln!("images ready in {wall_s:.1} s: {counts:?}"),
-        Event::TestStarted { .. } | Event::Resources { .. } => {}
+        Event::ImageStarted { .. } | Event::TestStarted { .. } | Event::Resources { .. } => {}
         Event::TestFinished { done, total, test, .. } => eprintln!("[{done}/{total}] {:<11} {}{}", test.verdict, test.name, test.failed_phase.as_ref().map(|p| format!("  (phase: {p})")).unwrap_or_default()),
         Event::RunFinished { wall_s, counts, out_dir, cancelled, .. } => {
             let n: usize = counts.values().sum();
@@ -255,7 +258,7 @@ fn main() -> Result<()> {
             let sink: events::Sink = if json { &print_json } else { &print_text };
             if list_images {
                 let cfg = s.build_config(&o, true);
-                build::build(&cfg, &s.images, &s.fps, &p.images_needed, &|r: &build::ImageResult| sink(Event::ImageReady { image: r.clone() }))?;
+                build::build(&cfg, &s.images, &s.fps, &p.images_needed, sink)?;
                 return Ok(());
             }
             let budget = resources::budget(o.workers);
@@ -275,7 +278,7 @@ fn main() -> Result<()> {
             }
             let sink: events::Sink = if json { &print_json } else { &|e: Event| if let Event::ImageReady { image } = e { image_line(&image) } };
             let rep = if dry_run {
-                let rep = build::build(&s.build_config(&o, true), &s.images, &s.fps, &want, &|r: &build::ImageResult| sink(Event::ImageReady { image: r.clone() }))?;
+                let rep = build::build(&s.build_config(&o, true), &s.images, &s.fps, &want, sink)?;
                 sink(Event::ImagesDone { wall_s: rep.wall_s, counts: rep.counts.clone() });
                 rep
             } else {
@@ -293,7 +296,25 @@ fn main() -> Result<()> {
             let rep = resources::prune(&r.image_template, &keep, &s.fps, Some(&cache_dir.unwrap_or_else(build::default_cache_dir)))?;
             println!("removed {} images; build cache: {}; free {:.1} -> {:.1} GB", rep.removed_images.len(), rep.build_cache, rep.free_gb_before.unwrap_or(0.0), rep.free_gb_after.unwrap_or(0.0));
         }
-        Cmd::Doctor { r, registry } => doctor(&r, registry.as_deref()),
+        Cmd::Doctor { r, registry, json } => {
+            let rep = doctor::run_repo(&r, registry.as_deref());
+            if json {
+                println!("{}", serde_json::to_string_pretty(&rep)?);
+            } else {
+                for c in &rep.checks {
+                    let mark = match c.status {
+                        doctor::Status::Ok => "ok  ",
+                        doctor::Status::Warn => "warn",
+                        doctor::Status::Fail => "FAIL",
+                        doctor::Status::Note => "note",
+                    };
+                    println!("{mark} {:<14} {}", c.name, c.detail);
+                }
+            }
+            if !rep.ok() {
+                std::process::exit(1);
+            }
+        }
         Cmd::List { r } => {
             let (_, images) = load_head(&r, &None)?;
             let all = model::enumerate(&images);
@@ -363,37 +384,4 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
-}
-
-fn doctor(r: &RepoArgs, registry: Option<&str>) {
-    let check = |name: &str, ok: bool, detail: String| println!("{} {:<14} {}", if ok { "ok  " } else { "FAIL" }, name, detail);
-    let ver = |cmd: &str, arg: &str| std::process::Command::new(cmd).arg(arg).output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").to_string());
-    let d = runner::docker(&["version", "--format", "{{.Server.Version}}"]).ok().filter(|(c, _, _)| *c == 0).map(|(_, o, _)| o.trim().to_string());
-    check("docker", d.is_some(), d.map(|v| format!("server {v}")).unwrap_or_else(|| "daemon not reachable".into()));
-    for (c, a) in [("git", "--version"), ("patch", "--version")] {
-        let v = ver(c, a);
-        check(c, v.is_some(), v.unwrap_or_else(|| "not found (needed only to build from source)".into()));
-    }
-    let b = resources::budget(0);
-    check("budget", true, format!("{} CPUs, {} MB memory -> {} workers ({})", b.cpus, b.mem_mb, b.workers, b.reason));
-    let root = resources::docker_root();
-    let free = resources::free_gb(&root);
-    check("disk", free.map(|g| g >= 10.0).unwrap_or(false), format!("{:.1} GB free on {root} (10+ GB recommended when pulling, 50+ GB to build everything)", free.unwrap_or(0.0)));
-    match Suite::load(r) {
-        Ok(s) => {
-            let n = model::enumerate(&s.images).len();
-            check("images.yaml", true, format!("{} implementations, {} tests in the full matrix", s.images.implementations.len(), n));
-        }
-        Err(e) => check("images.yaml", false, format!("{e:#}")),
-    }
-    match registry {
-        None => println!("{} {:<14} {}", "note", "registry", "none set: every image will be built locally (set --registry or PEERMATRIX_REGISTRY)"),
-        Some(reg) => {
-            let host = reg.split('/').next().unwrap_or(reg);
-            let ok = std::process::Command::new("curl").args(["-s", "-o", "/dev/null", "-w", "%{http_code}", &format!("https://{host}/v2/")]).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).to_string());
-            let reachable = ok.as_deref().map(|c| c == "200" || c == "401").unwrap_or(false)
-                || std::process::Command::new("curl").args(["-sf", "-o", "/dev/null", &format!("http://{host}/v2/")]).status().map(|s| s.success()).unwrap_or(false);
-            check("registry", reachable, format!("{reg} (HTTP {})", ok.unwrap_or_default()));
-        }
-    }
 }

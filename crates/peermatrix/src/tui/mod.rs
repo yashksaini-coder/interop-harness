@@ -1,0 +1,576 @@
+//! The TUI. One module per screen, one shared `App` state, one keymap (keymap.rs).
+//!
+//! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 5 Live run with the
+//! log view. 4 Matrix, 6 Failures and 7 History come in later milestones.
+//! Every long job (a run, getting images, registry lookups, the machine check) runs on a
+//! thread and reports back over one channel; the UI thread only applies messages and draws.
+mod home;
+mod images;
+mod impls;
+pub mod keymap;
+mod run;
+
+use peermatrix_core::build::{ImageMode, ImageResult};
+use peermatrix_core::doctor::{self, LastRun, Report};
+use peermatrix_core::events::Event as Ev;
+use peermatrix_core::inventory::{self, ImageState};
+use peermatrix_core::model::{self, TestCase};
+use peermatrix_core::resources::{self, Budget};
+use peermatrix_core::runner::TestResult;
+use peermatrix_core::suite::{RunOpts, Suite};
+use anyhow::Result;
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{Block, Borders, Clear, Paragraph, Wrap};
+use ratatui::Frame;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+pub use impls::{Panel, Row};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Screen {
+    Home,
+    Impls,
+    Images,
+    Run,
+    Log,
+}
+
+/// What background threads send to the UI thread.
+pub enum Msg {
+    /// An event from a test run (`Suite::session`).
+    Run(Ev),
+    /// An event from getting images (`Suite::ensure_images`) started on the images screen.
+    Images(Ev),
+    /// Registry lookup for one image: Some(true) = can be pulled.
+    Registry(String, Option<bool>),
+    RegistryDone,
+    Removed(Vec<String>),
+    Doctor(Report),
+}
+
+/// What the app starts from: the machine check, the local images and the last run.
+/// `App::new` gathers it for real; tests pass a fixed one so screens render the same every time.
+pub struct Probe {
+    pub report: Option<Report>,
+    pub local: BTreeMap<String, Option<f64>>,
+    pub last: Option<LastRun>,
+    /// Look at Docker again after jobs (false in tests: the local image list stays as given).
+    pub live: bool,
+}
+
+/// Progress of the image job started on the images screen.
+#[derive(Default)]
+pub struct ImageJob {
+    pub label: String,
+    pub ids: Vec<String>,
+    pub done: usize,
+    pub current: Option<(String, Instant)>,
+    pub started: Option<Instant>,
+    pub finished: Option<Duration>,
+    pub results: BTreeMap<String, ImageResult>,
+    pub message: Option<String>,
+}
+
+pub struct App {
+    pub suite: Arc<Suite>,
+    pub opts: RunOpts,
+    pub budget: Budget,
+    pub screen: Screen,
+    pub back: Vec<Screen>,
+    pub help: bool,
+    /// One-line message in the footer (why a key did nothing, what just happened).
+    pub flash: Option<String>,
+    tx: Sender<Msg>,
+    rx: Receiver<Msg>,
+    // home
+    pub doctor: Option<Report>,
+    pub last: Option<LastRun>,
+    // images
+    pub inv: Vec<ImageState>,
+    /// Set in tests: the local image list a rescan sees, instead of asking Docker.
+    pub fixed_local: Option<BTreeMap<String, Option<f64>>>,
+    pub img_cursor: usize,
+    pub img_sel: BTreeSet<String>,
+    pub img_job: Option<ImageJob>,
+    pub img_busy: bool,
+    pub checking: usize,
+    // implementations
+    pub panel: Panel,
+    pub rows: Vec<Row>,
+    pub cursor: [usize; 4],
+    pub items: [Vec<String>; 4],
+    pub on: [BTreeSet<String>; 4],
+    pub skip_failing: bool,
+    failing: Vec<String>,
+    pub tests: Vec<TestCase>,
+    // run
+    pub running_job: bool,
+    cancel: Arc<AtomicBool>,
+    pub phase: String,
+    pub images: Vec<ImageResult>,
+    pub results: BTreeMap<usize, TestResult>,
+    pub running: BTreeSet<usize>,
+    pub run_tests: Vec<TestCase>,
+    pub run_cursor: usize,
+    pub follow: bool,
+    pub started: Option<Instant>,
+    pub finished: Option<Duration>,
+    pub done_msg: Option<String>,
+    /// Latest machine load from the event stream: CPU %, used MB, total MB
+    pub load: Option<(f64, u64, u64)>,
+    // log view
+    pub log_text: String,
+    pub log_title: String,
+    pub log_scroll: u16,
+    pub log_which: usize,
+}
+
+impl App {
+    /// The real start: look at local images and the last run now (fast), check the machine
+    /// in the background (Docker and registry calls can take seconds).
+    pub fn new(suite: Suite, opts: RunOpts) -> App {
+        let probe = Probe { report: None, local: inventory::local_images(), last: doctor::last_run(&opts.out), live: true };
+        let app = App::with(suite, opts, probe);
+        let (suite, registry, tx) = (app.suite.clone(), app.opts.registry.clone(), app.tx.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(Msg::Doctor(doctor::run(Some(&suite), None, registry.as_deref())));
+        });
+        app
+    }
+
+    pub fn with(suite: Suite, opts: RunOpts, probe: Probe) -> App {
+        let im = &suite.images;
+        let ids = im.ids();
+        let failing = peermatrix_core::filter::expand("~failing", &im.alias_map(), &ids).unwrap_or_default();
+        // start from the latest version of each family that is not legacy, plus all transports
+        let anchors: BTreeSet<String> = model::default_anchors(im).into_iter().collect();
+        let items = [ids.clone(), im.all_transports(), im.all_secure(), im.all_muxers()];
+        let on = [anchors, items[1].iter().cloned().collect(), items[2].iter().cloned().collect(), items[3].iter().cloned().collect()];
+        let budget = match (&probe.report, opts.workers) {
+            (Some(r), 0) => r.budget.clone(),
+            _ => resources::budget(opts.workers),
+        };
+        let inv = inventory::scan_with(&suite, &probe.local);
+        let rows = impls::rows(im);
+        let (tx, rx) = channel();
+        let mut a = App {
+            suite: Arc::new(suite),
+            opts,
+            budget,
+            screen: Screen::Home,
+            back: vec![],
+            help: false,
+            flash: None,
+            tx,
+            rx,
+            doctor: probe.report,
+            last: probe.last,
+            inv,
+            fixed_local: (!probe.live).then(|| probe.local.clone()),
+            img_cursor: 0,
+            img_sel: BTreeSet::new(),
+            img_job: None,
+            img_busy: false,
+            checking: 0,
+            panel: Panel::Impls,
+            rows,
+            cursor: [0; 4],
+            items,
+            on,
+            skip_failing: true,
+            failing,
+            tests: vec![],
+            running_job: false,
+            cancel: Arc::new(AtomicBool::new(false)),
+            phase: String::new(),
+            images: vec![],
+            results: BTreeMap::new(),
+            running: BTreeSet::new(),
+            run_tests: vec![],
+            run_cursor: 0,
+            follow: true,
+            started: None,
+            finished: None,
+            done_msg: None,
+            load: None,
+            log_text: String::new(),
+            log_title: String::new(),
+            log_scroll: 0,
+            log_which: 0,
+        };
+        a.recount();
+        a
+    }
+
+    /// Ids whose image is ready to run on this machine.
+    pub fn ready(&self) -> BTreeSet<String> {
+        inventory::ready(&self.inv)
+    }
+
+    pub fn state(&self, id: &str) -> Option<&ImageState> {
+        self.inv.iter().find(|s| s.id == id)
+    }
+
+    /// Look at local images again (after a pull, build, removal or run).
+    pub fn rescan(&mut self) {
+        let reg: BTreeMap<String, Option<bool>> = self.inv.iter().map(|s| (s.id.clone(), s.in_registry)).collect();
+        self.inv = match &self.fixed_local {
+            Some(l) => inventory::scan_with(&self.suite, l),
+            None => inventory::scan(&self.suite),
+        };
+        for s in &mut self.inv {
+            s.in_registry = reg.get(&s.id).copied().flatten();
+        }
+    }
+
+    pub fn busy(&self) -> Option<&'static str> {
+        if self.running_job {
+            Some("a test run is going")
+        } else if self.img_busy {
+            Some("images are being fetched")
+        } else {
+            None
+        }
+    }
+
+    pub fn go(&mut self, s: Screen) {
+        if s != self.screen {
+            self.back.push(self.screen);
+            self.screen = s;
+        }
+    }
+
+    /// Apply everything the background threads sent since the last frame.
+    pub fn pump(&mut self) {
+        while let Ok(m) = self.rx.try_recv() {
+            self.apply(m);
+        }
+    }
+
+    pub fn apply(&mut self, m: Msg) {
+        match m {
+            Msg::Run(e) => {
+                if self.feed(e) {
+                    self.running_job = false;
+                    self.rescan();
+                    if self.fixed_local.is_none() {
+                        self.last = doctor::last_run(&self.opts.out);
+                    }
+                }
+            }
+            Msg::Images(e) => {
+                if self.feed_images(e) {
+                    self.img_busy = false;
+                    self.rescan();
+                    self.recount();
+                }
+            }
+            Msg::Registry(id, has) => {
+                if let Some(s) = self.inv.iter_mut().find(|s| s.id == id) {
+                    s.in_registry = has;
+                }
+            }
+            Msg::RegistryDone => self.checking = 0,
+            Msg::Removed(names) => {
+                self.img_busy = false;
+                if let Some(j) = &mut self.img_job {
+                    j.finished = j.started.map(|s| s.elapsed());
+                    j.message = Some(format!("Removed {} image tags", names.len()));
+                }
+                self.rescan();
+                self.recount();
+            }
+            Msg::Doctor(r) => {
+                if self.opts.workers == 0 {
+                    self.budget = r.budget.clone();
+                }
+                self.doctor = Some(r);
+            }
+        }
+    }
+
+    /// Start a test run of `tests` on the live run screen. The same pipeline and events as
+    /// `peermatrix run`; the TUI only draws them.
+    pub fn start_run(&mut self, tests: Vec<TestCase>) {
+        if tests.is_empty() {
+            self.flash = Some("No tests selected".into());
+            return;
+        }
+        if let Some(why) = self.busy() {
+            self.flash = Some(format!("Wait: {why}"));
+            return;
+        }
+        self.cancel = Arc::new(AtomicBool::new(false));
+        self.images.clear();
+        self.results.clear();
+        self.running.clear();
+        self.run_tests = tests.clone();
+        self.run_cursor = 0;
+        self.follow = true;
+        self.started = Some(Instant::now());
+        self.finished = None;
+        self.done_msg = None;
+        self.load = None;
+        self.phase = "Getting images".into();
+        self.running_job = true;
+        self.go(Screen::Run);
+        let (suite, opts, budget, cancel) = (self.suite.clone(), self.opts.clone(), self.budget.clone(), self.cancel.clone());
+        let tx = Mutex::new(self.tx.clone());
+        std::thread::spawn(move || {
+            let sel = model::Selection { selected: tests, ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] };
+            let plan = suite.plan(&sel, None);
+            suite.session(&opts, &plan, &budget, &|e: Ev| {
+                let _ = tx.lock().unwrap().send(Msg::Run(e));
+            }, &cancel);
+        });
+    }
+
+    /// Get (or with `build`, build from source) these images in the background.
+    pub fn start_images(&mut self, ids: Vec<String>, build: bool) {
+        if ids.is_empty() {
+            self.flash = Some("Nothing selected: Space selects an image, m all missing ones".into());
+            return;
+        }
+        if let Some(why) = self.busy() {
+            self.flash = Some(format!("Wait: {why}"));
+            return;
+        }
+        self.img_busy = true;
+        self.img_job = Some(ImageJob { label: if build { "Building".into() } else { "Getting".into() }, ids: ids.clone(), started: Some(Instant::now()), ..Default::default() });
+        let mut opts = self.opts.clone();
+        if build {
+            opts.images = ImageMode::Build;
+        }
+        let suite = self.suite.clone();
+        let tx = Mutex::new(self.tx.clone());
+        std::thread::spawn(move || {
+            let send = |e: Ev| {
+                let _ = tx.lock().unwrap().send(Msg::Images(e));
+            };
+            if let Err(e) = suite.ensure_images(&opts, &ids, &send) {
+                send(Ev::Failed { message: format!("{e:#}") });
+            }
+        });
+    }
+
+    pub fn start_remove(&mut self, ids: Vec<String>) {
+        if ids.is_empty() {
+            self.flash = Some("Nothing selected".into());
+            return;
+        }
+        if let Some(why) = self.busy() {
+            self.flash = Some(format!("Wait: {why}"));
+            return;
+        }
+        self.img_busy = true;
+        self.img_job = Some(ImageJob { label: "Removing".into(), ids: ids.clone(), started: Some(Instant::now()), ..Default::default() });
+        let (suite, tx) = (self.suite.clone(), self.tx.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(Msg::Removed(inventory::remove(&suite, &ids)));
+        });
+    }
+
+    /// Look these images up in the registry, in the background.
+    pub fn start_registry_check(&mut self, ids: Vec<String>) {
+        let Some(reg) = self.opts.registry.clone() else {
+            self.flash = Some("No registry set (--registry or PEERMATRIX_REGISTRY)".into());
+            return;
+        };
+        let want: Vec<(String, String)> = self.inv.iter().filter(|s| ids.contains(&s.id)).map(|s| (s.id.clone(), s.fingerprint.clone())).collect();
+        self.checking = want.len();
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            for (id, fp) in want {
+                let has = inventory::registry_has(&reg, &id, &fp);
+                let _ = tx.send(Msg::Registry(id, has));
+            }
+            let _ = tx.send(Msg::RegistryDone);
+        });
+    }
+
+    /// Returns false to quit.
+    pub fn key(&mut self, code: KeyCode, mods: KeyModifiers) -> bool {
+        if code == KeyCode::Char('c') && mods.contains(KeyModifiers::CONTROL) {
+            self.cancel.store(true, Ordering::Relaxed);
+            return false;
+        }
+        self.flash = None;
+        if self.help {
+            self.help = false;
+            return true;
+        }
+        // Global keys first. The run and log screens keep q for stop/back.
+        match code {
+            KeyCode::Char('?') => {
+                self.help = true;
+                return true;
+            }
+            KeyCode::Char(c @ '1'..='7') => {
+                let (name, target, when) = keymap::SCREENS[c as usize - '1' as usize];
+                match target {
+                    Some(Screen::Run) if self.run_tests.is_empty() => self.flash = Some("No run yet: pick tests on screen 2 and press Enter".into()),
+                    Some(s) => self.go(s),
+                    None => self.flash = Some(format!("{name} arrives in {when}")),
+                }
+                return true;
+            }
+            KeyCode::Esc if !matches!(self.screen, Screen::Run | Screen::Log) => {
+                if let Some(s) = self.back.pop() {
+                    self.screen = s;
+                } else if self.screen != Screen::Home {
+                    self.screen = Screen::Home;
+                }
+                return true;
+            }
+            KeyCode::Char('q') if !matches!(self.screen, Screen::Run | Screen::Log) => return false,
+            _ => {}
+        }
+        match self.screen {
+            Screen::Home => self.key_home(code),
+            Screen::Impls => self.key_impls(code),
+            Screen::Images => self.key_images(code),
+            Screen::Run => self.key_run(code),
+            Screen::Log => self.key_log(code),
+        }
+        true
+    }
+}
+
+pub fn verdict_style(v: &str) -> Style {
+    match v {
+        "pass" => Style::default().fg(Color::Green),
+        "flaky" | "xpass" => Style::default().fg(Color::Yellow),
+        "known-fail" | "unsupported" => Style::default().fg(Color::DarkGray),
+        _ => Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+    }
+}
+
+pub fn dim() -> Style {
+    Style::default().fg(Color::DarkGray)
+}
+
+/// "3m 05s" / "42 s"
+pub fn dur(secs: f64) -> String {
+    let s = secs.round() as u64;
+    if s >= 60 {
+        format!("{}m {:02}s", s / 60, s % 60)
+    } else {
+        format!("{s} s")
+    }
+}
+
+pub fn gb(mb: f64) -> String {
+    if mb >= 1000.0 {
+        format!("{:.1} GB", mb / 1000.0)
+    } else {
+        format!("{mb:.0} MB")
+    }
+}
+
+fn tabs(app: &App) -> Line<'static> {
+    let mut spans = vec![Span::styled(" peermatrix ", Style::default().add_modifier(Modifier::BOLD | Modifier::REVERSED)), Span::raw(" ")];
+    for (i, (name, target, _)) in keymap::SCREENS.iter().enumerate() {
+        let current = match (target, app.screen) {
+            (Some(Screen::Run), Screen::Log) => true,
+            (Some(s), cur) => *s == cur,
+            _ => false,
+        };
+        let st = if current {
+            Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
+        } else if target.is_none() || (*target == Some(Screen::Run) && app.run_tests.is_empty()) {
+            dim()
+        } else {
+            Style::default()
+        };
+        spans.push(Span::styled(format!("{} {}", i + 1, name), st));
+        spans.push(Span::raw("  "));
+    }
+    Line::from(spans)
+}
+
+pub fn draw(f: &mut Frame, app: &App) {
+    let rows = Layout::default().direction(Direction::Vertical).constraints([Constraint::Length(1), Constraint::Min(5), Constraint::Length(2)]).split(f.area());
+    f.render_widget(Paragraph::new(tabs(app)), rows[0]);
+    match app.screen {
+        Screen::Home => home::draw(f, rows[1], app),
+        Screen::Impls => impls::draw(f, rows[1], app),
+        Screen::Images => images::draw(f, rows[1], app),
+        Screen::Run => run::draw_run(f, rows[1], app),
+        Screen::Log => run::draw_log(f, rows[1], app),
+    }
+    let foot = match &app.flash {
+        Some(m) => Line::from(Span::styled(format!(" {m}"), Style::default().fg(Color::Yellow))),
+        None => Line::from(Span::styled(keymap::footer(keymap::for_screen(app.screen), (rows[2].width as usize * 2).saturating_sub(24)), dim())),
+    };
+    f.render_widget(Paragraph::new(foot).wrap(Wrap { trim: true }), rows[2]);
+    if app.help {
+        draw_help(f, app);
+    }
+}
+
+fn draw_help(f: &mut Frame, app: &App) {
+    let mut lines = vec![];
+    let section = |lines: &mut Vec<Line>, title: &str, bs: &[keymap::Binding]| {
+        lines.push(Line::from(Span::styled(title.to_string(), Style::default().add_modifier(Modifier::BOLD))));
+        for b in bs {
+            lines.push(Line::from(vec![Span::styled(format!("  {:<14}", b.keys), Style::default().fg(Color::Cyan)), Span::raw(b.what)]));
+        }
+    };
+    section(&mut lines, "This screen", keymap::for_screen(app.screen));
+    lines.push(Line::from(""));
+    section(&mut lines, "Everywhere", keymap::GLOBAL);
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled("Any key closes this.", dim())));
+    let area = centered(f.area(), 64, lines.len() as u16 + 2);
+    f.render_widget(Clear, area);
+    f.render_widget(Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(" Keys ")), area);
+}
+
+pub fn centered(r: Rect, w: u16, h: u16) -> Rect {
+    let w = w.min(r.width);
+    let h = h.min(r.height);
+    Rect { x: r.x + (r.width - w) / 2, y: r.y + (r.height - h) / 2, width: w, height: h }
+}
+
+pub fn run(suite: Suite, opts: RunOpts) -> Result<()> {
+    let mut app = App::new(suite, opts);
+    let mut term = ratatui::try_init()?;
+    let res = (|| -> Result<()> {
+        loop {
+            app.pump();
+            term.draw(|f| draw(f, &app))?;
+            if event::poll(Duration::from_millis(150))? {
+                if let Event::Key(k) = event::read()? {
+                    if k.kind == KeyEventKind::Press && !app.key(k.code, k.modifiers) {
+                        break;
+                    }
+                }
+            }
+        }
+        Ok(())
+    })();
+    ratatui::restore();
+    // a run in flight stops taking new tests; the ones started finish and clean up
+    app.cancel.store(true, Ordering::Relaxed);
+    res
+}
+
+#[cfg(test)]
+mod tests;
+
+/// Plain words for an image outcome from the core ("registry-hit" -> "pulled").
+pub fn outcome_words(o: &str) -> &str {
+    match o {
+        "registry-hit" => "pulled",
+        "local-hit" => "already here",
+        "dry-run" => "planned",
+        o => o,
+    }
+}

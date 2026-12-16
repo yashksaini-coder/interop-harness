@@ -4,3 +4,4 @@ target/
 .terraform/
 .terraform.lock.hcl
 terraform.tfvars
+runs/

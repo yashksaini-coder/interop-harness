@@ -1,0 +1,30 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History
+┌ This machine ──────────────────────────────────┐┌ Images ────────────────────────────────────────────────────────────┐
+│CPUs    2    memory 7.9 GB                      ││0 of 5 ready here, 0 MB                                             │
+│Workers 2    tests at once, set by 2 CPUs       ││0 out of date, 5 not here                                           │
+│Checking Docker, disk and registry...           ││Current pick: 4 implementations, 16 tests                           │
+│                                                ││3 of its 3 images still to get (3 Images)                           │
+│                                                ││Registry: none set: missing images are built from source            │
+│                                                ││                                                                    │
+└────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+┌ Last run ────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│No run yet in runs/latest                                                                                             │
+│                                                                                                                      │
+│Enter picks implementations to test                                                                                   │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Checks ──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│running...                                                                                                            │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+Enter pick implementations · R rerun the last run's tests · d check this machine again  ·  ? all keys · q quit
+

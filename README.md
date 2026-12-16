@@ -36,6 +36,10 @@ cargo build --release      # one binary, about 2 MB
 
 Runtime needs `docker`, `git` and `patch`. No yq, no Bash version, no docker compose.
 `peermatrix doctor` checks them, the CPU and memory budget, free disk and the registry.
+`peermatrix doctor --json` prints the same report as JSON (schema `peermatrix/doctor/v1`). It
+exits 1 when a check fails (no Docker, no images.yaml, free disk unknown, registry unreachable);
+less than 10 GB free is a warning, and
+a missing `git` or `patch` is only a warning, since prebuilt images don't need them.
 
 ## The TUI
 
@@ -45,16 +49,21 @@ peermatrix tui --registry ghcr.io/<owner>
 PEERMATRIX_REGISTRY=ghcr.io/<owner> peermatrix     # same: no subcommand opens the TUI
 ```
 
-- **Pick:** four lists (implementations, transports, secure channels, muxers). Space
-  ticks, `a` all, `n` none, `l` latest version per family, `h` only images already on
-  this machine, `f` known-failing tests on or off. The header shows the test count and
-  how many images must be pulled or built, live.
-- **Run:** Enter. Images are fetched first (local, then registry, then build), then
-  tests run with live verdicts, handshake+RTT and a progress bar. `x` jumps to the next
-  failure, Enter opens the dialer's log, Tab the listener's, `q` stops the run.
-- **Share:** the footer shows the same selection as an `peermatrix run` command line for CI.
+Number keys switch screens, `Esc` goes back, `?` lists every key, `q` quits. The footer
+shows the keys for the screen you are on.
 
-Screens captured from a real terminal are in `measurements/remake/tui-screens/`.
+| Key | Screen | What it shows and does |
+|---|---|---|
+| `1` | Home | This machine (CPUs, memory, workers, Docker, free disk), how many images are here, the last run, and the doctor checks. `Enter` picks implementations, `R` runs the last run's tests again, `d` checks the machine again. |
+| `2` | Implementations | Four lists: implementations (grouped by family), transports, secure channels, muxers. `Space` ticks (on a family row: every version), `a` all, `n` none, `l` latest of each family, `h` only images already here, `f` known-failing tests on or off, `i` get the missing images, `Enter` runs. The header shows the test count, a time estimate (from your last run, or the sandbox figure of 5.3 s per test per worker) and how many images must be fetched first. The bottom line is the same selection as a `peermatrix run` command line for CI. |
+| `3` | Images | Every image: here, out of date or not here, its fingerprint, size, and whether the registry has it. `Space` selects, `s` selects what the current pick needs, `m` all that are missing, `p` gets the selection (local, then registry, then build), `b` builds from source, `x` removes from this machine, `c` looks up the registry, `r` rescans. A bar shows each pull or build as it happens. |
+| `4` | Matrix | Milestone 4. |
+| `5` | Live run | Live verdicts, handshake+RTT and a progress bar. `x` jumps to the next failure, `Enter` opens the dialer's log, `Tab` the listener's, `q` stops the run (tests already started finish first). |
+| `6`, `7` | Failures, History | Milestones 5 and 6. |
+
+Only one long job (a run, a pull, a build or a removal) runs at a time. Screen snapshots are
+tested in `crates/peermatrix/src/tui/snapshots/` (`UPDATE_SNAPSHOTS=1 cargo test` rewrites them).
+Screens from a real terminal on an empty machine are in `measurements/m3-screens/pty/`.
 
 ## Command line
 
@@ -100,6 +109,7 @@ peermatrix run --impl-select "~go" --test-ignore "~failing" --list-tests --json
 | Event | When | Main fields |
 |---|---|---|
 | `session_started` | first | `schema` (`peermatrix/events/v1`), `tests`, `images`, `workers`, `cpus`, `mem_mb` |
+| `image_started` | each image | `id`, `fingerprint` (work on it begins: local lookup, pull or build) |
 | `image_ready` | each image | `image.id`, `image.outcome` (local-hit, registry-hit, built, failed), `image.seconds` |
 | `images_done` | after the images | `wall_s`, `counts` |
 | `test_started` | each test | `index`, `name`, `running` |
@@ -111,7 +121,7 @@ peermatrix run --impl-select "~go" --test-ignore "~failing" --list-tests --json
 
 Full per-attempt detail and log paths stay in `results.json`. The exit code is 1 when any test
 failed, timed out or hit an infrastructure error, 0 otherwise (known failures and flaky passes
-don't fail the run). `peermatrix images --json` prints the `image_ready` and `images_done` events.
+don't fail the run). `peermatrix images --json` prints the `image_started`, `image_ready` and `images_done` events.
 
 ## Fitting a medium instance
 
