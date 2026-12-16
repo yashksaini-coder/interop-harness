@@ -7,7 +7,8 @@ use crate::model::{self, ImagesFile, Selection, TestCase};
 use crate::planner::{Plan, PlannedTest};
 use crate::report;
 use crate::resources::{self, Budget};
-use crate::runner::{self, RunConfig, RunEvent, TestResult};
+use crate::events::{self, Event, Level, Sink};
+use crate::runner::{self, RunConfig};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::AtomicBool;
@@ -67,6 +68,9 @@ pub struct RunOpts {
     pub redis_image: String,
     #[arg(long, default_value = "libp2p-redis-proxy")]
     pub proxy_image: String,
+    /// Seconds between machine-load reports (CPU, memory) while tests run
+    #[arg(long, default_value_t = 2)]
+    pub sample_every: u64,
 }
 
 pub struct Suite {
@@ -122,14 +126,46 @@ impl Suite {
     }
 
     /// Free space first if the disk is tight, then get every image the plan needs.
-    pub fn ensure_images(&self, o: &RunOpts, ids: &[String], progress: &(dyn Fn(&ImageResult) + Sync)) -> Result<BuildReport> {
+    /// Reports one `ImageReady` per image, then `ImagesDone`.
+    pub fn ensure_images(&self, o: &RunOpts, ids: &[String], sink: Sink) -> Result<BuildReport> {
         let cfg = self.build_config(o, false);
         let root = resources::docker_root();
         if resources::free_gb(&root).map(|g| g < o.min_free_gb).unwrap_or(false) {
             let r = resources::prune(&self.repo.image_template, ids, &self.fps, Some(&cfg.cache_dir))?;
-            eprintln!("disk below {} GB: pruned {} images, now {:.1} GB free", o.min_free_gb, r.removed_images.len(), r.free_gb_after.unwrap_or(0.0));
+            sink(Event::log(Level::Warn, format!("disk below {} GB: pruned {} images, now {:.1} GB free", o.min_free_gb, r.removed_images.len(), r.free_gb_after.unwrap_or(0.0))));
         }
-        build::build(&cfg, &self.images, &self.fps, ids, progress)
+        let rep = build::build(&cfg, &self.images, &self.fps, ids, &|r: &ImageResult| sink(Event::ImageReady { image: r.clone() }))?;
+        sink(Event::ImagesDone { wall_s: rep.wall_s, counts: rep.counts.clone() });
+        Ok(rep)
+    }
+
+    /// The whole pipeline for one plan, as the CLI and the TUI both run it:
+    /// `SessionStarted`, images, tests, reports, then `RunFinished` (or `Failed`).
+    /// Returns the CI exit code.
+    pub fn session(&self, o: &RunOpts, plan: &Plan, budget: &Budget, sink: Sink, cancel: &AtomicBool) -> i32 {
+        sink(Event::SessionStarted {
+            schema: events::SCHEMA,
+            tests: plan.tests.len(),
+            images: plan.images_needed.len(),
+            workers: budget.workers,
+            cpus: budget.cpus,
+            mem_mb: budget.mem_mb,
+            budget_reason: budget.reason.clone(),
+            out_dir: o.out.clone(),
+        });
+        let r = self.ensure_images(o, &plan.images_needed, sink).and_then(|rep| {
+            if rep.counts.contains_key("failed") {
+                sink(Event::log(Level::Warn, "some images failed; their tests will be reported as infra"));
+            }
+            self.execute(o, plan, budget, sink, cancel)
+        });
+        match r {
+            Ok(code) => code,
+            Err(e) => {
+                sink(Event::Failed { message: format!("{e:#}") });
+                2
+            }
+        }
     }
 
     pub fn run_config(&self, o: &RunOpts, b: &Budget) -> RunConfig {
@@ -142,17 +178,19 @@ impl Suite {
             redis_image: o.redis_image.clone(),
             legacy: self.legacy(),
             proxy_image: o.proxy_image.clone(),
+            sample_every: std::time::Duration::from_secs(o.sample_every.max(1)),
         }
     }
 
-    /// Run a plan whose images are in place and write every report.
-    pub fn execute(&self, o: &RunOpts, plan: &Plan, budget: &Budget, progress: &(dyn Fn(RunEvent) + Sync), cancel: &AtomicBool) -> Result<(Vec<TestResult>, BTreeMap<String, usize>)> {
+    /// Run a plan whose images are in place, write every report and send `RunFinished`.
+    /// Returns the CI exit code.
+    pub fn execute(&self, o: &RunOpts, plan: &Plan, budget: &Budget, sink: Sink, cancel: &AtomicBool) -> Result<i32> {
         std::fs::create_dir_all(&o.out)?;
         let cfg = self.run_config(o, budget);
         let image_ids = runner::image_ids(&self.repo.image_template, &plan.images_needed);
         let started = crate::store::now();
         let t0 = std::time::Instant::now();
-        let results = runner::run_plan(&cfg, plan, &image_ids, progress, cancel)?;
+        let results = runner::run_plan(&cfg, plan, &image_ids, sink, cancel)?;
         let wall = t0.elapsed().as_secs_f64();
         let (counts, by_phase) = report::counts(&results);
         let rep = report::RunReport {
@@ -163,7 +201,7 @@ impl Suite {
             workers: cfg.workers,
             host_cpus: budget.cpus,
             counts: counts.clone(),
-            failed_by_phase: by_phase,
+            failed_by_phase: by_phase.clone(),
             tests: &results,
         };
         let pass_name = format!("{}-{}", self.repo.test_dir, started as u64);
@@ -179,7 +217,10 @@ impl Suite {
         if o.prune_after {
             let _ = resources::prune(&self.repo.image_template, &[], &self.fps, None);
         }
-        Ok((results, counts))
+        let cancelled = cancel.load(std::sync::atomic::Ordering::Relaxed);
+        let exit_code = if cancelled { 130 } else { events::exit_code(&counts) };
+        sink(Event::RunFinished { wall_s: wall, counts, failed_by_phase: by_phase, out_dir: o.out.clone(), cancelled, exit_code });
+        Ok(exit_code)
     }
 }
 

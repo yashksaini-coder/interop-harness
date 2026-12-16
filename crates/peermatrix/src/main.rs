@@ -3,7 +3,8 @@
 //! compose; prebuilt images by default; a TUI; and a resource budget sized for a medium VM.
 mod tui;
 
-use peermatrix_core::{build, expectations, fingerprint, model, planner, replay, resources, runner, store, suite};
+use peermatrix_core::{build, events, expectations, fingerprint, model, planner, replay, resources, runner, store, suite};
+use events::Event;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
@@ -57,6 +58,10 @@ enum Cmd {
         /// Accepted for unified-testing compatibility (peermatrix never prompts)
         #[arg(short = 'y', long)]
         yes: bool,
+        /// Machine-readable output for CI: one JSON event per line on stdout (peermatrix/events/v1);
+        /// with --list-tests, one JSON document with the selected tests
+        #[arg(long)]
+        json: bool,
     },
     /// Get images (local, registry, or build) without running tests
     #[command(alias = "build")]
@@ -76,6 +81,9 @@ enum Cmd {
         /// Only print what would be pulled or built
         #[arg(long)]
         dry_run: bool,
+        /// One JSON event per line on stdout (image_ready, images_done)
+        #[arg(long)]
+        json: bool,
     },
     /// Free disk: drop implementation images, stale fingerprints, build cache and fetched sources
     Prune {
@@ -164,6 +172,33 @@ fn image_line(r: &build::ImageResult) {
     println!("{:<20} {:<34} {:>7.1} s  {}{}", r.outcome, r.id, r.seconds, r.fingerprint, r.note.as_ref().map(|n| format!("  ({n})")).unwrap_or_default());
 }
 
+/// `--json`: one event per line on stdout, flushed so a CI log or `jq` sees it at once.
+fn print_json(e: Event) {
+    use std::io::Write;
+    let line = serde_json::to_string(&e).expect("events serialize");
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{line}");
+    let _ = out.flush();
+}
+
+/// Text output, from the same events: progress on stderr, images and the summary on stdout.
+fn print_text(e: Event) {
+    match e {
+        Event::SessionStarted { tests, images, workers, mem_mb, budget_reason, .. } => eprintln!("{tests} tests, {images} images; {workers} workers ({budget_reason}), {mem_mb} MB memory"),
+        Event::Log { level, message } => eprintln!("{}: {message}", format!("{level:?}").to_lowercase()),
+        Event::ImageReady { image } => image_line(&image),
+        Event::ImagesDone { wall_s, counts } => eprintln!("images ready in {wall_s:.1} s: {counts:?}"),
+        Event::TestStarted { .. } | Event::Resources { .. } => {}
+        Event::TestFinished { done, total, test, .. } => eprintln!("[{done}/{total}] {:<11} {}{}", test.verdict, test.name, test.failed_phase.as_ref().map(|p| format!("  (phase: {p})")).unwrap_or_default()),
+        Event::RunFinished { wall_s, counts, out_dir, cancelled, .. } => {
+            let n: usize = counts.values().sum();
+            println!("{n} tests in {wall_s:.1} s: {counts:?}{}", if cancelled { " (cancelled)" } else { "" });
+            println!("results: {out_dir}/results.yaml  summary: {out_dir}/summary.md");
+        }
+        Event::Failed { message } => eprintln!("error: {message}"),
+    }
+}
+
 fn main() -> Result<()> {
     let cmd = Cli::parse().cmd.unwrap_or_else(|| {
         let cli = Cli::parse_from(["peermatrix", "tui"]);
@@ -174,7 +209,7 @@ fn main() -> Result<()> {
             let s = Suite::load(&r)?;
             tui::run(s, o)?;
         }
-        Cmd::Run { r, f, o, ids, plan, list_tests, list_images, show_ignored, yes: _ } => {
+        Cmd::Run { r, f, o, ids, plan, list_tests, list_images, show_ignored, yes: _, json } => {
             let s = Suite::load(&r)?;
             let exp = suite::load_expectations(&o)?;
             let (p, sel) = match &plan {
@@ -190,6 +225,20 @@ fn main() -> Result<()> {
                 }
             };
             if list_tests {
+                if json {
+                    let tests: Vec<&model::TestCase> = p.tests.iter().map(|t| &t.test).collect();
+                    let ignored: Vec<&str> = if show_ignored { sel.as_ref().map(|x| x.ignored.iter().map(|t| t.name.as_str()).collect()).unwrap_or_default() } else { vec![] };
+                    let doc = serde_json::json!({
+                        "schema": "peermatrix/tests/v1",
+                        "selected": p.tests.len(),
+                        "ignored": sel.as_ref().map(|x| x.ignored.len()).unwrap_or(0),
+                        "images_needed": p.images_needed,
+                        "tests": tests,
+                        "ignored_tests": ignored,
+                    });
+                    println!("{}", serde_json::to_string_pretty(&doc)?);
+                    return Ok(());
+                }
                 for t in &p.tests {
                     println!("{}", t.test.name);
                 }
@@ -203,24 +252,18 @@ fn main() -> Result<()> {
                 eprintln!("{} selected, {} ignored", p.tests.len(), sel.as_ref().map(|x| x.ignored.len()).unwrap_or(0));
                 return Ok(());
             }
+            let sink: events::Sink = if json { &print_json } else { &print_text };
             if list_images {
                 let cfg = s.build_config(&o, true);
-                build::build(&cfg, &s.images, &s.fps, &p.images_needed, &image_line)?;
+                build::build(&cfg, &s.images, &s.fps, &p.images_needed, &|r: &build::ImageResult| sink(Event::ImageReady { image: r.clone() }))?;
                 return Ok(());
             }
             let budget = resources::budget(o.workers);
-            eprintln!("{} tests, {} images; {} workers ({}), {} MB memory", p.tests.len(), p.images_needed.len(), budget.workers, budget.reason, budget.mem_mb);
-            let br = s.ensure_images(&o, &p.images_needed, &image_line)?;
-            eprintln!("images ready in {:.1} s: {:?}", br.wall_s, br.counts);
             let cancel = AtomicBool::new(false);
-            let t0 = std::time::Instant::now();
-            let (results, counts) = s.execute(&o, &p, &budget, &runner::print_progress, &cancel)?;
-            println!("{} tests in {:.1} s: {:?}", results.len(), t0.elapsed().as_secs_f64(), counts);
-            println!("results: {0}/results.yaml  summary: {0}/summary.md", o.out);
-            let bad = ["fail", "timeout", "infra"].iter().map(|v| counts.get(*v).copied().unwrap_or(0)).sum::<usize>();
-            std::process::exit(if bad > 0 { 1 } else { 0 });
+            let code = s.session(&o, &p, &budget, sink, &cancel);
+            std::process::exit(code);
         }
-        Cmd::Images { r, f, o, ids, plan, dry_run } => {
+        Cmd::Images { r, f, o, ids, plan, dry_run, json } => {
             let s = Suite::load(&r)?;
             let mut want = ids;
             if let Some(pf) = plan {
@@ -230,8 +273,17 @@ fn main() -> Result<()> {
                 let sel = model::select(&s.images, &f)?;
                 want = suite::needed(sel.selected.iter());
             }
-            let rep = if dry_run { build::build(&s.build_config(&o, true), &s.images, &s.fps, &want, &image_line)? } else { s.ensure_images(&o, &want, &image_line)? };
-            println!("{} images in {:.1} s: {:?}", rep.images.len(), rep.wall_s, rep.counts);
+            let sink: events::Sink = if json { &print_json } else { &|e: Event| if let Event::ImageReady { image } = e { image_line(&image) } };
+            let rep = if dry_run {
+                let rep = build::build(&s.build_config(&o, true), &s.images, &s.fps, &want, &|r: &build::ImageResult| sink(Event::ImageReady { image: r.clone() }))?;
+                sink(Event::ImagesDone { wall_s: rep.wall_s, counts: rep.counts.clone() });
+                rep
+            } else {
+                s.ensure_images(&o, &want, sink)?
+            };
+            if !json {
+                println!("{} images in {:.1} s: {:?}", rep.images.len(), rep.wall_s, rep.counts);
+            }
             if rep.counts.contains_key("failed") || rep.counts.contains_key("missing") {
                 std::process::exit(1);
             }

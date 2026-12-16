@@ -1,0 +1,28 @@
+{"event":"session_started","schema":"peermatrix/events/v1","tests":10,"images":2,"workers":4,"cpus":4,"mem_mb":13674,"budget_reason":"4 CPUs","out_dir":"/tmp/pm-json"}
+{"event":"image_ready","image":{"id":"go-v0.52","fingerprint":"b62f38a2f37244b0","outcome":"local-hit","seconds":0.08379206,"size_mb":62.5,"note":null}}
+{"event":"image_ready","image":{"id":"rust-v0.56","fingerprint":"70d65ffe66e06339","outcome":"local-hit","seconds":0.0904046,"size_mb":157.6,"note":null}}
+{"event":"images_done","wall_s":0.254216406,"counts":{"local-hit":2}}
+{"event":"test_started","index":0,"name":"rust-v0.56 x rust-v0.56 (tcp, tls, mplex)","running":1}
+{"event":"test_started","index":2,"name":"rust-v0.56 x rust-v0.56 (tcp, noise, mplex)","running":3}
+{"event":"test_started","index":3,"name":"rust-v0.56 x rust-v0.56 (tcp, noise, yamux)","running":4}
+{"event":"test_started","index":1,"name":"rust-v0.56 x rust-v0.56 (tcp, tls, yamux)","running":2}
+{"event":"test_finished","index":1,"done":1,"total":10,"test":{"name":"rust-v0.56 x rust-v0.56 (tcp, tls, yamux)","dialer":"rust-v0.56","listener":"rust-v0.56","transport":"tcp","secure":"tls","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":638.7147709999999,"handshake_plus_one_rtt_ms":5.403}}
+{"event":"test_started","index":4,"name":"rust-v0.56 x go-v0.52 (tcp, tls, yamux)","running":4}
+{"event":"resources","elapsed_s":1.0042894,"cpu_pct":69.8,"mem_used_mb":556,"mem_total_mb":16087,"running":4,"done":1,"total":10}
+{"event":"test_finished","index":0,"done":2,"total":10,"test":{"name":"rust-v0.56 x rust-v0.56 (tcp, tls, mplex)","dialer":"rust-v0.56","listener":"rust-v0.56","transport":"tcp","secure":"tls","muxer":"mplex","verdict":"pass","attempts":1,"total_ms":736.77855,"handshake_plus_one_rtt_ms":13.314}}
+{"event":"test_started","index":5,"name":"rust-v0.56 x go-v0.52 (tcp, noise, yamux)","running":4}
+{"event":"test_finished","index":3,"done":3,"total":10,"test":{"name":"rust-v0.56 x rust-v0.56 (tcp, noise, yamux)","dialer":"rust-v0.56","listener":"rust-v0.56","transport":"tcp","secure":"noise","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":781.500548,"handshake_plus_one_rtt_ms":5.712}}
+{"event":"test_started","index":6,"name":"go-v0.52 x rust-v0.56 (tcp, tls, yamux)","running":4}
+{"event":"test_finished","index":2,"done":4,"total":10,"test":{"name":"rust-v0.56 x rust-v0.56 (tcp, noise, mplex)","dialer":"rust-v0.56","listener":"rust-v0.56","transport":"tcp","secure":"noise","muxer":"mplex","verdict":"pass","attempts":1,"total_ms":831.780237,"handshake_plus_one_rtt_ms":11.755}}
+{"event":"test_started","index":7,"name":"go-v0.52 x rust-v0.56 (tcp, noise, yamux)","running":4}
+{"event":"resources","elapsed_s":2.008464031,"cpu_pct":68.1,"mem_used_mb":579,"mem_total_mb":16087,"running":4,"done":4,"total":10}
+{"event":"test_finished","index":4,"done":5,"total":10,"test":{"name":"rust-v0.56 x go-v0.52 (tcp, tls, yamux)","dialer":"rust-v0.56","listener":"go-v0.52","transport":"tcp","secure":"tls","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":741.889104,"handshake_plus_one_rtt_ms":5.968}}
+{"event":"test_started","index":8,"name":"go-v0.52 x go-v0.52 (tcp, tls, yamux)","running":4}
+{"event":"test_finished","index":5,"done":6,"total":10,"test":{"name":"rust-v0.56 x go-v0.52 (tcp, noise, yamux)","dialer":"rust-v0.56","listener":"go-v0.52","transport":"tcp","secure":"noise","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":787.945911,"handshake_plus_one_rtt_ms":8.212}}
+{"event":"test_started","index":9,"name":"go-v0.52 x go-v0.52 (tcp, noise, yamux)","running":4}
+{"event":"test_finished","index":7,"done":7,"total":10,"test":{"name":"go-v0.52 x rust-v0.56 (tcp, noise, yamux)","dialer":"go-v0.52","listener":"rust-v0.56","transport":"tcp","secure":"noise","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":803.228088,"handshake_plus_one_rtt_ms":16.208}}
+{"event":"test_finished","index":6,"done":8,"total":10,"test":{"name":"go-v0.52 x rust-v0.56 (tcp, tls, yamux)","dialer":"go-v0.52","listener":"rust-v0.56","transport":"tcp","secure":"tls","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":840.251348,"handshake_plus_one_rtt_ms":14.48}}
+{"event":"test_finished","index":8,"done":9,"total":10,"test":{"name":"go-v0.52 x go-v0.52 (tcp, tls, yamux)","dialer":"go-v0.52","listener":"go-v0.52","transport":"tcp","secure":"tls","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":674.018082,"handshake_plus_one_rtt_ms":11.595}}
+{"event":"resources","elapsed_s":3.010401159,"cpu_pct":56.0,"mem_used_mb":550,"mem_total_mb":16087,"running":1,"done":9,"total":10}
+{"event":"test_finished","index":9,"done":10,"total":10,"test":{"name":"go-v0.52 x go-v0.52 (tcp, noise, yamux)","dialer":"go-v0.52","listener":"go-v0.52","transport":"tcp","secure":"noise","muxer":"yamux","verdict":"pass","attempts":1,"total_ms":626.248452,"handshake_plus_one_rtt_ms":7.691}}
+{"event":"run_finished","wall_s":4.049249139,"counts":{"pass":10},"failed_by_phase":{},"out_dir":"/tmp/pm-json","cancelled":false,"exit_code":0}

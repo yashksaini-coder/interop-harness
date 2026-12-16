@@ -83,6 +83,36 @@ else builds. `--images pull` never builds (missing images become infra failures)
 `--images build` never pulls. The fingerprint is a hash of the image's source (commit,
 Dockerfile, patch, local folder), so a registry image is reused until its source changes.
 
+### Output for CI: `--json`
+
+The CLI and the TUI read the same stream of events from the core. With `--json`, `peermatrix run`
+prints each event as one JSON line on stdout and nothing else, so CI can follow a run with `jq`:
+
+```sh
+peermatrix run --ids go-v0.52,rust-v0.56 --transport-select tcp --json > events.ndjson
+jq -r 'select(.event=="test_finished") | "\(.test.verdict) \(.test.name)"' events.ndjson
+jq 'select(.event=="run_finished") | .counts' events.ndjson
+
+# The selection as one JSON document (tests, images needed, ignored count)
+peermatrix run --impl-select "~go" --test-ignore "~failing" --list-tests --json
+```
+
+| Event | When | Main fields |
+|---|---|---|
+| `session_started` | first | `schema` (`peermatrix/events/v1`), `tests`, `images`, `workers`, `cpus`, `mem_mb` |
+| `image_ready` | each image | `image.id`, `image.outcome` (local-hit, registry-hit, built, failed), `image.seconds` |
+| `images_done` | after the images | `wall_s`, `counts` |
+| `test_started` | each test | `index`, `name`, `running` |
+| `test_finished` | each test | `done`, `total`, `test.verdict`, `test.failed_phase`, `test.attempts`, `test.total_ms` |
+| `resources` | every `--sample-every` s (default 2) | `cpu_pct`, `mem_used_mb`, `mem_total_mb`, `running`, `done` |
+| `log` | warnings such as disk pruning | `level`, `message` |
+| `run_finished` | last | `wall_s`, `counts`, `failed_by_phase`, `cancelled`, `exit_code` |
+| `failed` | last, if the run could not finish | `message` |
+
+Full per-attempt detail and log paths stay in `results.json`. The exit code is 1 when any test
+failed, timed out or hit an infrastructure error, 0 otherwise (known failures and flaky passes
+don't fail the run). `peermatrix images --json` prints the `image_ready` and `images_done` events.
+
 ## Fitting a medium instance
 
 - **Workers:** `--workers 0` (default) uses one worker per CPU, capped at

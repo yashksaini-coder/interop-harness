@@ -3,6 +3,7 @@
 //! network + Redis, and a Redis MONITOR tap that timestamps each test's phases.
 //! Legacy images (old lowercase env vars and the fixed `listenerAddr` key) get unified-testing's
 //! own redis-proxy as a third container for that test, which rewrites the key for the shared Redis.
+use crate::events::{sample_resources, Event, Progress, Sink, TestSummary};
 use crate::expectations::Expect;
 use crate::planner::{Plan, PlannedTest};
 use crate::store::now;
@@ -13,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -31,6 +33,8 @@ pub struct RunConfig {
     pub legacy: BTreeSet<String>,
     /// unified-testing's redis-proxy image (lib/redis-proxy)
     pub proxy_image: String,
+    /// How often to report machine load while tests run
+    pub sample_every: Duration,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -356,19 +360,9 @@ fn run_once(cfg: &RunConfig, t: &PlannedTest, attempt: u32, nonce: &str, events:
     a
 }
 
-/// What the runner reports while it works (the CLI prints these, the TUI draws them).
-pub enum RunEvent<'a> {
-    Started { index: usize },
-    Finished { index: usize, result: &'a TestResult, done: usize, total: usize },
-}
-
-pub fn print_progress(ev: RunEvent) {
-    if let RunEvent::Finished { result: r, done, total, .. } = ev {
-        eprintln!("[{}/{}] {:<11} {}{}", done, total, r.verdict, r.planned.test.name, r.failed_phase.as_ref().map(|p| format!("  (phase: {p})")).unwrap_or_default());
-    }
-}
-
-pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, String>, progress: &(dyn Fn(RunEvent) + Sync), cancel: &std::sync::atomic::AtomicBool) -> Result<Vec<TestResult>> {
+/// Runs every test in the plan on `cfg.workers` threads. Reports `TestStarted`, `TestFinished`
+/// and, every `sample_every`, `Resources` to `sink`.
+pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, String>, sink: Sink, cancel: &std::sync::atomic::AtomicBool) -> Result<Vec<TestResult>> {
     std::fs::create_dir_all(format!("{}/logs", cfg.out_dir))?;
     let port = setup(cfg)?;
     let events = start_monitor(port)?;
@@ -385,17 +379,23 @@ pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, Strin
     let results: Arc<Mutex<Vec<(usize, TestResult)>>> = Arc::new(Mutex::new(Vec::new()));
     let done = Arc::new(Mutex::new(0usize));
     let total = plan.tests.len();
+    let counters = Progress::default();
+    let stop = AtomicBool::new(false);
     std::thread::scope(|s| {
+        let sampler = s.spawn(|| sample_resources(sink, &counters, total, cfg.sample_every, &stop));
+        let mut workers = vec![];
         for _ in 0..cfg.workers.max(1) {
             let (queue, results, events, done) = (queue.clone(), results.clone(), events.clone(), done.clone());
             let nonce = nonce.clone();
-            s.spawn(move || loop {
+            let counters = &counters;
+            workers.push(s.spawn(move || loop {
                 if cancel.load(std::sync::atomic::Ordering::Relaxed) {
                     break;
                 }
                 let Some(i) = queue.lock().unwrap().next() else { break };
                 let t = &plan.tests[i];
-                progress(RunEvent::Started { index: i });
+                let running = counters.running.fetch_add(1, Ordering::Relaxed) + 1;
+                sink(Event::TestStarted { index: i, name: t.test.name.clone(), running });
                 let missing = [&t.test.dialer, &t.test.listener].into_iter().find(|id| !image_ids.contains_key(*id)).cloned();
                 let r = if let Some(id) = missing {
                     let a = Attempt { outcome: "infra".into(), note: Some(format!("image for {id} is not available")), ..Default::default() };
@@ -414,10 +414,17 @@ pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, Strin
                     *d += 1;
                     *d
                 };
-                progress(RunEvent::Finished { index: i, result: &r, done: n, total });
+                counters.running.fetch_sub(1, Ordering::Relaxed);
+                counters.done.fetch_add(1, Ordering::Relaxed);
+                sink(Event::TestFinished { index: i, done: n, total, test: TestSummary::of(&r), result: Some(Box::new(r.clone())) });
                 results.lock().unwrap().push((i, r));
-            });
+            }));
         }
+        for w in workers {
+            let _ = w.join();
+        }
+        stop.store(true, Ordering::Relaxed);
+        let _ = sampler.join();
     });
     teardown();
     let mut v = Arc::try_unwrap(results).unwrap().into_inner().unwrap();

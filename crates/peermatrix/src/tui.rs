@@ -3,7 +3,8 @@
 use peermatrix_core::build::ImageResult;
 use peermatrix_core::model::{self, TestCase};
 use peermatrix_core::resources::{self, Budget};
-use peermatrix_core::runner::{self, RunEvent, TestResult};
+use peermatrix_core::events::Event as Ev;
+use peermatrix_core::runner::{self, TestResult};
 use peermatrix_core::suite::{RunOpts, Suite};
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -28,14 +29,6 @@ pub enum Panel {
 
 const PANELS: [Panel; 4] = [Panel::Impls, Panel::Transports, Panel::Secure, Panel::Muxers];
 
-enum Msg {
-    Image(ImageResult),
-    ImagesDone(String),
-    Started(usize),
-    Finished(usize, Box<TestResult>),
-    Done(Result<String, String>),
-}
-
 #[derive(PartialEq, Eq, Debug)]
 pub enum Screen {
     Select,
@@ -57,7 +50,7 @@ pub struct App {
     failing: Vec<String>,
     pub tests: Vec<TestCase>,
     // run state
-    rx: Option<Receiver<Msg>>,
+    rx: Option<Receiver<Ev>>,
     cancel: Arc<AtomicBool>,
     pub phase: String,
     pub images: Vec<ImageResult>,
@@ -69,6 +62,8 @@ pub struct App {
     pub started: Option<Instant>,
     pub finished: Option<Duration>,
     pub done_msg: Option<String>,
+    /// Latest machine load from the event stream: CPU %, used MB, total MB
+    pub load: Option<(f64, u64, u64)>,
     // log view
     pub log_text: String,
     pub log_title: String,
@@ -116,6 +111,7 @@ impl App {
             started: None,
             finished: None,
             done_msg: None,
+            load: None,
             log_text: String::new(),
             log_title: String::new(),
             log_scroll: 0,
@@ -191,70 +187,63 @@ impl App {
         std::thread::spawn(move || {
             let sel = model::Selection { selected: tests, ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] };
             let plan = suite.plan(&sel, None);
-            let tx2 = tx.clone();
-            let img = move |r: &ImageResult| {
-                let _ = tx2.send(Msg::Image(r.clone()));
-            };
-            let img = std::sync::Mutex::new(img);
-            let res = suite.ensure_images(&opts, &plan.images_needed, &|r| (img.lock().unwrap())(r));
-            match res {
-                Ok(rep) => {
-                    let _ = tx.send(Msg::ImagesDone(format!("images ready in {:.0} s", rep.wall_s)));
-                }
-                Err(e) => {
-                    let _ = tx.send(Msg::Done(Err(format!("{e:#}"))));
-                    return;
-                }
-            }
-            let txr = std::sync::Mutex::new(tx.clone());
-            let progress = |ev: RunEvent| {
-                let tx = txr.lock().unwrap();
-                let _ = match ev {
-                    RunEvent::Started { index } => tx.send(Msg::Started(index)),
-                    RunEvent::Finished { index, result, .. } => tx.send(Msg::Finished(index, Box::new(result.clone()))),
-                };
-            };
-            let r = suite.execute(&opts, &plan, &budget, &progress, &cancel);
-            let _ = tx.send(Msg::Done(r.map(|(_, c)| format!("{:?}", c)).map_err(|e| format!("{e:#}"))));
+            let tx = std::sync::Mutex::new(tx);
+            // The same pipeline and events as `peermatrix run`; the TUI only draws them.
+            suite.session(&opts, &plan, &budget, &|e: Ev| {
+                let _ = tx.lock().unwrap().send(e);
+            }, &cancel);
         });
     }
 
-    pub fn pump(&mut self) {
-        let Some(rx) = &self.rx else { return };
-        let mut done = false;
-        while let Ok(m) = rx.try_recv() {
-            match m {
-                Msg::Image(r) => {
-                    self.phase = format!("Getting images: {} {}", r.id, r.outcome);
-                    self.images.push(r)
+    /// Apply one event from the core stream to the run screen's state.
+    pub fn feed(&mut self, ev: Ev) -> bool {
+        match ev {
+            Ev::SessionStarted { .. } => self.phase = "Getting images".into(),
+            Ev::Log { message, .. } => self.phase = message,
+            Ev::ImageReady { image } => {
+                self.phase = format!("Getting images: {} {}", image.id, image.outcome);
+                self.images.push(image)
+            }
+            Ev::ImagesDone { wall_s, .. } => self.phase = format!("Running (images ready in {wall_s:.0} s)"),
+            Ev::TestStarted { index, .. } => {
+                self.running.insert(index);
+            }
+            Ev::TestFinished { index, result, .. } => {
+                self.running.remove(&index);
+                if let Some(r) = result {
+                    self.results.insert(index, *r);
                 }
-                Msg::ImagesDone(s) => self.phase = format!("Running ({s})"),
-                Msg::Started(i) => {
-                    self.running.insert(i);
-                }
-                Msg::Finished(i, r) => {
-                    self.running.remove(&i);
-                    self.results.insert(i, *r);
-                    if self.follow {
-                        self.run_cursor = i;
-                    }
-                }
-                Msg::Done(r) => {
-                    self.finished = self.started.map(|s| s.elapsed());
-                    self.phase = match &r {
-                        Ok(_) => format!("Finished. Results in {}", self.opts.out),
-                        Err(e) => format!("Stopped: {e}"),
-                    };
-                    self.done_msg = Some(match r {
-                        Ok(s) | Err(s) => s,
-                    });
-                    done = true;
+                if self.follow {
+                    self.run_cursor = index;
                 }
             }
+            Ev::Resources { cpu_pct, mem_used_mb, mem_total_mb, .. } => self.load = Some((cpu_pct, mem_used_mb, mem_total_mb)),
+            Ev::RunFinished { counts, cancelled, .. } => {
+                self.finished = self.started.map(|s| s.elapsed());
+                self.phase = if cancelled { format!("Stopped. Results so far in {}", self.opts.out) } else { format!("Finished. Results in {}", self.opts.out) };
+                self.done_msg = Some(format!("{counts:?}"));
+                return true;
+            }
+            Ev::Failed { message } => {
+                self.finished = self.started.map(|s| s.elapsed());
+                self.phase = format!("Stopped: {message}");
+                self.done_msg = Some(message);
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn pump(&mut self) {
+        let Some(rx) = self.rx.take() else { return };
+        let mut done = false;
+        while let Ok(e) = rx.try_recv() {
+            done |= self.feed(e);
         }
         if done {
-            self.rx = None;
             self.local = runner::image_ids(&self.suite.repo.image_template, &self.suite.images.ids()).into_keys().collect();
+        } else {
+            self.rx = Some(rx);
         }
     }
 
@@ -461,7 +450,14 @@ fn draw_run(f: &mut Frame, app: &App) {
         .block(Block::default().borders(Borders::ALL).title(format!(" {} ", app.phase)))
         .gauge_style(Style::default().fg(Color::Cyan))
         .ratio(done as f64 / total as f64)
-        .label(format!("{done}/{} tests · {} running · {}m{:02}s", app.run_tests.len(), app.running.len(), secs / 60, secs % 60));
+        .label(format!(
+            "{done}/{} tests · {} running · {}m{:02}s{}",
+            app.run_tests.len(),
+            app.running.len(),
+            secs / 60,
+            secs % 60,
+            app.load.map(|(c, u, t)| format!(" · CPU {c:.0}% · mem {:.1}/{:.1} GB", u as f64 / 1024.0, t as f64 / 1024.0)).unwrap_or_default()
+        ));
     f.render_widget(g, rows[0]);
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     for r in app.results.values() {
@@ -599,5 +595,38 @@ implementations:
         let text: String = term.backend().buffer().content().iter().map(|c| c.symbol()).collect();
         assert!(text.contains("Implementations (3/3)"));
         assert!(text.contains("legacy"));
+    }
+
+    #[test]
+    fn run_screen_is_driven_by_core_events() {
+        use peermatrix_core::events::TestSummary;
+        use peermatrix_core::planner::PlannedTest;
+        use peermatrix_core::runner::{judge, Attempt};
+        let mut app = App::new(suite(), opts());
+        app.run_tests = app.tests.clone();
+        app.screen = Screen::Run;
+        app.started = Some(Instant::now());
+        let img = ImageResult { id: "go-v0.52".into(), fingerprint: "f".into(), outcome: "local-hit".into(), seconds: 0.1, size_mb: None, note: None };
+        assert!(!app.feed(Ev::SessionStarted { schema: "s", tests: 10, images: 2, workers: 2, cpus: 2, mem_mb: 8192, budget_reason: "cpus".into(), out_dir: "o".into() }));
+        app.feed(Ev::ImageReady { image: img });
+        app.feed(Ev::ImagesDone { wall_s: 1.0, counts: BTreeMap::new() });
+        app.feed(Ev::TestStarted { index: 0, name: app.run_tests[0].name.clone(), running: 1 });
+        assert_eq!(app.running.len(), 1);
+        let pt = PlannedTest { test: app.run_tests[0].clone(), expect: None, legacy: None };
+        let r = judge(&pt, vec![Attempt { outcome: "pass".into(), total_ms: 900.0, ..Default::default() }], &BTreeMap::new());
+        app.feed(Ev::TestFinished { index: 0, done: 1, total: 10, test: TestSummary::of(&r), result: Some(Box::new(r)) });
+        app.feed(Ev::Resources { elapsed_s: 2.0, cpu_pct: 37.5, mem_used_mb: 3072, mem_total_mb: 8192, running: 0, done: 1, total: 10 });
+        assert!(app.running.is_empty());
+        assert_eq!(app.results[&0].verdict, "pass");
+        let mut term = Terminal::new(TestBackend::new(140, 30)).unwrap();
+        term.draw(|f| draw(f, &app)).unwrap();
+        let text: String = term.backend().buffer().content().iter().map(|c| c.symbol()).collect();
+        assert!(text.contains("1/10 tests"), "{text}");
+        assert!(text.contains("CPU 38%"), "{text}");
+        assert!(text.contains("1 local-hit"), "{text}");
+        let mut c = BTreeMap::new();
+        c.insert("pass".to_string(), 1);
+        assert!(app.feed(Ev::RunFinished { wall_s: 3.0, counts: c, failed_by_phase: BTreeMap::new(), out_dir: "o".into(), cancelled: false, exit_code: 0 }));
+        assert!(app.phase.starts_with("Finished"));
     }
 }

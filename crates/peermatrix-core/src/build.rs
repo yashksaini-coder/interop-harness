@@ -29,7 +29,7 @@ pub struct BuildConfig {
     pub mode: ImageMode,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, Debug)]
 pub struct ImageResult {
     pub id: String,
     pub fingerprint: String,

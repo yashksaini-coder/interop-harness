@@ -1,0 +1,8 @@
+{"event":"session_started","schema":"peermatrix/events/v1","tests":1,"images":1,"workers":4,"cpus":4,"mem_mb":13674,"budget_reason":"4 CPUs","out_dir":"/tmp/pm-fail"}
+{"event":"image_ready","image":{"id":"js-v3.x","fingerprint":"e2efd5279124fe84","outcome":"local-hit","seconds":0.089264139,"size_mb":4481.3,"note":null}}
+{"event":"images_done","wall_s":0.134841451,"counts":{"local-hit":1}}
+{"event":"test_started","index":0,"name":"js-v3.x x js-v3.x (tcp, noise, yamux)","running":1}
+{"event":"resources","elapsed_s":2.004586944,"cpu_pct":4.3,"mem_used_mb":479,"mem_total_mb":16087,"running":1,"done":0,"total":1}
+{"event":"resources","elapsed_s":4.008551094,"cpu_pct":3.5,"mem_used_mb":468,"mem_total_mb":16087,"running":1,"done":0,"total":1}
+{"event":"test_finished","index":0,"done":1,"total":1,"test":{"name":"js-v3.x x js-v3.x (tcp, noise, yamux)","dialer":"js-v3.x","listener":"js-v3.x","transport":"tcp","secure":"noise","muxer":"yamux","verdict":"timeout","failed_phase":"listen","attempts":1,"total_ms":4791.175532}}
+{"event":"run_finished","wall_s":5.9364755460000005,"counts":{"timeout":1},"failed_by_phase":{"timeout: listen":1},"out_dir":"/tmp/pm-fail","cancelled":false,"exit_code":1}

@@ -3,6 +3,7 @@
 //! resource budget and the results.yaml report. The TUI and the CLI in the `peermatrix`
 //! binary both drive this crate, so a run picked in either one behaves the same.
 pub mod build;
+pub mod events;
 pub mod expectations;
 pub mod filter;
 pub mod fingerprint;
