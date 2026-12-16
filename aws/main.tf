@@ -1,4 +1,4 @@
-# interop-harness (idesk binary) on AWS (milestone 4 plan).
+# interop-harness (peermatrix binary) on AWS (milestone 4 plan).
 # Nothing here runs all the time: a runner instance exists only while a lane runs,
 # then powers itself off and terminates. What stays is ECR storage, an S3 bucket
 # and (optionally) two schedules.
@@ -38,7 +38,7 @@ data "aws_subnets" "default" {
 
 resource "aws_security_group" "runner" {
   name        = "${var.name}-runner"
-  description = "idesk runner: no inbound, all outbound"
+  description = "peermatrix runner: no inbound, all outbound"
   vpc_id      = data.aws_vpc.default.id
 
   egress {
@@ -106,11 +106,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "results" {
 
 # Tools the runner needs that are not in Ubuntu's archive. Uploaded from your machine,
 # so the runner never downloads a binary from a release page.
-resource "aws_s3_object" "idesk" {
+resource "aws_s3_object" "peermatrix" {
   bucket = aws_s3_bucket.results.id
-  key    = "bin/idesk"
-  source = var.idesk_binary_path
-  etag   = filemd5(var.idesk_binary_path)
+  key    = "bin/peermatrix"
+  source = var.peermatrix_binary_path
+  etag   = filemd5(var.peermatrix_binary_path)
 }
 
 resource "aws_s3_object" "yq" {
@@ -321,14 +321,14 @@ resource "aws_launch_template" "runner" {
     resource_type = "instance"
     tags = {
       Name         = "${var.name}-runner"
-      project      = "idesk-interop"
-      idesk-lane   = "change"
+      project      = "peermatrix-interop"
+      peermatrix-lane   = "change"
     }
   }
   tag_specifications {
     resource_type = "volume"
     tags = {
-      project = "idesk-interop"
+      project = "peermatrix-interop"
     }
   }
 }
@@ -444,8 +444,8 @@ resource "aws_scheduler_schedule" "lane" {
         ResourceType = "instance"
         Tags = [
           { Key = "Name", Value = "${var.name}-runner-${each.key}" },
-          { Key = "project", Value = "idesk-interop" },
-          { Key = "idesk-lane", Value = each.key },
+          { Key = "project", Value = "peermatrix-interop" },
+          { Key = "peermatrix-lane", Value = each.key },
         ]
       }]
     })
@@ -465,11 +465,11 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
-  # Counts only resources tagged project=idesk-interop. The tag has to be switched on
+  # Counts only resources tagged project=peermatrix-interop. The tag has to be switched on
   # once as a cost allocation tag in Billing (see aws/README.md), or the budget sees $0.
   cost_filter {
     name   = "TagKeyValue"
-    values = ["user:project$idesk-interop"]
+    values = ["user:project$peermatrix-interop"]
   }
 
   notification {

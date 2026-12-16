@@ -16,8 +16,8 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-pub const NET: &str = "idesk-net";
-pub const REDIS: &str = "idesk-redis";
+pub const NET: &str = "peermatrix-net";
+pub const REDIS: &str = "peermatrix-redis";
 
 #[derive(Clone)]
 pub struct RunConfig {
@@ -205,7 +205,7 @@ fn run_once(cfg: &RunConfig, t: &PlannedTest, attempt: u32, nonce: &str, events:
     let mut h = Sha256::new();
     h.update(format!("{}#{attempt}#{nonce}", t.test.name));
     let key = crate::fingerprint::hex::encode(&h.finalize()[..])[..8].to_string();
-    let (ln, dn, pn) = (format!("idesk-{key}-l"), format!("idesk-{key}-d"), format!("idesk-{key}-p"));
+    let (ln, dn, pn) = (format!("peermatrix-{key}-l"), format!("peermatrix-{key}-d"), format!("peermatrix-{key}-p"));
     let (dl, ll) = (cfg.legacy.contains(&t.test.dialer), cfg.legacy.contains(&t.test.listener));
     let logbase = format!("{}/logs/{}.a{attempt}", cfg.out_dir, slug(&t.test.name));
     let mut a = Attempt { test_key: key.clone(), dialer_log: format!("{logbase}.dialer.log"), listener_log: format!("{logbase}.listener.log"), ..Default::default() };

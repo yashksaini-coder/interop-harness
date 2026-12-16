@@ -1,4 +1,4 @@
-//! The whole pipeline in one place, shared by `idesk run` and the TUI:
+//! The whole pipeline in one place, shared by `peermatrix run` and the TUI:
 //! load images.yaml -> select tests (unified flags) -> get images (pull first) -> run -> report.
 use crate::build::{self, BuildConfig, BuildReport, ImageMode, ImageResult};
 use crate::expectations::{Expect, Expectations};
@@ -40,7 +40,7 @@ pub struct RunOpts {
     #[arg(long, default_value = "runs/latest")]
     pub out: String,
     /// Registry holding prebuilt images, e.g. ghcr.io/<owner> or <acct>.dkr.ecr.<region>.amazonaws.com
-    #[arg(long, env = "IDESK_REGISTRY")]
+    #[arg(long, env = "PEERMATRIX_REGISTRY")]
     pub registry: Option<String>,
     /// auto = local, then registry, then build; pull = never build; build = never pull
     #[arg(long, value_enum, default_value = "auto")]
@@ -48,7 +48,7 @@ pub struct RunOpts {
     /// Push images this run had to build (needs registry write access)
     #[arg(long)]
     pub push: bool,
-    /// Where fetched sources are kept (default $IDESK_CACHE or ~/.cache/idesk)
+    /// Where fetched sources are kept (default $PEERMATRIX_CACHE or ~/.cache/peermatrix)
     #[arg(long)]
     pub cache_dir: Option<String>,
     /// Prune images, build cache and sources when free disk drops below this many GB
@@ -60,7 +60,7 @@ pub struct RunOpts {
     /// expectations.yaml: skip / known-fail / flaky rules (optional; filters do the ignoring otherwise)
     #[arg(long)]
     pub expectations: Option<String>,
-    /// Append verdicts to this result store (JSON lines); `idesk plan --store` then skips pairs that already passed
+    /// Append verdicts to this result store (JSON lines); `peermatrix plan --store` then skips pairs that already passed
     #[arg(long)]
     pub store: Option<String>,
     #[arg(long, default_value = "redis:7-alpine")]
@@ -156,7 +156,7 @@ impl Suite {
         let wall = t0.elapsed().as_secs_f64();
         let (counts, by_phase) = report::counts(&results);
         let rep = report::RunReport {
-            schema: "idesk/results/v1",
+            schema: "peermatrix/results/v1",
             lane: "select".into(),
             started_unix: started,
             wall_s: wall,

@@ -1,6 +1,6 @@
 //! Replay: for every past commit that changed transport images, compare what unified-testing's
 //! PR workflow selects (substring match on changed ids, minus the substring "failing" alias,
-//! all their images rebuilt) with what the idesk planner selects.
+//! all their images rebuilt) with what the peermatrix planner selects.
 use crate::expectations::{expand_alias, substring_hidden, Expectations};
 use crate::fingerprint::{caps, digests, Tree};
 use crate::model::{enumerate, load_images};
@@ -38,7 +38,7 @@ pub fn replay(repo: &str, test_dir: &str, since: &str) -> Result<String> {
     let out = Command::new("git")
         .args(["-C", repo, "log", "--first-parent", "--format=%H %ad %s", "--date=short", &format!("--since={since}"), "--", &format!("{test_dir}/images.yaml"), &format!("{test_dir}/images")])
         .output()?;
-    let mut csv = String::from("commit,date,changed,all_tests,unified_daily,unified_pr_tests,unified_pr_images_rebuilt,idesk_pr_tests,idesk_pr_images_built,idesk_change_tests,subject\n");
+    let mut csv = String::from("commit,date,changed,all_tests,unified_daily,unified_pr_tests,unified_pr_images_rebuilt,peermatrix_pr_tests,peermatrix_pr_images_built,peermatrix_change_tests,subject\n");
     for line in String::from_utf8(out.stdout)?.lines() {
         let mut it = line.splitn(3, ' ');
         let (sha, date, subj) = (it.next().unwrap(), it.next().unwrap_or(""), it.next().unwrap_or(""));

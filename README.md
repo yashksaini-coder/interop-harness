@@ -3,11 +3,15 @@
 interop-harness is a remake of [libp2p/unified-testing](https://github.com/libp2p/unified-testing)'s
 transport harness: it builds or pulls the implementation images, generates the test matrix,
 runs every dialer x listener pair, judges the results and reports them. It ships as one
-Rust binary, `idesk` (the command name used throughout this README), with a terminal UI
+Rust binary, `peermatrix` (the command name used throughout this README), with a terminal UI
 built in. It replaces unified-testing's Bash scripts (`run.sh`,
 `lib/*.sh`, yq, docker compose per test) and keeps everything a contributor touches:
 
-| Kept as is | Replaced by idesk |
+> **Name:** the command was called `idesk` until Dec 16, 2026. It was renamed to `peermatrix`
+> because Debian already ships an `idesk` package that installs a command of the same name.
+> Old measurement folders under `measurements/` keep their `idesk-*` names.
+
+| Kept as is | Replaced by peermatrix |
 |---|---|
 | `images.yaml` (implementations, aliases, `failing`) | Test matrix generation and filters (same `\|`, `~alias`, `!` rules) |
 | `images/<impl>/` Dockerfiles and patches | Image build (git fetch + `docker build`, same build args and patches) |
@@ -17,7 +21,7 @@ built in. It replaces unified-testing's Bash scripts (`run.sh`,
 | | A terminal UI to pick implementations and watch a run |
 
 **Adding an implementation is unchanged:** add its folder under `images/` and its entry
-in `images.yaml`, exactly as unified-testing's README describes. idesk reads only
+in `images.yaml`, exactly as unified-testing's README describes. peermatrix reads only
 `images.yaml`, `images/` and `lib/redis-proxy` from a unified-testing checkout.
 
 Prototype, not proposed upstream. Measured in a sandbox capped to a medium AWS instance
@@ -27,18 +31,18 @@ Prototype, not proposed upstream. Measured in a sandbox capped to a medium AWS i
 
 ```sh
 cargo build --release      # one binary, about 2 MB
-./target/release/idesk doctor --repo path/to/unified-testing
+./target/release/peermatrix doctor --repo path/to/unified-testing
 ```
 
 Runtime needs `docker`, `git` and `patch`. No yq, no Bash version, no docker compose.
-`idesk doctor` checks them, the CPU and memory budget, free disk and the registry.
+`peermatrix doctor` checks them, the CPU and memory budget, free disk and the registry.
 
 ## The TUI
 
 ```sh
 cd unified-testing
-idesk tui --registry ghcr.io/<owner>
-IDESK_REGISTRY=ghcr.io/<owner> idesk     # same: no subcommand opens the TUI
+peermatrix tui --registry ghcr.io/<owner>
+PEERMATRIX_REGISTRY=ghcr.io/<owner> peermatrix     # same: no subcommand opens the TUI
 ```
 
 - **Pick:** four lists (implementations, transports, secure channels, muxers). Space
@@ -48,7 +52,7 @@ IDESK_REGISTRY=ghcr.io/<owner> idesk     # same: no subcommand opens the TUI
 - **Run:** Enter. Images are fetched first (local, then registry, then build), then
   tests run with live verdicts, handshake+RTT and a progress bar. `x` jumps to the next
   failure, Enter opens the dialer's log, Tab the listener's, `q` stops the run.
-- **Share:** the footer shows the same selection as an `idesk run` command line for CI.
+- **Share:** the footer shows the same selection as an `peermatrix run` command line for CI.
 
 Screens captured from a real terminal are in `measurements/remake/tui-screens/`.
 
@@ -58,23 +62,23 @@ The flags are unified-testing's, so existing CI lines keep working:
 
 ```sh
 # List what would run (instant; unified-testing takes 10-20 s per listing)
-idesk run --impl-select "~go" --transport-ignore "ws|wss" --test-ignore "~failing" --list-tests
+peermatrix run --impl-select "~go" --transport-ignore "ws|wss" --test-ignore "~failing" --list-tests
 
 # Run it: pull prebuilt images, build only what the registry lacks
-idesk run --impl-select "~go" --test-ignore "~failing" --registry ghcr.io/<owner> -y
+peermatrix run --impl-select "~go" --test-ignore "~failing" --registry ghcr.io/<owner> -y
 
 # Exact ids instead of substring filters
-idesk run --ids go-v0.52,rust-v0.56,js-v3.x --transport-select tcp -y
+peermatrix run --ids go-v0.52,rust-v0.56,js-v3.x --transport-select tcp -y
 
 # Images only: fill the registry (CI on merge), or check what is missing
-idesk images --impl-select "~all" --registry ghcr.io/<owner> --push
-idesk images --ids js-v3.x --registry ghcr.io/<owner> --images pull --dry-run
+peermatrix images --impl-select "~all" --registry ghcr.io/<owner> --push
+peermatrix images --ids js-v3.x --registry ghcr.io/<owner> --images pull --dry-run
 
 # Free disk: drop images and build cache that the current images.yaml no longer needs
-idesk prune
+peermatrix prune
 ```
 
-`--images auto` (default) uses a local image, else pulls `<registry>/idesk/<id>:<fingerprint>`,
+`--images auto` (default) uses a local image, else pulls `<registry>/peermatrix/<id>:<fingerprint>`,
 else builds. `--images pull` never builds (missing images become infra failures),
 `--images build` never pulls. The fingerprint is a hash of the image's source (commit,
 Dockerfile, patch, local folder), so a registry image is reused until its source changes.
@@ -84,7 +88,7 @@ Dockerfile, patch, local folder), so a registry image is reused until its source
 - **Workers:** `--workers 0` (default) uses one worker per CPU, capped at
   (memory - 1 GB) / 700 MB, reading the machine's or container's cgroup limits. A
   2 vCPU / 8 GB machine gets 2 workers.
-- **Disk:** before fetching images idesk prunes unused images and build cache if free
+- **Disk:** before fetching images peermatrix prunes unused images and build cache if free
   disk is under `--min-free-gb` (default 8); `--prune-after` cleans up after a run.
   Pulling avoids the 50-70 GB a full local build of every image needs.
 - **Per test:** two containers and no compose project, network or Redis per test.
@@ -97,9 +101,9 @@ go-v0.51, go-v0.52, rust-v0.56, js-v2.x, js-v3.x, known-failing skipped), 2 work
 | Run | Wall time | CPU time | Peak memory | Docker disk | Result |
 |---|---|---|---|---|---|
 | unified-testing `run.sh`, images present | 681 s | 1345 s | 3.0 GB | 13.3 GB | 189/189 |
-| idesk, images present | 392 s | 763 s | 3.5 GB | 13.3 GB | 189/189 |
-| idesk, empty machine, pulls images first | 412 s (31 s pulling) | 778 s | 8 GB* | 5.8 GB | 189/189 |
-| idesk building all 6 images (no unified scripts) | 896 s | 1470 s | 5.6 GB | 11.8 GB | 6 built |
+| peermatrix, images present | 392 s | 763 s | 3.5 GB | 13.3 GB | 189/189 |
+| peermatrix, empty machine, pulls images first | 412 s (31 s pulling) | 778 s | 8 GB* | 5.8 GB | 189/189 |
+| peermatrix building all 6 images (no unified scripts) | 896 s | 1470 s | 5.6 GB | 11.8 GB | 6 built |
 
 \* Page cache from unpacking images; no OOM kills, process memory stayed near 0.1 GB.
 The registry was on the same host, so pulls had no network cost; the js images are about
@@ -115,10 +119,10 @@ registry such as GHCR or ECR.
 The planner from milestone 1 still works with the standalone runner:
 
 ```sh
-idesk import-expectations --out expectations.yaml
-idesk plan --lane pr --base origin/master --expectations expectations.yaml --out plan.json
-idesk images --plan plan.json --registry localhost:5000
-idesk run --plan plan.json --out runs/latest --store results-store.jsonl
+peermatrix import-expectations --out expectations.yaml
+peermatrix plan --lane pr --base origin/master --expectations expectations.yaml --out plan.json
+peermatrix images --plan plan.json --registry localhost:5000
+peermatrix run --plan plan.json --out runs/latest --store results-store.jsonl
 ```
 
 ## Lanes
@@ -180,15 +184,15 @@ rules:
 Rules match exact ids, unlike the `failing` alias in `images.yaml`, which matches
 substrings and can hide more tests than intended.
 
-## Replay: how much would idesk have saved in the past?
+## Replay: how much would peermatrix have saved in the past?
 
 ```sh
-idesk replay --since 2026-01-01 --out replay.csv
+peermatrix replay --since 2026-01-01 --out replay.csv
 ```
 
 For every first-parent commit that touched `transport/images.yaml` or `transport/images/`,
 it compares unified-testing's PR selection (substring match, rebuild every image in
-the selected tests) with idesk's `pr` lane.
+the selected tests) with peermatrix's `pr` lane.
 
 ## Measured in the sandbox (Dec 15, 2026)
 
@@ -199,14 +203,14 @@ already built. Raw files are in `measurements/`.
 | Run | Tests | Wall time | CPU core-seconds | Peak memory |
 | --- | ---: | ---: | ---: | ---: |
 | unified-testing, all 189 | 189 | 367 s | 1225 | 4.2 GB |
-| idesk full lane | 189 | 218 s | 722 | 4.6 GB |
+| peermatrix full lane | 189 | 218 s | 722 | 4.6 GB |
 | unified-testing, PR for js-v3.x | 42 | 172 s | 554 | 4.2 GB |
-| idesk change lane, js-v3.x | 42 | 120 s | 410 | 4.7 GB |
-| idesk pr lane, js-v3.x | 20 | 58 s | 196 | 4.3 GB |
-| idesk full lane again with `--store` | 0 | under 1 s | - | - |
+| peermatrix change lane, js-v3.x | 42 | 120 s | 410 | 4.7 GB |
+| peermatrix pr lane, js-v3.x | 20 | 58 s | 196 | 4.3 GB |
+| peermatrix full lane again with `--store` | 0 | under 1 s | - | - |
 
 Replay over the 58 commits since Jan 1, 2026 that touched transport images: unified's
-PR selection added up to 7,969 tests and 518 image rebuilds; idesk's `pr` lane to 6,452
+PR selection added up to 7,969 tests and 518 image rebuilds; peermatrix's `pr` lane to 6,452
 tests and 131 image builds. Per commit (median): 45 to 30 tests, 7 to 1 image.
 
 Judge check: with a fault-injection wrapper around go-v0.52 (`sandbox/fault.sh`), the
@@ -216,18 +220,18 @@ a `known-fail` from a rule, and `flaky` for a random failure that passed on retr
 
 ## Building images (milestone 2)
 
-`idesk images --plan plan.json --registry <host:port>` (alias `idesk build`) (or `--ids a,b,c`) gets each image
+`peermatrix images --plan plan.json --registry <host:port>` (alias `peermatrix build`) (or `--ids a,b,c`) gets each image
 the plan needs, in this order:
 
-1. **local**: `idesk-cache/<id>:<fingerprint>` is already on this machine;
-2. **registry**: pull `<registry>/idesk/<id>:<fingerprint>`;
+1. **local**: `peermatrix-cache/<id>:<fingerprint>` is already on this machine;
+2. **registry**: pull `<registry>/peermatrix/<id>:<fingerprint>`;
 3. **build**: fetch the source (git fetch of the pinned commit, cached under
-   `~/.cache/idesk/src`), apply the patch, and `docker build` with the same build args
+   `~/.cache/peermatrix/src`), apply the patch, and `docker build` with the same build args
    unified-testing uses; with `--push`, push it to the registry. (In milestone 2 this
    step called unified-testing's `lib/build-single-image.sh`; the remake does it itself.)
 
 Each image is also tagged with the name unified-testing expects
-(`transport-implementations-<id>`), so `idesk run` and unified's `run.sh` both find it.
+(`transport-implementations-<id>`), so `peermatrix run` and unified's `run.sh` both find it.
 The fingerprint covers the `images.yaml` entry and the image's build inputs; browser
 images fold in their base image's fingerprint, and bases are built first. `--dry-run`
 lists what would be built; images are pushed only with `--push`. A report goes to
@@ -245,13 +249,13 @@ Raw files are in `measurements/m2/`.
 
 | Case | Images built | Wall time | Disk on the machine |
 | --- | --- | ---: | --- |
-| Build all 6 from nothing (idesk, includes push) | 6 | 471 s | 6.2 GB images + 11.2 GB build cache |
+| Build all 6 from nothing (peermatrix, includes push) | 6 | 471 s | 6.2 GB images + 11.2 GB build cache |
 | Same, unified-testing forced rebuild | 6 | 452 s | 6.2 GB images + 11.2 GB build cache |
-| Fresh machine, nothing changed (idesk) | 0, 6 pulled | 28 s | 6.2 GB images, no build cache |
-| Fresh machine, js-v3.x changed (idesk) | 1, 5 pulled | 63 s | 6.2 GB images + 1.8 GB build cache |
-| Warm machine, js-v3.x changed (idesk) | 1, 5 reused | 48 s | as before |
+| Fresh machine, nothing changed (peermatrix) | 0, 6 pulled | 28 s | 6.2 GB images, no build cache |
+| Fresh machine, js-v3.x changed (peermatrix) | 1, 5 pulled | 63 s | 6.2 GB images + 1.8 GB build cache |
+| Warm machine, js-v3.x changed (peermatrix) | 1, 5 reused | 48 s | as before |
 | Warm machine, js-v3.x changed (unified forced rebuild) | 6, cache hits | 49 s | 6.2 GB images + 12.0 GB build cache |
-| `images.yaml` comment-only change (idesk) | 0 | plan: 0 tests | - |
+| `images.yaml` comment-only change (peermatrix) | 0 | plan: 0 tests | - |
 
 The registry held all 6 images (plus two js-v3.x variants) in 1.8 GB, against 6.2 GB
 unpacked. The 42 tests of the js-v3.x change lane all passed on the pulled images (97 s).
@@ -268,24 +272,24 @@ unified's rebuild without running tests.
 Older images (rust-v0.53 to v0.55, go-v0.38 to v0.48, jvm, c, zig and others marked
 `legacy: true` in `images.yaml`) speak the old contract: lowercase env (`is_dialer`,
 `ip`, `redis_addr`, `transport`, `security`, `muxer`) and a fixed Redis key
-`listenerAddr`. `idesk run` handles them the way unified's `run.sh` does: when either
+`listenerAddr`. `peermatrix run` handles them the way unified's `run.sh` does: when either
 side is legacy it starts one small `libp2p-redis-proxy` container for that test, which
 renames the key to the test's own key, and points the legacy side at it. Nothing in
 the images changes.
 
-`idesk build` builds the proxy image too when a plan has a legacy image. Its fingerprint
+`peermatrix build` builds the proxy image too when a plan has a legacy image. Its fingerprint
 is the content of `lib/redis-proxy`, so it is pulled from the registry like any other
 image (1.3 MB).
 
 Upstream's `failing` alias lists every legacy image, so today neither unified's PR and
-daily runs nor idesk's default expectations run them. To run them anyway, pass an empty
+daily runs nor peermatrix's default expectations run them. To run them anyway, pass an empty
 expectations file (`rules: []`, see `measurements/m3/no-expect.yaml`).
 
 ### Measured in the sandbox (Dec 15, 2026)
 
 4 vCPU, 4 workers, all images already local. Files in `measurements/m3/`.
 
-| What | unified `run.sh` | idesk |
+| What | unified `run.sh` | peermatrix |
 | --- | --- | --- |
 | go-v0.45 against go-v0.50..v0.52, rust-v0.56, js-v2.x, js-v3.x (85 tests) | 82 pass, 3 fail, 321 s, 409 CPU core-s | same 82 pass, 3 fail, 70 s, 150 core-s |
 | rust-v0.55 against the same peers (82 tests) | 82 pass, 324 s, 414 core-s | 82 pass, 60 s, 172 core-s |
@@ -293,7 +297,7 @@ expectations file (`rules: []`, see `measurements/m3/no-expect.yaml`).
 
 The 3 failures are the same in both runners: go-v0.50, v0.51 and v0.52 dialers cannot
 connect to a go-v0.45 WebTransport listener (the other direction passes). Builds:
-go-v0.45 34 s, rust-v0.55 285 s, proxy 33 s. idesk's peak memory was higher
+go-v0.45 34 s, rust-v0.55 285 s, proxy 33 s. peermatrix's peak memory was higher
 (2.8 GB against 1.7 to 2.0 GB) because it keeps more containers running at once.
 
 ## Browser images
@@ -301,14 +305,14 @@ go-v0.45 34 s, rust-v0.55 285 s, proxy 33 s. idesk's peak memory was higher
 Not measured. All three js-v3.x browser builds (chromium, firefox, webkit) stopped at
 `playwright-core install --with-deps`: Ubuntu packages installed, but the Playwright
 browser download servers (`cdn.playwright.dev` and its Microsoft mirror) do not resolve
-from this sandbox. Error lines are in `measurements/m3/build-logs/`. idesk builds and
+from this sandbox. Error lines are in `measurements/m3/build-logs/`. peermatrix builds and
 runs browser images with the same Dockerfiles and the same `docker run` path as other
 images, so they should work on a machine with normal internet, but that is not checked.
 `chromium-rust-*` images were not tried; they are in the `failing` alias too.
 
 ## AWS (milestone 4: planned, not applied)
 
-`aws/` holds a Terraform setup and a runner script for running idesk on AWS with nothing
+`aws/` holds a Terraform setup and a runner script for running peermatrix on AWS with nothing
 running between runs: a spot runner (c6a.2xlarge, Ubuntu 24.04) starts from a launch
 template, plans, builds/pulls images by fingerprint from ECR, runs, uploads results to S3
 and terminates itself. Daily change-lane and weekly full-lane schedules exist but are off
@@ -328,7 +332,7 @@ no AWS credentials used), and nothing on AWS.
 - Browser images (chromium/firefox/webkit) could not be built or run in the sandbox
   (Playwright's download servers are not reachable from it).
 - Legacy images other than go-v0.45 and rust-v0.55 were not tried.
-- `idesk build` has not been run against ECR, or with browser or `github`-snapshot
+- `peermatrix build` has not been run against ECR, or with browser or `github`-snapshot
   images that need submodules.
 - The AWS setup in `aws/` has not been applied or run (needs Yash's go-ahead and his
   account); `terraform plan` has not been run on it.

@@ -1,7 +1,7 @@
 # NOT pushed anywhere. Sketch of the PR lane on free GitHub-hosted runners.
 # Images live in GHCR (free for public packages) instead of private ECR, because a
 # GitHub-hosted runner pulling from ECR pays AWS internet egress (~$0.09/GB).
-name: idesk-pr-lane
+name: peermatrix-pr-lane
 on:
   pull_request:
     paths: ["transport/**", "lib/**"]
@@ -15,23 +15,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: Install idesk and yq
+      - name: Install peermatrix and yq
         run: |
-          # from a pinned idesk release asset and the yq release, both checked by sha256
-          ./scripts/install-idesk.sh       # placeholder
+          # from a pinned peermatrix release asset and the yq release, both checked by sha256
+          ./scripts/install-peermatrix.sh       # placeholder
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Plan (only pairs touching changed images)
-        run: idesk plan --lane pr --base "origin/${{ github.base_ref }}" --out plan.json
+        run: peermatrix plan --lane pr --base "origin/${{ github.base_ref }}" --out plan.json
       - name: Build or pull images by fingerprint
-        run: idesk build --plan plan.json --registry "ghcr.io/${{ github.repository_owner }}" --cache-dir /tmp/cache --out build
+        run: peermatrix build --plan plan.json --registry "ghcr.io/${{ github.repository_owner }}" --cache-dir /tmp/cache --out build
         # fork PRs get a read-only token: they pull, build what is missing, and skip the push
       - name: Run and judge
-        run: HOST_OS=linux idesk run --plan plan.json --workers 4 --out run
+        run: HOST_OS=linux peermatrix run --plan plan.json --workers 4 --out run
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: idesk-pr
+          name: peermatrix-pr
           path: |
             run/summary.md
             run/results.json

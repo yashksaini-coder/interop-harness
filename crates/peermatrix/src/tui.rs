@@ -1,10 +1,10 @@
 //! TUI: pick implementations and transports, see the test count live, run, watch verdicts
-//! arrive, and open any test's dialer/listener logs. Same pipeline as `idesk run`.
-use crate::build::ImageResult;
-use crate::model::{self, TestCase};
-use crate::resources::{self, Budget};
-use crate::runner::{self, RunEvent, TestResult};
-use crate::suite::{RunOpts, Suite};
+//! arrive, and open any test's dialer/listener logs. Same pipeline as `peermatrix run`.
+use peermatrix_core::build::ImageResult;
+use peermatrix_core::model::{self, TestCase};
+use peermatrix_core::resources::{self, Budget};
+use peermatrix_core::runner::{self, RunEvent, TestResult};
+use peermatrix_core::suite::{RunOpts, Suite};
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
@@ -85,7 +85,7 @@ impl App {
         let im = &suite.images;
         let ids = im.ids();
         let local: BTreeSet<String> = runner::image_ids(&suite.repo.image_template, &ids).into_keys().collect();
-        let failing = crate::filter::expand("~failing", &im.alias_map(), &ids).unwrap_or_default();
+        let failing = peermatrix_core::filter::expand("~failing", &im.alias_map(), &ids).unwrap_or_default();
         // start from the latest version of each family that is not legacy, plus their transports
         let anchors: BTreeSet<String> = model::default_anchors(im).into_iter().collect();
         let items = [ids.clone(), im.all_transports(), im.all_secure(), im.all_muxers()];
@@ -132,17 +132,17 @@ impl App {
             .into_iter()
             .filter(|x| i.contains(&x.dialer) && i.contains(&x.listener) && t.contains(&x.transport))
             .filter(|x| x.secure.as_ref().map(|v| s.contains(v)).unwrap_or(true) && x.muxer.as_ref().map(|v| m.contains(v)).unwrap_or(true))
-            .filter(|x| !self.skip_failing || !crate::filter::matches(&x.name, &self.failing))
+            .filter(|x| !self.skip_failing || !peermatrix_core::filter::matches(&x.name, &self.failing))
             .collect();
     }
 
     pub fn needed(&self) -> Vec<String> {
-        crate::suite::needed(self.tests.iter())
+        peermatrix_core::suite::needed(self.tests.iter())
     }
 
     /// The same selection as a command line, for CI or a colleague.
     pub fn command_line(&self) -> String {
-        let mut c = format!("idesk run --ids {}", self.on[0].iter().cloned().collect::<Vec<_>>().join(","));
+        let mut c = format!("peermatrix run --ids {}", self.on[0].iter().cloned().collect::<Vec<_>>().join(","));
         let dims = [("--transport-select", 1), ("--secure-select", 2), ("--muxer-select", 3)];
         for (flag, k) in dims {
             if self.on[k].len() < self.items[k].len() {
@@ -437,7 +437,7 @@ fn draw_select(f: &mut Frame, app: &App) {
         Span::raw(format!("   images: {:?}{}", app.opts.images, app.opts.registry.as_ref().map(|r| format!(" from {r}")).unwrap_or_else(|| ", no registry".into()))),
         Span::styled(if app.skip_failing { "   known-failing skipped" } else { "   known-failing included" }, Style::default().fg(Color::Yellow)),
     ]);
-    f.render_widget(Paragraph::new(head).block(Block::default().borders(Borders::ALL).title(" idesk: libp2p interop ")), rows[0]);
+    f.render_widget(Paragraph::new(head).block(Block::default().borders(Borders::ALL).title(" peermatrix: libp2p interop ")), rows[0]);
     let cols = Layout::default().direction(Direction::Horizontal).constraints([Constraint::Percentage(55), Constraint::Percentage(45)]).split(rows[1]);
     panel_list(f, cols[0], app, Panel::Impls, "Implementations");
     let right = Layout::default().direction(Direction::Vertical).constraints([Constraint::Percentage(40), Constraint::Percentage(30), Constraint::Percentage(30)]).split(cols[1]);
@@ -565,7 +565,7 @@ implementations:
 "#;
         let images = model::load_images(y).unwrap();
         let fps = images.ids().into_iter().map(|i| (i, "0".repeat(16))).collect();
-        Suite { repo: crate::suite::RepoArgs { repo: ".".into(), test_dir: "transport".into(), image_template: "t-{id}".into() }, images, fps }
+        Suite { repo: peermatrix_core::suite::RepoArgs { repo: ".".into(), test_dir: "transport".into(), image_template: "t-{id}".into() }, images, fps }
     }
 
     fn opts() -> RunOpts {

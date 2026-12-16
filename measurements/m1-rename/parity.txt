@@ -1,0 +1,8 @@
+SAME unified=33 peermatrix=33  flags: --impl-select "go-v0.52|rust-v0.56"
+SAME unified=806 peermatrix=806  flags: --test-ignore "~failing"
+SAME unified=84 peermatrix=84  flags: --impl-select "~go" --transport-ignore "ws|wss" --test-ignore "~failing"
+SAME unified=108 peermatrix=108  flags: --impl-select "js-v3.x|go-v0.5" --secure-select tls --muxer-ignore mplex
+SAME unified=31 peermatrix=31  flags: --impl-ignore "!rust" --transport-select "quic-v1|webrtc-direct"
+SAME unified=0 peermatrix=0  flags: --test-select "go-v0.52 x" --test-ignore "!~failing"
+SAME unified=296 peermatrix=296  flags: --impl-select "~js|~rust" --impl-ignore "~browsers"
+SAME unified=2040 peermatrix=2040  flags: --impl-select "~all" --impl-ignore "!~go"

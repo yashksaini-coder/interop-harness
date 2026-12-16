@@ -12,7 +12,7 @@ provider "aws" {
   region = var.region
   default_tags {
     tags = {
-      project    = "idesk-interop"
+      project    = "peermatrix-interop"
       managed-by = "terraform"
     }
   }

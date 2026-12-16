@@ -5,12 +5,12 @@ variable "region" {
 }
 
 variable "name" {
-  description = "Prefix for every resource name. Keep it as idesk: idesk pushes images to <registry>/idesk/<id>, and the deploy policy is scoped to this prefix."
+  description = "Prefix for every resource name. Keep it as peermatrix: peermatrix pushes images to <registry>/peermatrix/<id>, and the deploy policy is scoped to this prefix."
   type        = string
-  default     = "idesk"
+  default     = "peermatrix"
   validation {
-    condition     = var.name == "idesk"
-    error_message = "idesk pushes images to <registry>/idesk/<id>, so the prefix must stay idesk."
+    condition     = var.name == "peermatrix"
+    error_message = "peermatrix pushes images to <registry>/peermatrix/<id>, so the prefix must stay peermatrix."
   }
 }
 
@@ -55,8 +55,8 @@ variable "unified_testing_ref" {
   default     = "master"
 }
 
-variable "idesk_binary_path" {
-  description = "Local path of the idesk linux x86_64 binary to upload (built with cargo build --release)."
+variable "peermatrix_binary_path" {
+  description = "Local path of the peermatrix linux x86_64 binary to upload (built with cargo build --release)."
   type        = string
 }
 
@@ -102,7 +102,7 @@ variable "weekly_cron" {
 }
 
 variable "budget_monthly_usd" {
-  description = "Monthly cost budget for resources tagged project=idesk-interop. Emails at 80% actual and 100% forecast."
+  description = "Monthly cost budget for resources tagged project=peermatrix-interop. Emails at 80% actual and 100% forecast."
   type        = number
   default     = 20
 }

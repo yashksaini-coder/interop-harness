@@ -127,7 +127,7 @@ fn uname(flag: &str) -> String {
 }
 
 /// unified-testing's results.yaml, same layout, so its dashboard script and anyone reading
-/// the file keep working. Status is pass|fail as upstream: idesk's richer verdict is in
+/// the file keep working. Status is pass|fail as upstream: peermatrix's richer verdict is in
 /// results.json; flaky and xpass count as pass, everything else as fail.
 pub fn results_yaml(rep: &RunReport, test_pass: &str) -> String {
     let pass = |v: &str| matches!(v, "pass" | "flaky" | "xpass");

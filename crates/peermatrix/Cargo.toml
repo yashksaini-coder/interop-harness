@@ -1,0 +1,19 @@
+[package]
+name = "peermatrix"
+description = "peermatrix: a libp2p interop test harness with a TUI. Pick implementations, pull prebuilt images, run the dialer x listener matrix, read the verdicts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "peermatrix"
+path = "src/main.rs"
+
+[dependencies]
+peermatrix-core.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+ratatui.workspace = true

@@ -92,13 +92,13 @@ fn tag(src: &str, dst: &str) -> Result<()> {
     Ok(())
 }
 
-/// Where `idesk` keeps fetched sources (one clean checkout per repo@commit).
+/// Where `peermatrix` keeps fetched sources (one clean checkout per repo@commit).
 pub fn default_cache_dir() -> String {
-    if let Ok(d) = std::env::var("IDESK_CACHE") {
+    if let Ok(d) = std::env::var("PEERMATRIX_CACHE") {
         return d;
     }
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-    format!("{home}/.cache/idesk")
+    format!("{home}/.cache/peermatrix")
 }
 
 fn sh(cmd: &mut Command, log: &std::fs::File, what: &str) -> Result<()> {
@@ -113,7 +113,7 @@ fn sh(cmd: &mut Command, log: &std::fs::File, what: &str) -> Result<()> {
 /// Replaces unified-testing's archive-zip download + unzip (and its git-clone path for submodules).
 fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, log: &std::fs::File) -> Result<std::path::PathBuf> {
     let dir = std::path::PathBuf::from(format!("{}/src/{}-{}", cfg.cache_dir, repo.replace('/', "_"), commit));
-    if dir.join(".idesk-complete").exists() {
+    if dir.join(".peermatrix-complete").exists() {
         return Ok(dir);
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -130,7 +130,7 @@ fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, l
     if submodules {
         sh(&mut g(&["submodule", "update", "--init", "--recursive", "--depth", "1"]), log, "git submodule update")?;
     }
-    std::fs::write(dir.join(".idesk-complete"), "")?;
+    std::fs::write(dir.join(".peermatrix-complete"), "")?;
     Ok(dir)
 }
 
@@ -265,8 +265,8 @@ fn ensure_one(cx: &mut Ctx, id: &str) -> Result<()> {
     let i = *cx.by_id.get(id).ok_or_else(|| anyhow!("unknown implementation {id}"))?;
     let fp = cx.fps[id].clone();
     let target = cfg.image_template.replace("{id}", id);
-    let local = format!("idesk-cache/{id}:{fp}");
-    let remote = cfg.registry.as_ref().map(|r| format!("{r}/idesk/{id}:{fp}"));
+    let local = format!("peermatrix-cache/{id}:{fp}");
+    let remote = cfg.registry.as_ref().map(|r| format!("{r}/peermatrix/{id}:{fp}"));
     let t = Instant::now();
     let mut note = None;
     let outcome = if exists(&local) {
@@ -286,7 +286,7 @@ fn ensure_one(cx: &mut Ctx, id: &str) -> Result<()> {
     } else if cfg.mode == ImageMode::Pull {
         note = Some(match &remote {
             Some(r) => format!("not in registry: {r}"),
-            None => "no registry configured (--registry or IDESK_REGISTRY)".into(),
+            None => "no registry configured (--registry or PEERMATRIX_REGISTRY)".into(),
         });
         "missing"
     } else {
@@ -347,7 +347,7 @@ pub fn build(cfg: &BuildConfig, images: &ImagesFile, fps: &BTreeMap<String, Stri
     for r in &results {
         *counts.entry(r.outcome.clone()).or_insert(0) += 1;
     }
-    let rep = BuildReport { schema: "idesk/build/v1", registry: cfg.registry.clone(), wall_s: t0.elapsed().as_secs_f64(), counts, images: results };
+    let rep = BuildReport { schema: "peermatrix/build/v1", registry: cfg.registry.clone(), wall_s: t0.elapsed().as_secs_f64(), counts, images: results };
     std::fs::write(format!("{}/build-report.json", cfg.out_dir), serde_json::to_string_pretty(&rep)?)?;
     Ok(rep)
 }
@@ -364,8 +364,8 @@ fn ensure_proxy(cfg: &BuildConfig) -> Result<ImageResult> {
         h.update(blob.as_bytes());
     }
     let fp = hex::encode(&h.finalize()[..])[..16].to_string();
-    let local = format!("idesk-cache/redis-proxy:{fp}");
-    let remote = cfg.registry.as_ref().map(|r| format!("{r}/idesk/redis-proxy:{fp}"));
+    let local = format!("peermatrix-cache/redis-proxy:{fp}");
+    let remote = cfg.registry.as_ref().map(|r| format!("{r}/peermatrix/redis-proxy:{fp}"));
     let t = Instant::now();
     let mut note = None;
     let outcome = if exists(&local) {

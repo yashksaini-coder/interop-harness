@@ -42,7 +42,7 @@
         "s3:PutLifecycleConfiguration",
         "s3:PutBucketTagging"
       ],
-      "Resource": "arn:aws:s3:::idesk-results-*"
+      "Resource": "arn:aws:s3:::peermatrix-results-*"
     },
     {
       "Sid": "ResultsObjects",
@@ -54,7 +54,7 @@
         "s3:DeleteObject",
         "s3:DeleteObjectVersion"
       ],
-      "Resource": "arn:aws:s3:::idesk-results-*/*"
+      "Resource": "arn:aws:s3:::peermatrix-results-*/*"
     },
     {
       "Sid": "EcrOwnRepos",
@@ -74,8 +74,8 @@
         "ecr:BatchDeleteImage"
       ],
       "Resource": [
-        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/idesk/*",
-        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/idesk-ecr-public/*"
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/peermatrix/*",
+        "arn:aws:ecr:REGION:ACCOUNT_ID:repository/peermatrix-ecr-public/*"
       ]
     },
     {
@@ -104,7 +104,7 @@
         "iam:ListAttachedRolePolicies",
         "iam:ListInstanceProfilesForRole"
       ],
-      "Resource": "arn:aws:iam::ACCOUNT_ID:role/idesk-*"
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/peermatrix-*"
     },
     {
       "Sid": "IamOnlySsmManagedPolicy",
@@ -113,7 +113,7 @@
         "iam:AttachRolePolicy",
         "iam:DetachRolePolicy"
       ],
-      "Resource": "arn:aws:iam::ACCOUNT_ID:role/idesk-*",
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/peermatrix-*",
       "Condition": {
         "ArnEquals": {
           "iam:PolicyARN": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
@@ -131,13 +131,13 @@
         "iam:AddRoleToInstanceProfile",
         "iam:RemoveRoleFromInstanceProfile"
       ],
-      "Resource": "arn:aws:iam::ACCOUNT_ID:instance-profile/idesk-*"
+      "Resource": "arn:aws:iam::ACCOUNT_ID:instance-profile/peermatrix-*"
     },
     {
       "Sid": "PassRunnerRoleToEc2",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::ACCOUNT_ID:role/idesk-runner",
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/peermatrix-runner",
       "Condition": {
         "StringEquals": {
           "iam:PassedToService": "ec2.amazonaws.com"
@@ -148,7 +148,7 @@
       "Sid": "PassSchedulerRole",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::ACCOUNT_ID:role/idesk-scheduler",
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/peermatrix-scheduler",
       "Condition": {
         "StringEquals": {
           "iam:PassedToService": "scheduler.amazonaws.com"
@@ -207,7 +207,7 @@
       "Resource": "*",
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/project": "idesk-interop"
+          "aws:ResourceTag/project": "peermatrix-interop"
         }
       }
     },
@@ -218,7 +218,7 @@
       "Resource": "arn:aws:ec2:REGION:ACCOUNT_ID:instance/*",
       "Condition": {
         "StringEquals": {
-          "aws:RequestTag/project": "idesk-interop"
+          "aws:RequestTag/project": "peermatrix-interop"
         },
         "ArnLike": {
           "ec2:LaunchTemplate": "arn:aws:ec2:REGION:ACCOUNT_ID:launch-template/*"
@@ -248,7 +248,7 @@
         "scheduler:DeleteSchedule",
         "scheduler:GetSchedule"
       ],
-      "Resource": "arn:aws:scheduler:REGION:ACCOUNT_ID:schedule/default/idesk-*"
+      "Resource": "arn:aws:scheduler:REGION:ACCOUNT_ID:schedule/default/peermatrix-*"
     },
     {
       "Sid": "Budget",
@@ -259,7 +259,7 @@
         "budgets:TagResource",
         "budgets:ListTagsForResource"
       ],
-      "Resource": "arn:aws:budgets::ACCOUNT_ID:budget/idesk-*"
+      "Resource": "arn:aws:budgets::ACCOUNT_ID:budget/peermatrix-*"
     },
     {
       "Sid": "ShellIntoOwnRunners",
@@ -268,7 +268,7 @@
       "Resource": "arn:aws:ec2:REGION:ACCOUNT_ID:instance/*",
       "Condition": {
         "StringEquals": {
-          "aws:ResourceTag/project": "idesk-interop"
+          "aws:ResourceTag/project": "peermatrix-interop"
         }
       }
     },
