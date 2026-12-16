@@ -1,9 +1,10 @@
 //! The TUI. One module per screen, one shared `App` state, one keymap (keymap.rs).
 //!
-//! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 4 Matrix, 5 Live run
-//! with the log view. 6 Failures and 7 History come in later milestones.
+//! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 4 Matrix, 5 Live run,
+//! 6 Failures. 7 History comes in milestone 6.
 //! Every long job (a run, getting images, registry lookups, the machine check) runs on a
 //! thread and reports back over one channel; the UI thread only applies messages and draws.
+mod failures;
 mod home;
 mod images;
 mod impls;
@@ -14,6 +15,7 @@ mod run;
 use peermatrix_core::build::{ImageMode, ImageResult};
 use peermatrix_core::doctor::{self, LastRun, Report};
 use peermatrix_core::events::Event as Ev;
+use peermatrix_core::expectations::Expectations;
 use peermatrix_core::inventory::{self, ImageState};
 use peermatrix_core::model::{self, TestCase};
 use peermatrix_core::resources::{self, Budget};
@@ -42,7 +44,7 @@ pub enum Screen {
     Images,
     Matrix,
     Run,
-    Log,
+    Failures,
 }
 
 /// What background threads send to the UI thread.
@@ -68,6 +70,8 @@ pub struct Probe {
     pub live: bool,
     /// Past results for the matrix (the store file; tests pass fixed rows)
     pub store: ResultStore,
+    /// The last run's results (results.json in --out), for the failures screen before a run
+    pub last_results: Vec<TestResult>,
 }
 
 /// Progress of the image job started on the images screen.
@@ -146,11 +150,32 @@ pub struct App {
     pub started_at: BTreeMap<usize, Instant>,
     /// When the first test started, for the time-left estimate
     pub first_start: Option<Instant>,
-    // log view
-    pub log_text: String,
-    pub log_title: String,
-    pub log_scroll: u16,
-    pub log_which: usize,
+    // failures
+    pub last_results: Vec<TestResult>,
+    /// Selected test, by name (the list re-sorts as results arrive)
+    pub fl_name: Option<String>,
+    /// Which attempt the logs show; None = the last
+    pub fl_attempt: Option<usize>,
+    pub fl_scroll: u16,
+    /// Index into failures::FILTERS
+    pub fl_filter: u8,
+    /// A mark or unmark waiting for the second m
+    pub fl_confirm: Option<String>,
+    /// expectations.yaml as runs from the TUI use it, and where m writes
+    pub expectations: Expectations,
+    pub exp_path: String,
+    /// Text for the terminal's clipboard, sent after the next frame (OSC 52)
+    pub clipboard: Option<String>,
+}
+
+/// The tests in a run's results.json (empty when there is none).
+pub fn load_results(dir: &str) -> Vec<TestResult> {
+    std::fs::read_to_string(format!("{dir}/results.json"))
+        .ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.get("tests").cloned())
+        .and_then(|t| serde_json::from_value(t).ok())
+        .unwrap_or_default()
 }
 
 impl App {
@@ -159,7 +184,7 @@ impl App {
     pub fn new(suite: Suite, opts: RunOpts) -> App {
         let sp = opts.store.clone().unwrap_or_else(store::default_path);
         let results = ResultStore::open(&sp).unwrap_or_else(|_| ResultStore::from_rows(&sp, vec![]));
-        let probe = Probe { report: None, local: inventory::local_images(), last: doctor::last_run(&opts.out), live: true, store: results };
+        let probe = Probe { report: None, local: inventory::local_images(), last: doctor::last_run(&opts.out), live: true, store: results, last_results: load_results(&opts.out) };
         let app = App::with(suite, opts, probe);
         let (suite, registry, tx) = (app.suite.clone(), app.opts.registry.clone(), app.tx.clone());
         std::thread::spawn(move || {
@@ -186,6 +211,8 @@ impl App {
         // the matrix opens on tcp, the transport nearly every implementation has
         let mx_t = items[1].iter().position(|t| t == "tcp").unwrap_or(0);
         let (tx, rx) = channel();
+        let exp_path = opts.expectations.clone().unwrap_or_else(|| "expectations.yaml".into());
+        let expectations = Expectations::load(&exp_path).unwrap_or_default();
         let mut a = App {
             suite: Arc::new(suite),
             opts,
@@ -235,10 +262,15 @@ impl App {
             load: None,
             started_at: BTreeMap::new(),
             first_start: None,
-            log_text: String::new(),
-            log_title: String::new(),
-            log_scroll: 0,
-            log_which: 0,
+            last_results: probe.last_results,
+            fl_name: None,
+            fl_attempt: None,
+            fl_scroll: 0,
+            fl_filter: 0,
+            fl_confirm: None,
+            expectations,
+            exp_path,
+            clipboard: None,
         };
         a.recount();
         a
@@ -362,11 +394,12 @@ impl App {
         self.running_job = true;
         self.go(Screen::Run);
         let (suite, mut opts, budget, cancel) = (self.suite.clone(), self.opts.clone(), self.budget.clone(), self.cancel.clone());
+        let exp = self.expectations.clone();
         opts.store = Some(self.store.path.clone());
         let tx = Mutex::new(self.tx.clone());
         std::thread::spawn(move || {
             let sel = model::Selection { selected: tests, ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] };
-            let plan = suite.plan(&sel, None);
+            let plan = suite.plan(&sel, Some(&exp));
             suite.session(&opts, &plan, &budget, &|e: Ev| {
                 let _ = tx.lock().unwrap().send(Msg::Run(e));
             }, &cancel);
@@ -447,7 +480,7 @@ impl App {
             self.help = false;
             return true;
         }
-        // Global keys first. The run and log screens keep q for stop/back.
+        // Global keys first. The run screen keeps q and Esc for stopping the run.
         match code {
             KeyCode::Char('?') => {
                 self.help = true;
@@ -462,7 +495,7 @@ impl App {
                 }
                 return true;
             }
-            KeyCode::Esc if !matches!(self.screen, Screen::Run | Screen::Log) => {
+            KeyCode::Esc if self.screen != Screen::Run => {
                 if let Some(s) = self.back.pop() {
                     self.screen = s;
                 } else if self.screen != Screen::Home {
@@ -470,7 +503,7 @@ impl App {
                 }
                 return true;
             }
-            KeyCode::Char('q') if !matches!(self.screen, Screen::Run | Screen::Log) => return false,
+            KeyCode::Char('q') if self.screen != Screen::Run => return false,
             _ => {}
         }
         match self.screen {
@@ -479,7 +512,7 @@ impl App {
             Screen::Images => self.key_images(code),
             Screen::Matrix => self.key_matrix(code),
             Screen::Run => self.key_run(code),
-            Screen::Log => self.key_log(code),
+            Screen::Failures => self.key_failures(code),
         }
         true
     }
@@ -519,11 +552,7 @@ pub fn gb(mb: f64) -> String {
 fn tabs(app: &App) -> Line<'static> {
     let mut spans = vec![Span::styled(" peermatrix ", Style::default().add_modifier(Modifier::BOLD | Modifier::REVERSED)), Span::raw(" ")];
     for (i, (name, target, _)) in keymap::SCREENS.iter().enumerate() {
-        let current = match (target, app.screen) {
-            (Some(Screen::Run), Screen::Log) => true,
-            (Some(s), cur) => *s == cur,
-            _ => false,
-        };
+        let current = *target == Some(app.screen);
         let st = if current {
             Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
         } else if target.is_none() || (*target == Some(Screen::Run) && app.run_tests.is_empty()) {
@@ -546,7 +575,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         Screen::Images => images::draw(f, rows[1], app),
         Screen::Matrix => matrix::draw(f, rows[1], app),
         Screen::Run => run::draw_run(f, rows[1], app),
-        Screen::Log => run::draw_log(f, rows[1], app),
+        Screen::Failures => failures::draw(f, rows[1], app),
     }
     let foot = match &app.flash {
         Some(m) => Line::from(Span::styled(format!(" {m}"), Style::default().fg(Color::Yellow))),
@@ -589,6 +618,13 @@ pub fn run(suite: Suite, opts: RunOpts) -> Result<()> {
         loop {
             app.pump();
             term.draw(|f| draw(f, &app))?;
+            if let Some(text) = app.clipboard.take() {
+                // OSC 52: most terminals put this on the clipboard (tmux needs set-clipboard on)
+                use std::io::Write;
+                let mut out = std::io::stdout();
+                let _ = write!(out, "\x1b]52;c;{}\x07", failures::base64(text.as_bytes()));
+                let _ = out.flush();
+            }
             if event::poll(Duration::from_millis(150))? {
                 if let Event::Key(k) = event::read()? {
                     if k.kind == KeyEventKind::Press && !app.key(k.code, k.modifiers) {

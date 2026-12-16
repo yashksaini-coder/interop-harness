@@ -1,4 +1,4 @@
-//! 5 Live run (and the log view, which milestone 5 turns into the failure screen).
+//! 5 Live run. Enter on a finished test opens it on the failures screen (6), with both logs.
 //! Driven only by core events, as `peermatrix run --json` prints them: progress and time left,
 //! verdicts, CPU and memory gauges, what each worker runs now and what is queued, then results.
 use super::{verdict_style, App, Screen};
@@ -8,7 +8,7 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Gauge, List, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{Block, Borders, Gauge, List, ListItem, ListState, Paragraph};
 use ratatui::Frame;
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
@@ -63,17 +63,6 @@ impl App {
         false
     }
 
-    fn open_log(&mut self) {
-        let Some(r) = self.results.get(&self.run_cursor) else { return };
-        let Some(a) = r.attempts.last() else { return };
-        let path = if self.log_which == 0 { &a.dialer_log } else { &a.listener_log };
-        let body = std::fs::read_to_string(path).unwrap_or_else(|_| format!("(no log: {})", a.note.clone().unwrap_or_default()));
-        self.log_title = format!("{} [{}] {}  (Tab: {}, Esc: back)", r.planned.test.name, r.verdict, if self.log_which == 0 { "dialer" } else { "listener" }, if self.log_which == 0 { "listener" } else { "dialer" });
-        self.log_text = format!("verdict {}{}\n{}\n\n{body}", r.verdict, r.failed_phase.as_ref().map(|p| format!(", failed phase {p}")).unwrap_or_default(), a.note.clone().or(a.evidence.clone()).unwrap_or_default());
-        self.log_scroll = 0;
-        self.screen = Screen::Log;
-    }
-
     pub(super) fn key_run(&mut self, code: KeyCode) {
         let n = self.run_tests.len();
         match code {
@@ -116,8 +105,12 @@ impl App {
                 }
             }
             KeyCode::Enter => {
-                self.log_which = 0;
-                self.open_log()
+                if let Some(r) = self.results.get(&self.run_cursor) {
+                    let (n, v) = (r.planned.test.name.clone(), r.verdict.clone());
+                    self.open_failure(&n, &v);
+                } else {
+                    self.flash = Some("This test has not finished yet".into());
+                }
             }
             KeyCode::Char('f') => {
                 if self.running_job {
@@ -148,23 +141,6 @@ impl App {
         match self.first_start {
             Some(t) if done >= workers => Some(t.elapsed().as_secs_f64() / done as f64 * left),
             _ => Some(left * self.secs_per_test().0 / workers as f64),
-        }
-    }
-
-    pub(super) fn key_log(&mut self, code: KeyCode) {
-        match code {
-            KeyCode::Esc | KeyCode::Char('q') => self.screen = Screen::Run,
-            KeyCode::Tab => {
-                self.log_which = 1 - self.log_which;
-                self.open_log()
-            }
-            KeyCode::Down | KeyCode::Char('j') => self.log_scroll = self.log_scroll.saturating_add(1),
-            KeyCode::Up | KeyCode::Char('k') => self.log_scroll = self.log_scroll.saturating_sub(1),
-            KeyCode::PageDown | KeyCode::Char(' ') => self.log_scroll = self.log_scroll.saturating_add(20),
-            KeyCode::PageUp => self.log_scroll = self.log_scroll.saturating_sub(20),
-            KeyCode::End | KeyCode::Char('G') => self.log_scroll = self.log_text.lines().count().saturating_sub(10) as u16,
-            KeyCode::Home | KeyCode::Char('g') => self.log_scroll = 0,
-            _ => {}
         }
     }
 }
@@ -293,12 +269,4 @@ pub fn draw_run(f: &mut Frame, area: Rect, app: &App) {
         " Run over · q back · R on Home runs these tests again".to_string()
     };
     f.render_widget(Paragraph::new(Span::styled(help, super::dim())), rows[4]);
-}
-
-pub fn draw_log(f: &mut Frame, area: Rect, app: &App) {
-    let p = Paragraph::new(app.log_text.as_str())
-        .block(Block::default().borders(Borders::ALL).title(app.log_title.as_str()))
-        .wrap(Wrap { trim: false })
-        .scroll((app.log_scroll, 0));
-    f.render_widget(p, area);
 }

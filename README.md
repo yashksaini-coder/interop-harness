@@ -58,8 +58,9 @@ shows the keys for the screen you are on.
 | `2` | Implementations | Four lists: implementations (grouped by family), transports, secure channels, muxers. `Space` ticks (on a family row: every version), `a` all, `n` none, `l` latest of each family, `h` only images already here, `f` known-failing tests on or off, `i` get the missing images, `Enter` runs. The header shows the test count, a time estimate (from your last run, or the sandbox figure of 5.3 s per test per worker) and how many images must be fetched first. The bottom line is the same selection as a `peermatrix run` command line for CI. |
 | `3` | Images | Every image: here, out of date or not here, its fingerprint, size, and whether the registry has it. `Space` selects, `s` selects what the current pick needs, `m` all that are missing, `p` gets the selection (local, then registry, then build), `b` builds from source, `x` removes from this machine, `c` looks up the registry, `r` rescans. A bar shows each pull or build as it happens. |
 | `4` | Matrix | A dialer × listener grid for one transport (`t` / `T` switch transports), rows and columns numbered in `images.yaml` order. Each cell is the newest verdict of that pair's tests from the result store: `✓` pass, `~` flaky, `✗` fail, `-` expected to fail, `·` not run yet, `k` only known-failing tests (skipped), blank when the pair shares no test on that transport. Dimmed cells ran on images that have changed since. The side pane lists the cell's tests with verdict, time and the last 5 runs. `Space` marks cells, `Enter` runs the marked cells (or the one under the cursor), `r` the row, `c` the column, `a` switches between the pick from screen 2 and every implementation, `f` known-failing tests on or off. |
-| `5` | Live run | Progress with time left (from the pace so far, or from your last run before every worker has finished a test), verdict counts, CPU and memory gauges, what each worker is running and for how long, the queue, and every test as its verdict lands. `x` jumps to the next failure, `Enter` opens the dialer's log, `Tab` the listener's, `f` reruns the failed tests once the run is over, `q` stops the run (tests already started finish first). |
-| `6`, `7` | Failures, History | Milestones 5 and 6. |
+| `5` | Live run | Progress with time left (from the pace so far, or from your last run before every worker has finished a test), verdict counts, CPU and memory gauges, what each worker is running and for how long, the queue, and every test as its verdict lands. `x` jumps to the next failure, `Enter` opens that test on the Failures screen, `f` reruns the failed tests once the run is over, `q` stops the run (tests already started finish first). |
+| `6` | Failures | The tests of the current run, or of the last saved run (`results.json` in `--out`) when nothing has run yet, worst first. `v` switches between the tests that need a look (fail, timeout, infra, flaky), every test that did not pass, and every test. For the selected test: the pair, transport, verdict and failed phase, both image ids, whether a rule expects it to fail, and a repro command. Each attempt's outcome, phase, exit codes, listen and total time and the Redis key it used (`Tab` steps through attempts); the dialer and listener logs side by side (`PgUp` `PgDn` `J` `K` scroll, `g` / `G` top and end). `r` reruns the test, `R` every failed test in the list, `c` copies the repro command, `m` (pressed twice) adds a known-fail rule for the test to the expectations file, and on a test it marked, takes the rule out again. |
+| `7` | History | Milestone 6. |
 
 ### Result store
 
@@ -74,7 +75,8 @@ Only `peermatrix plan --store` uses it to skip tests; `run` never skips because 
 Only one long job (a run, a pull, a build or a removal) runs at a time. Screen snapshots are
 tested in `crates/peermatrix/src/tui/snapshots/` (`UPDATE_SNAPSHOTS=1 cargo test` rewrites them).
 Screens from a real terminal are in `measurements/m3-screens/pty/` (home, pick, images on an
-empty machine) and `measurements/m4/pty/` (matrix and live run at 2 vCPU / 8 GB).
+empty machine), `measurements/m4/pty/` (matrix and live run at 2 vCPU / 8 GB) and
+`measurements/m5/pty/` (Failures screen with injected failures).
 
 ## Command line
 
@@ -236,6 +238,32 @@ rules:
 Rules match exact ids, unlike the `failing` alias in `images.yaml`, which matches
 substrings and can hide more tests than intended.
 
+The TUI reads `./expectations.yaml` (or `--expectations FILE`) when it starts and plans every
+run with it, so known-fail rules show as `known-fail` and skip rules drop the test. `m` on the
+Failures screen appends a rule like this one, keeping the file's comments and other rules:
+
+```yaml
+- dialer: faulty-go
+  listener: faulty-go
+  transport: ws
+  secure: tls
+  muxer: yamux
+  expect: known-fail
+  reason: 'marked in peermatrix on 2026-12-16: fail in dial+handshake'
+```
+
+Pressing `m` again on that test removes exactly that block; a rule written by hand is never
+removed from the TUI. The repro command shown for a test reruns just that test, once, from a
+shell:
+
+```sh
+peermatrix run --repo unified-testing --ids go-v0.52,faulty-go \
+  --test-select 'go-v0.52 x faulty-go (tcp, tls, yamux)' --retries 0 --out runs/repro
+```
+
+`--ids` is part of it because `--test-select` matches substrings: without it,
+`js-v3.x x go-v0.52 (webtransport)` would also pick the chromium and firefox js-v3.x tests.
+
 ## Replay: how much would peermatrix have saved in the past?
 
 ```sh
@@ -378,9 +406,17 @@ no AWS credentials used), and nothing on AWS.
 
 ## Not done yet
 
-- The TUI's failure view (`x`, failure logs), the matrix's failure cells and `f` (rerun
-  failed) were checked only with fixture data and passing real runs; failure verdicts were
-  checked by fault injection in milestone 1.
+- The Failures screen was checked with injected failures (`measurements/m5/`); the matrix's
+  failure cells and `f` (rerun failed) only with fixture data.
+- `c` copies with the OSC 52 escape sequence. Terminals that don't support it (or tmux without
+  `set-clipboard on`) copy nothing; the command is always shown on screen to select by hand.
+- A listener that exits at once with code 127 (transport not supported) while the dialer
+  waits for its address is reported as a `timeout` in listen after the full timeout, not as
+  `unsupported`: the timeout is checked before the listener's exit code. unified-testing has
+  the same gap.
+- A rerun from the TUI (`r`, `R`, `f`) writes its `results.json` into the same `--out` folder,
+  so the next start shows only the rerun as the last run. Every result is still in the
+  result store.
 - The CPU and memory gauges read the whole machine, not a cgroup, so inside a capped
   container they show the host's figures.
 

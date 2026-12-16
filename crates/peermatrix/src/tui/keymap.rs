@@ -55,13 +55,23 @@ pub const MATRIX: &[Binding] = &[
 pub const RUN: &[Binding] = &[
     b("↑↓", "move"),
     b("x", "next failure"),
-    b("Enter", "logs"),
+    b("Enter", "details and logs"),
     b("f", "rerun the failed tests"),
     b("F", "follow"),
     b("q", "stop the run / back"),
 ];
 
-pub const LOG: &[Binding] = &[b("Tab", "dialer / listener"), b("↑↓ PgUp PgDn", "scroll"), b("g / G", "top / end"), b("q", "back")];
+pub const FAILURES: &[Binding] = &[
+    b("↑↓", "next / previous test"),
+    b("r", "rerun this test"),
+    b("c", "copy a repro command"),
+    b("m", "mark expected to fail (press twice)"),
+    b("R", "rerun every failed test"),
+    b("Tab", "next attempt"),
+    b("PgUp PgDn J K", "scroll the logs"),
+    b("g / G", "logs top / end"),
+    b("v", "needs a look / did not pass / all"),
+];
 
 pub fn for_screen(s: Screen) -> &'static [Binding] {
     match s {
@@ -70,7 +80,7 @@ pub fn for_screen(s: Screen) -> &'static [Binding] {
         Screen::Images => IMAGES,
         Screen::Matrix => MATRIX,
         Screen::Run => RUN,
-        Screen::Log => LOG,
+        Screen::Failures => FAILURES,
     }
 }
 
@@ -81,7 +91,7 @@ pub const SCREENS: &[(&str, Option<Screen>, &str)] = &[
     ("Images", Some(Screen::Images), ""),
     ("Matrix", Some(Screen::Matrix), ""),
     ("Live run", Some(Screen::Run), ""),
-    ("Failures", None, "milestone 5"),
+    ("Failures", Some(Screen::Failures), ""),
     ("History", None, "milestone 6"),
 ];
 

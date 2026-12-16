@@ -1,0 +1,57 @@
+{
+  "schema": "peermatrix/results/v1",
+  "lane": "select",
+  "started_unix": 1797445134.5028367,
+  "wall_s": 2.444146718,
+  "workers": 2,
+  "host_cpus": 4,
+  "counts": {
+    "known-fail": 1
+  },
+  "failed_by_phase": {
+    "known-fail: dial+handshake": 1
+  },
+  "tests": [
+    {
+      "name": "faulty-go x faulty-go (ws, tls, yamux)",
+      "dialer": "faulty-go",
+      "listener": "faulty-go",
+      "transport": "ws",
+      "secure": "tls",
+      "muxer": "yamux",
+      "expect": "known-fail",
+      "verdict": "known-fail",
+      "failed_phase": "dial+handshake",
+      "attempts": [
+        {
+          "test_key": "478c0d57",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 216.17364883422852,
+          "total_ms": 550.1498879999999,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/tmp/pm/m5run/logs/faulty-go_x_faulty-go__ws__tls__yamux_.a0.dialer.log",
+          "listener_log": "/tmp/pm/m5run/logs/faulty-go_x_faulty-go__ws__tls__yamux_.a0.listener.log"
+        },
+        {
+          "test_key": "554c226a",
+          "outcome": "fail",
+          "failed_phase": "dial+handshake",
+          "dialer_exit": 1,
+          "listener_exit": null,
+          "listen_ms": 167.82569885253906,
+          "total_ms": 489.852708,
+          "handshake_plus_one_rtt_ms": null,
+          "ping_rtt_ms": null,
+          "dialer_log": "/tmp/pm/m5run/logs/faulty-go_x_faulty-go__ws__tls__yamux_.a1.dialer.log",
+          "listener_log": "/tmp/pm/m5run/logs/faulty-go_x_faulty-go__ws__tls__yamux_.a1.listener.log"
+        }
+      ],
+      "dialer_image": "sha256:300ff551eb01dcc99b34bc4b1a527871880da61c4939c66fadbd1e5e916aae3b",
+      "listener_image": "sha256:300ff551eb01dcc99b34bc4b1a527871880da61c4939c66fadbd1e5e916aae3b"
+    }
+  ]
+}

@@ -94,7 +94,7 @@ fn probe(last: bool) -> Probe {
         counts: [("pass".to_string(), 187), ("fail".to_string(), 2)].into_iter().collect(),
         tests: vec!["go-v0.52 x go-v0.52 (tcp, noise, yamux)".into()],
     });
-    Probe { report: Some(report()), local, last, live: false, store: store() }
+    Probe { report: Some(report()), local, last, live: false, store: store(), last_results: vec![] }
 }
 
 /// Past results: go and rust pass among themselves on tcp, go dialing rust failed last time
@@ -166,7 +166,7 @@ fn home_screen() {
 
 #[test]
 fn home_screen_first_start() {
-    let mut a = App::with(suite(), opts(None), Probe { report: None, local: BTreeMap::new(), last: None, live: false, store: store() });
+    let mut a = App::with(suite(), opts(None), Probe { report: None, local: BTreeMap::new(), last: None, live: false, store: store(), last_results: vec![] });
     a.budget = report().budget; // the real start reads this machine; keep the snapshot fixed
     let t = render(&a, 120, 30);
     assert!(t.contains("Checking Docker"), "{t}");
@@ -224,7 +224,7 @@ fn implementations_screen() {
 
 #[test]
 fn time_estimate_falls_back_to_the_sandbox_figure() {
-    let a = App::with(suite(), opts(None), Probe { report: Some(report()), local: BTreeMap::new(), last: None, live: false, store: store() });
+    let a = App::with(suite(), opts(None), Probe { report: Some(report()), local: BTreeMap::new(), last: None, live: false, store: store(), last_results: vec![] });
     let (s, measured) = a.secs_per_test();
     assert!(!measured);
     assert_eq!(s, impls::DEFAULT_SECS_PER_TEST);
@@ -294,9 +294,9 @@ fn one_heavy_job_at_a_time() {
 fn keys_and_screens() {
     let mut a = app(true);
     // screens not built yet say which milestone brings them
-    key(&mut a, KeyCode::Char('6'));
+    key(&mut a, KeyCode::Char('7'));
     assert_eq!(a.screen, Screen::Home);
-    assert!(a.flash.as_deref().unwrap().contains("milestone 5"));
+    assert!(a.flash.as_deref().unwrap().contains("milestone 6"));
     // no run yet: 5 says how to start one
     key(&mut a, KeyCode::Char('5'));
     assert!(a.flash.as_deref().unwrap().contains("No run yet"));
@@ -446,4 +446,162 @@ fn matrix_screen() {
     // the row of rust over tcp: rust x go (noise, yamux) + rust x rust (2 muxers) + rust x js
     let row: usize = a.mx_ids().iter().map(|l| a.cell_tests("rust-v0.56", l).0.len()).sum();
     assert_eq!(row, 4);
+}
+
+/// A run with one hard failure (listen phase, retried), one flaky test, one expected failure
+/// and one pass, with real log files.
+fn failed_run(dir: &std::path::Path) -> Vec<TestResult> {
+    use peermatrix_core::planner::PlannedTest;
+    use peermatrix_core::runner::{judge, Attempt};
+    use peermatrix_core::expectations::Expect;
+    std::fs::create_dir_all(dir).unwrap();
+    let all = model::enumerate(&suite().images);
+    let t = |n: &str| all.iter().find(|t| t.name == n).unwrap().clone();
+    let log = |name: &str, body: &str| {
+        let p = dir.join(name);
+        std::fs::write(&p, body).unwrap();
+        p.to_str().unwrap().to_string()
+    };
+    let ids: BTreeMap<String, String> = [("go-v0.52", "sha256:1111aaaa2222bbbb3333"), ("rust-v0.56", "sha256:4444cccc5555dddd6666"), ("js-v3.x", "sha256:7777eeee8888ffff9999")].into_iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+    let fail = |n: u32| Attempt {
+        test_key: format!("ab12cd3{n}"),
+        outcome: "fail".into(),
+        failed_phase: Some("listen".into()),
+        dialer_exit: Some(1),
+        listener_exit: Some(2),
+        listen_ms: None,
+        total_ms: 4200.0 + n as f64 * 100.0,
+        note: Some("listener exited 2 before publishing its address".into()),
+        dialer_log: log(&format!("js-v3.x_x_rust-v0.56.a{n}.dialer.log"), &format!("--- stdout ---\n\n--- stderr ---\nattempt {n}: timed out waiting for listener address\n")),
+        listener_log: log(&format!("js-v3.x_x_rust-v0.56.a{n}.listener.log"), &format!("--- stdout ---\n\n--- stderr ---\nattempt {n}: Error: failed to bind 0.0.0.0:0\ncaused by: address family not supported\n")),
+        ..Default::default()
+    };
+    let pass = |key: &str| Attempt { test_key: key.into(), outcome: "pass".into(), dialer_exit: Some(0), listener_exit: None, listen_ms: Some(310.0), total_ms: 1250.0, handshake_plus_one_rtt_ms: Some(12.4), ping_rtt_ms: Some(0.3), ..Default::default() };
+    let p = |n: &str, e: Option<Expect>| PlannedTest { test: t(n), expect: e, legacy: None };
+    let flaky_first = Attempt { test_key: "ee55ff66".into(), outcome: "fail".into(), failed_phase: Some("dial+handshake".into()), dialer_exit: Some(1), listener_exit: None, listen_ms: Some(280.0), total_ms: 2100.0, ..Default::default() };
+    vec![
+        judge(&p("js-v3.x x rust-v0.56 (tcp, noise, yamux)", None), vec![fail(0), fail(1)], &ids),
+        judge(&p("rust-v0.56 x go-v0.52 (tcp, noise, yamux)", None), vec![flaky_first, pass("ee55ff67")], &ids),
+        judge(&p("go-v0.52 x rust-v0.56 (quic-v1)", Some(Expect::KnownFail)), vec![Attempt { outcome: "fail".into(), failed_phase: Some("dial+handshake".into()), total_ms: 3000.0, ..Default::default() }], &ids),
+        judge(&p("go-v0.52 x go-v0.52 (tcp, noise, yamux)", None), vec![pass("99887766")], &ids),
+    ]
+}
+
+#[test]
+fn failures_screen() {
+    let dir = std::env::temp_dir().join(format!("pm-failures-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let exp = dir.join("expectations.yaml");
+    let mut o = opts(None);
+    o.expectations = Some(exp.to_str().unwrap().to_string());
+    // nothing has run: the screen says where it would read from
+    let mut a = App::with(suite(), o.clone(), probe(false));
+    key(&mut a, KeyCode::Char('6'));
+    assert_eq!(a.screen, Screen::Failures);
+    assert!(render(&a, 140, 34).contains("Nothing has run yet"));
+
+    // the last run in --out, before any run in this session
+    let mut p = probe(false);
+    p.last_results = failed_run(&dir);
+    let mut a = App::with(suite(), o, p);
+    key(&mut a, KeyCode::Char('6'));
+    let names: Vec<&str> = a.fl_list().iter().map(|r| r.verdict.as_str()).collect();
+    assert_eq!(names, ["fail", "flaky"], "needs a look: worst first, no pass or expected failure");
+    let t = render(&a, 140, 34);
+    assert!(t.contains("2 of 4 tests in the last run"), "{t}");
+    assert!(t.contains("js-v3.x dials rust-v0.56 over tcp · noise · yamux"), "{t}");
+    assert!(t.contains("--retries 0 --out runs/repro"), "the whole repro command fits: {t}");
+    assert!(t.contains("fail, failed in listen"), "{t}");
+    assert!(t.contains("dialer 7777eeee8888 · listener 4444cccc5555"), "image ids: {t}");
+    assert!(t.contains("ab12cd31_listener_multiaddr"), "the last attempt's Redis key: {t}");
+    assert!(t.contains("listener exited 2 before publishing"), "{t}");
+    assert!(t.contains("attempt 1: timed out waiting"), "dialer log of the last attempt: {t}");
+    assert!(t.contains("attempt 1: Error: failed to bind"), "listener log beside it: {t}");
+    snapshot("6-failures", &t);
+
+    // Tab: the first attempt's logs
+    key(&mut a, KeyCode::Tab);
+    let t = render(&a, 140, 34);
+    assert!(t.contains("attempt 0: Error: failed to bind"), "{t}");
+    assert!(t.contains("ab12cd30_listener_multiaddr"), "{t}");
+
+    // the repro command runs exactly this test again
+    let r = a.fl_selected().unwrap().planned.test.clone();
+    assert_eq!(a.repro(&r), "peermatrix run --repo . --image-template t-{id} --ids js-v3.x,rust-v0.56 --test-select 'js-v3.x x rust-v0.56 (tcp, noise, yamux)' --retries 0 --out runs/repro");
+    key(&mut a, KeyCode::Char('c'));
+    assert_eq!(a.clipboard.as_deref(), Some(a.repro(&r).as_str()));
+
+    // m twice adds a known-fail rule for exactly this test; the screen shows it
+    key(&mut a, KeyCode::Char('m'));
+    assert!(a.flash.as_deref().unwrap().contains("Press m again"), "{:?}", a.flash);
+    assert!(!exp.exists(), "nothing written on the first m");
+    key(&mut a, KeyCode::Char('m'));
+    assert!(a.flash.as_deref().unwrap().starts_with("Added to"), "{:?}", a.flash);
+    let written = std::fs::read_to_string(&exp).unwrap();
+    assert!(written.contains("dialer: js-v3.x") && written.contains("expect: known-fail"), "{written}");
+    assert!(render(&a, 140, 34).contains("Expected  to fail (marked in peermatrix on"));
+    // a run started from here would plan it as known-fail
+    let plan = a.suite.plan(&model::Selection { selected: vec![r.clone()], ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] }, Some(&a.expectations));
+    assert_eq!(plan.tests[0].expect, Some(peermatrix_core::expectations::Expect::KnownFail));
+    // another key between the two presses cancels; m twice takes the rule out again
+    key(&mut a, KeyCode::Char('m'));
+    key(&mut a, KeyCode::Char('j'));
+    key(&mut a, KeyCode::Char('k'));
+    key(&mut a, KeyCode::Char('m'));
+    assert!(a.flash.as_deref().unwrap().contains("Press m again"), "{:?}", a.flash);
+    key(&mut a, KeyCode::Char('m'));
+    assert!(a.expectations.lookup(&r).is_none());
+    assert_eq!(std::fs::read_to_string(&exp).unwrap(), "rules:\n");
+
+    // v: every test; a pass cannot be marked
+    key(&mut a, KeyCode::Char('v'));
+    key(&mut a, KeyCode::Char('v'));
+    assert_eq!(a.fl_list().len(), 4);
+    key(&mut a, KeyCode::Char('G'));
+    for _ in 0..3 {
+        key(&mut a, KeyCode::Down);
+    }
+    assert_eq!(a.fl_selected().unwrap().verdict, "pass");
+    key(&mut a, KeyCode::Char('m'));
+    assert!(a.flash.as_deref().unwrap().contains("Only a failing test"), "{:?}", a.flash);
+    // r reruns this one test (blocked here by a pretend image job, so no containers start)
+    a.img_busy = true;
+    key(&mut a, KeyCode::Char('r'));
+    assert!(a.flash.as_deref().unwrap().contains("images are being fetched"), "{:?}", a.flash);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn run_screen_enter_opens_the_test_on_the_failures_screen() {
+    let dir = std::env::temp_dir().join(format!("pm-failures-run-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut a = app(false);
+    let rs = failed_run(&dir);
+    a.run_tests = rs.iter().map(|r| r.planned.test.clone()).collect();
+    for (i, r) in rs.into_iter().enumerate() {
+        a.results.insert(i, r);
+    }
+    a.screen = Screen::Run;
+    // the pass (last row): the list widens to every test to show it
+    a.run_cursor = 3;
+    key(&mut a, KeyCode::Enter);
+    assert_eq!(a.screen, Screen::Failures);
+    assert_eq!(a.fl_selected().unwrap().verdict, "pass");
+    assert_eq!(a.fl_filter, 2);
+    let t = render(&a, 140, 34);
+    assert!(t.contains("in this run"), "{t}");
+    assert!(t.contains("hs+rtt") && t.contains("12 ms"), "{t}");
+    // Esc goes back to the run
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.screen, Screen::Run);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn base64_matches_the_standard_alphabet() {
+    use super::failures::base64;
+    assert_eq!(base64(b""), "");
+    assert_eq!(base64(b"ab"), "YWI=");
+    assert_eq!(base64(b"hello"), "aGVsbG8=");
+    assert_eq!(base64(b"peermatrix run --ids a,b"), "cGVlcm1hdHJpeCBydW4gLS1pZHMgYSxi");
 }

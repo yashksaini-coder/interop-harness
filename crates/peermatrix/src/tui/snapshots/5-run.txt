@@ -30,5 +30,5 @@
 │                                                                                                                                          │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  q stops the run: tests already started finish first
-↑↓ move · x next failure · Enter logs · f rerun the failed tests · F follow · q stop the run / back  ·  ? all keys · q quit
+↑↓ move · x next failure · Enter details and logs · f rerun the failed tests · F follow · q stop the run / back  ·  ? all keys · q quit
 

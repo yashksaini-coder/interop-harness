@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History                                               
+┌ 1 of 1 tests in this run · showing: did not pass (v) · 0 failed ─────────────────────────────────────────────────────────────────────────┐
+│known-fail  faulty-go x faulty-go (ws, tls, yamux)                        in dial+handshake  2 attempts                                   │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Test ──────────────────────────────────────────────────────────────┐┌ Attempts (Tab: next) ──────────────────────────────────────────────┐
+│Pair      faulty-go dials faulty-go over ws · tls · yamux           ││  #  outcome      phase           exit d/l  listen   total   hs+rtt │
+│Verdict   known-fail, failed in dial+handshake                      ││  1 fail         dial+handshake     1/-     216 ms  550 ms        - │
+│Images    dialer 300ff551eb01 · listener 300ff551eb01               ││› 2 fail         dial+handshake     1/-     168 ms  490 ms        - │
+│Expected  to fail (marked in peermatrix on 2026-12-16: fail in      ││Attempt 2 Redis key 554c226a_listener_multiaddr                     │
+│dial+handshake)                                                     ││                                                                    │
+│Repro     peermatrix run --repo /tmp/pm/ut-fault --ids faulty-go    ││                                                                    │
+│--test-select 'faulty-go x faulty-go (ws, tls, yamux)' --retries 0  ││                                                                    │
+│--out runs/repro                                                    ││                                                                    │
+└────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+┌ Dialer log, attempt 2 · lines 1-4 of 4 ────────────────────────────┐┌ Listener log, attempt 2 · lines 1-4 of 4 ──────────────────────────┐
+│--- stdout ---                                                      ││--- stdout ---                                                      │
+│                                                                    ││                                                                    │
+│--- stderr ---                                                      ││--- stderr ---                                                      │
+│injected: dialer crashes before dialing                             ││2026/12/16 18:18:55 My multiaddr is:  [/ip4/127.0.0.1/tcp/46555/ws /│
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+└────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+ r reruns this test · R reruns every failed one · c copies the repro command · m marks it expected to fail                                  
+↑↓ next / previous test · r rerun this test · c copy a repro command · m mark expected to fail (press twice) · R rerun every failed test ·  
+Tab next attempt · PgUp PgDn J K scroll the logs · g / G logs top / end · ...  ·  ? all keys · q quit                                       

@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History                                               
+┌ 5 of 26 tests in the last run · showing: needs a look (v) · 5 failed ────────────────────────────────────────────────────────────────────┐
+│fail        faulty-go x faulty-go (ws, tls, yamux)                        in dial+handshake  2 attempts                                   │
+│fail        faulty-go x go-v0.52 (ws, tls, yamux)                         in dial+handshake  2 attempts                                   │
+│timeout     faulty-go x faulty-go (tcp, tls, yamux)                       in listen  2 attempts                                           │
+│timeout     go-v0.52 x faulty-go (tcp, tls, yamux)                        in listen  2 attempts                                           │
+│timeout     go-v0.52 x faulty-go (webtransport)                           in listen  2 attempts                                           │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Test ──────────────────────────────────────────────────────────────┐┌ Attempts (Tab: next) ──────────────────────────────────────────────┐
+│Pair      faulty-go dials go-v0.52 over ws · tls · yamux            ││  #  outcome      phase           exit d/l  listen   total   hs+rtt │
+│Verdict   fail, failed in dial+handshake                            ││  1 fail         dial+handshake     1/-     164 ms  485 ms        - │
+│Images    dialer 300ff551eb01 · listener cd101e5a596d               ││› 2 fail         dial+handshake     1/-     164 ms  459 ms        - │
+│Expected  to pass (m marks it known-fail)                           ││Attempt 2 Redis key 8b0bd5ec_listener_multiaddr                     │
+│Repro     peermatrix run --repo /tmp/pm/ut-fault --ids              ││                                                                    │
+│faulty-go,go-v0.52 --test-select 'faulty-go x go-v0.52 (ws, tls,    ││                                                                    │
+│yamux)' --retries 0 --out runs/repro                                ││                                                                    │
+│                                                                    ││                                                                    │
+└────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+┌ Dialer log, attempt 2 · lines 1-4 of 4 ────────────────────────────┐┌ Listener log, attempt 2 · lines 1-4 of 4 ──────────────────────────┐
+│--- stdout ---                                                      ││--- stdout ---                                                      │
+│                                                                    ││                                                                    │
+│--- stderr ---                                                      ││--- stderr ---                                                      │
+│injected: dialer crashes before dialing                             ││2026/12/16 18:16:50 My multiaddr is:  [/ip4/127.0.0.1/tcp/46233/ws /│
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+│                                                                    ││                                                                    │
+└────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────────────────────────┘
+ r reruns this test · R reruns every failed one · c copies the repro command · m marks it expected to fail                                  
+↑↓ next / previous test · r rerun this test · c copy a repro command · m mark expected to fail (press twice) · R rerun every failed test ·  
+Tab next attempt · PgUp PgDn J K scroll the logs · g / G logs top / end · ...  ·  ? all keys · q quit                                       
