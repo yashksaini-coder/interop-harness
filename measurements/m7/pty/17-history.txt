@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History
+┌ 6 of 22 tests · 8 runs since 12-16 18:30 · showing: needs a look (v) · 2 flaky ──────────────────────────────────────────────────────────┐
+│flaky 60%  faulty-go x go-v0.52 (quic-v1)                     ~✓✓~✓~✓✗   8 runs  mixed on the same images                                 │
+│flaky 20%  faulty-go x faulty-go (quic-v1)                    ✓✓✗✓✗✓✗✓   8 runs  mixed on the same images                                 │
+│broke      faulty-go x faulty-go (ws, tls, yamux)             ✗✗✗✗✓✓✓✗   8 runs  since 12-17 08:06, the faulty-go image changed           │
+│broke      faulty-go x go-v0.52 (ws, tls, yamux)              ✗✗✗✗✓✓✓✗   8 runs  since 12-17 08:06, the faulty-go image changed (dialer)  │
+│failing    faulty-go x faulty-go (tcp, tls, yamux)            tttttttt   8 runs                                                           │
+│failing    go-v0.52 x faulty-go (tcp, tls, yamux)             tttttttt   8 runs                                                           │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ faulty-go x go-v0.52 (quic-v1) · 8 runs, newest first ───────────────────────────────────────────────────────────────────────────────────┐
+│flaky: 3 of 5 runs on these images failed or passed only on a retry                                                                       │
+│when (UTC)   verdict     phase            attempts                  time  dialer    listener                                              │
+│12-17 08:06  fail        dial+handshake   fail, fail               0.5 s  f740b805  b62f38a2  ← image changed                             │
+│12-16 18:33  pass                         pass                     0.5 s  f21c7edb  b62f38a2                                              │
+│12-16 18:33  flaky       dial+handshake   fail, pass               0.6 s  f21c7edb  b62f38a2                                              │
+│12-16 18:32  pass                         pass                     0.5 s  f21c7edb  b62f38a2  ← image changed                             │
+│12-16 18:32  flaky       dial+handshake   fail, pass               0.5 s  f740b805  b62f38a2                                              │
+│12-16 18:31  pass                         pass                     0.5 s  f740b805  b62f38a2                                              │
+│12-16 18:31  pass                         pass                     0.5 s  f740b805  b62f38a2                                              │
+│12-16 18:30  flaky       dial+handshake   fail, pass               0.5 s  f740b805  b62f38a2                                              │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ r reruns this test · R reruns the 6 shown · v shows: flaky
+↑↓ PgUp PgDn pick a test · r rerun it · R rerun all shown · v filter  ·  ? all keys · q quit
+

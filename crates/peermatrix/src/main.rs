@@ -3,7 +3,7 @@
 //! compose; prebuilt images by default; a TUI; and a resource budget sized for a medium VM.
 mod tui;
 
-use peermatrix_core::{build, doctor, events, expectations, fingerprint, history, model, planner, replay, resources, runner, store, suite};
+use peermatrix_core::{build, doctor, events, expectations, fingerprint, history, model, planner, presets, replay, resources, runner, store, suite};
 use events::Event;
 
 use anyhow::{Context, Result};
@@ -46,6 +46,9 @@ enum Cmd {
         /// Run this plan.json instead of the filters
         #[arg(long)]
         plan: Option<String>,
+        /// Run a preset saved from the TUI (or a built-in: latest, latest-tcp); filters still apply
+        #[arg(long)]
+        preset: Option<String>,
         /// Print the selected tests and exit
         #[arg(long)]
         list_tests: bool,
@@ -151,6 +154,17 @@ enum Cmd {
         #[arg(long, default_value = "plan.json")]
         out: String,
     },
+    /// List presets: the built-ins and those saved from the TUI (s on the Implementations screen)
+    Presets {
+        #[command(flatten)]
+        r: RepoArgs,
+        /// Presets file. Default $PEERMATRIX_PRESETS or ~/.config/peermatrix/presets.yaml
+        #[arg(long)]
+        presets: Option<String>,
+        /// One JSON document (peermatrix/presets/v1)
+        #[arg(long)]
+        json: bool,
+    },
     /// Flaky, broken and fixed tests across every run in the result store
     History {
         /// Result store to read (default: $PEERMATRIX_STORE or ~/.local/state/peermatrix/results.jsonl)
@@ -227,7 +241,7 @@ fn main() -> Result<()> {
             let s = Suite::load(&r)?;
             tui::run(s, o)?;
         }
-        Cmd::Run { r, f, o, ids, plan, list_tests, list_images, show_ignored, yes: _, json } => {
+        Cmd::Run { r, f, o, ids, plan, preset, list_tests, list_images, show_ignored, yes: _, json } => {
             let s = Suite::load(&r)?;
             let exp = suite::load_expectations(&o)?;
             let (p, sel) = match &plan {
@@ -236,6 +250,23 @@ fn main() -> Result<()> {
                     let mut sel = model::select(&s.images, &f)?;
                     if !ids.is_empty() {
                         let (keep, drop): (Vec<_>, Vec<_>) = sel.selected.into_iter().partition(|t| ids.contains(&t.dialer) && ids.contains(&t.listener));
+                        sel.selected = keep;
+                        sel.ignored.extend(drop);
+                    }
+                    if let Some(name) = &preset {
+                        let path = o.presets.clone().unwrap_or_else(presets::default_path);
+                        let ps = presets::Presets::load(&path, &s.images)?;
+                        let Some(pr) = ps.get(name) else {
+                            let names: Vec<&str> = ps.all.iter().map(|p| p.name.as_str()).collect();
+                            anyhow::bail!("no preset named {name} in {path} (have: {})", names.join(", "));
+                        };
+                        let gone = pr.unknown_ids(&s.images);
+                        if !gone.is_empty() {
+                            eprintln!("preset {name}: {} not in images.yaml any more, skipped", gone.join(", "));
+                        }
+                        let all_ids = s.images.ids();
+                        let failing = peermatrix_core::filter::expand("~failing", &s.images.alias_map(), &all_ids).unwrap_or_default();
+                        let (keep, drop): (Vec<_>, Vec<_>) = sel.selected.into_iter().partition(|t| pr.matches(t, &failing));
                         sel.selected = keep;
                         sel.ignored.extend(drop);
                     }
@@ -391,6 +422,37 @@ fn main() -> Result<()> {
             }
             println!("images needed: {}, to build: {} ({})", p.images_needed.len(), p.images_to_build.len(), p.images_to_build.join(", "));
             println!("wrote {out}");
+        }
+        Cmd::Presets { r, presets: file, json } => {
+            let s = Suite::load(&r)?;
+            let path = file.unwrap_or_else(presets::default_path);
+            let ps = presets::Presets::load(&path, &s.images)?;
+            if json {
+                let list: Vec<serde_json::Value> = ps
+                    .all
+                    .iter()
+                    .map(|p| {
+                        let mut v = serde_json::to_value(p).expect("preset serializes");
+                        v["builtin"] = p.builtin.into();
+                        v["tests"] = p.tests(&s.images).len().into();
+                        v["unknown_ids"] = p.unknown_ids(&s.images).into();
+                        v
+                    })
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&serde_json::json!({"schema": "peermatrix/presets/v1", "file": path, "presets": list}))?);
+                return Ok(());
+            }
+            println!("presets file: {path}");
+            for p in &ps.all {
+                let n = p.tests(&s.images).len();
+                let tag = if p.builtin { " (built in)" } else { "" };
+                println!("{:<18} {:>5} tests  {}{tag}", p.name, n, p.description.clone().unwrap_or_else(|| p.summary()));
+                let gone = p.unknown_ids(&s.images);
+                if !gone.is_empty() {
+                    println!("{:<18}        not in images.yaml any more: {}", "", gone.join(", "));
+                }
+            }
+            println!("run one: peermatrix run --preset NAME");
         }
         Cmd::History { store, flaky, all, json } => {
             let path = store.unwrap_or_else(store::default_path);

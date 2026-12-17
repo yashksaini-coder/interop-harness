@@ -54,7 +54,19 @@ fn opts(registry: Option<&str>) -> RunOpts {
     let mut o = P::parse_from(["x"]).o;
     o.registry = registry.map(String::from);
     o.out = "runs/latest".into();
+    // never the user's own presets file
+    o.presets = Some(temp_presets());
     o
+}
+
+/// A presets file path no other test uses (the file is not created until a save).
+fn temp_presets() -> String {
+    use std::sync::atomic::AtomicUsize;
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let n = N.fetch_add(1, Ordering::Relaxed);
+    let p = std::env::temp_dir().join(format!("peermatrix-test-{}-{n}/presets.yaml", std::process::id()));
+    let _ = std::fs::remove_file(&p);
+    p.to_string_lossy().into_owned()
 }
 
 fn report() -> Report {
@@ -308,11 +320,14 @@ fn keys_and_screens() {
     assert_eq!(a.screen, Screen::Impls);
     key(&mut a, KeyCode::Esc);
     assert_eq!(a.screen, Screen::Home);
-    // ? shows every key for this screen and the global ones; any key closes it
+    // ? shows every key for this screen, the global ones and what each screen is for; any key closes it
     key(&mut a, KeyCode::Char('?'));
     let t = render(&a, 120, 30);
     for b in keymap::HOME.iter().chain(keymap::GLOBAL) {
         assert!(t.contains(b.what), "help lacks {}:\n{t}", b.what);
+    }
+    for (name, _, what) in keymap::SCREENS {
+        assert!(t.contains(name) && t.contains(what), "help lacks screen {name}:\n{t}");
     }
     snapshot("help-home", &t);
     key(&mut a, KeyCode::Char('x'));
@@ -699,4 +714,129 @@ fn history_screen() {
     key(&mut a, KeyCode::Char('r'));
     assert!(a.flash.as_deref().unwrap().contains("Wait"));
     assert_eq!(a.screen, Screen::History);
+}
+
+#[test]
+fn presets_save_load_and_remove() {
+    let mut a = app(true);
+    // the built-ins are there from the start; the default pick is `latest`
+    assert_eq!(a.presets.all.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["latest", "latest-tcp"]);
+    key(&mut a, KeyCode::Char('2'));
+    assert_eq!(a.current_preset(), Some("latest"));
+    let t = render(&a, 120, 32);
+    assert!(t.contains("preset latest") && t.contains("peermatrix run --preset latest"), "{t}");
+
+    // narrow the pick to tcp on go and rust, then save it under a name
+    a.on[0] = ["go-v0.52", "rust-v0.56"].iter().map(|s| s.to_string()).collect();
+    a.on[1] = ["tcp".to_string()].into_iter().collect();
+    a.recount();
+    let n = a.tests.len();
+    assert_eq!(a.current_preset(), None);
+    key(&mut a, KeyCode::Char('s'));
+    for c in "go rust!".chars() {
+        key(&mut a, KeyCode::Char(c)); // the space and ! are not allowed in a name and are dropped
+    }
+    key(&mut a, KeyCode::Backspace);
+    for c in "t-tcp".chars() {
+        key(&mut a, KeyCode::Char(c));
+    }
+    // while typing, the global keys type instead: q does not quit, 1 does not switch screens
+    assert!(key(&mut a, KeyCode::Char('q')));
+    key(&mut a, KeyCode::Backspace);
+    assert_eq!(a.prompt.as_deref(), Some("gorust-tcp"));
+    let t = render(&a, 120, 32);
+    assert!(t.contains("Save this pick as: gorust-tcp█"), "{t}");
+    snapshot("2-save-preset", &t);
+    key(&mut a, KeyCode::Enter);
+    assert!(a.prompt.is_none());
+    let f = a.flash.clone().unwrap();
+    assert!(f.starts_with(&format!("Saved preset gorust-tcp ({n} tests)")) && f.contains("peermatrix run --preset gorust-tcp"), "{f}");
+    assert_eq!(a.current_preset(), Some("gorust-tcp"));
+    // the file is what `peermatrix run --preset` reads
+    let file = std::fs::read_to_string(&a.presets.path).unwrap();
+    assert!(file.contains("name: gorust-tcp") && file.contains("- tcp"), "{file}");
+    let back = Presets::load(&a.presets.path, &a.suite.images).unwrap();
+    assert_eq!(back.get("gorust-tcp").unwrap().tests(&a.suite.images).len(), n);
+
+    // a built-in name can't be taken; the prompt stays open to fix it
+    key(&mut a, KeyCode::Char('s'));
+    for c in "latest".chars() {
+        key(&mut a, KeyCode::Char(c));
+    }
+    key(&mut a, KeyCode::Enter);
+    assert!(a.prompt.is_some() && a.flash.as_deref().unwrap().contains("built-in"), "{:?}", a.flash);
+    key(&mut a, KeyCode::Esc);
+    assert!(a.prompt.is_none());
+    assert_eq!(a.screen, Screen::Impls, "Esc closes the prompt, not the screen");
+
+    // load `latest` from Home: p, then Enter
+    key(&mut a, KeyCode::Char('1'));
+    key(&mut a, KeyCode::Char('p'));
+    let t = render(&a, 120, 32);
+    assert!(t.contains("gorust-tcp") && t.contains("built in") && t.contains("● gorust-tcp"), "{t}");
+    snapshot("presets-list", &t.replace(&a.presets.path, "<presets file>"));
+    assert_eq!(a.picker.as_ref().unwrap().cursor, 2, "opens on the preset of the current pick");
+    key(&mut a, KeyCode::Up);
+    key(&mut a, KeyCode::Up);
+    key(&mut a, KeyCode::Enter);
+    assert_eq!(a.screen, Screen::Impls);
+    assert_eq!(a.current_preset(), Some("latest"));
+    assert!(a.flash.as_deref().unwrap().starts_with("Loaded preset latest"));
+
+    // x removes a saved preset on the second press; built-ins stay
+    key(&mut a, KeyCode::Char('p'));
+    key(&mut a, KeyCode::Char('x'));
+    assert!(a.flash.as_deref().unwrap().contains("built-in"));
+    key(&mut a, KeyCode::End); // not a picker key: nothing happens
+    key(&mut a, KeyCode::Down);
+    key(&mut a, KeyCode::Down);
+    key(&mut a, KeyCode::Char('x'));
+    assert!(a.flash.as_deref().unwrap().contains("Press x again"));
+    assert_eq!(a.presets.all.len(), 3);
+    key(&mut a, KeyCode::Char('x'));
+    assert_eq!(a.presets.all.len(), 2);
+    assert!(!std::fs::read_to_string(&a.presets.path).unwrap().contains("gorust-tcp"));
+    key(&mut a, KeyCode::Esc);
+    assert!(a.picker.is_none());
+    assert_eq!(a.screen, Screen::Impls);
+}
+
+#[test]
+fn a_preset_with_gone_ids_says_so() {
+    let path = temp_presets();
+    std::fs::create_dir_all(std::path::Path::new(&path).parent().unwrap()).unwrap();
+    std::fs::write(&path, "presets:\n- name: old\n  ids: [go-v0.52, go-v0.40]\n  transports: [tcp]\n").unwrap();
+    let mut o = opts(None);
+    o.presets = Some(path);
+    let mut a = App::with(suite(), o, probe(false));
+    a.apply_preset("old");
+    let f = a.flash.clone().unwrap();
+    assert!(f.contains("go-v0.40") && f.contains("not in images.yaml"), "{f}");
+    assert_eq!(a.on[0].iter().collect::<Vec<_>>(), ["go-v0.52"]);
+    assert_eq!(a.on[1].iter().collect::<Vec<_>>(), ["tcp"]);
+    // a file that can't be read still leaves the built-ins, and says why
+    let path = temp_presets();
+    std::fs::create_dir_all(std::path::Path::new(&path).parent().unwrap()).unwrap();
+    std::fs::write(&path, "presets: [this is not a preset").unwrap();
+    let mut o = opts(None);
+    o.presets = Some(path);
+    let a = App::with(suite(), o, probe(false));
+    assert_eq!(a.presets.all.len(), 2);
+    assert!(a.flash.as_deref().unwrap().contains("Presets file not read"), "{:?}", a.flash);
+}
+
+/// README.md's keys section is generated from keymap.rs; `UPDATE_SNAPSHOTS=1` rewrites it.
+#[test]
+fn readme_keys_match_the_tui() {
+    let path = format!("{}/../../README.md", env!("CARGO_MANIFEST_DIR"));
+    let readme = std::fs::read_to_string(&path).unwrap();
+    let (start, end) = ("<!-- keys:start -->\n", "<!-- keys:end -->");
+    let a = readme.find(start).expect("README has no <!-- keys:start --> marker") + start.len();
+    let b = readme.find(end).expect("README has no <!-- keys:end --> marker");
+    let want = keymap::markdown();
+    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
+        std::fs::write(&path, format!("{}{want}{}", &readme[..a], &readme[b..])).unwrap();
+        return;
+    }
+    assert_eq!(&readme[a..b], want, "README keys differ from keymap.rs; run with UPDATE_SNAPSHOTS=1");
 }

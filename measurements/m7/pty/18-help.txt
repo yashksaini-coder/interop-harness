@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History
+┌ 6 of 22 tests · 8 runs since 12-16 18:30 · showing: needs a look (v) · 2 flaky ──────────────────────────────────────────────────────────┐
+│flaky 60%  faulty-go x go-v0.52 (quic-v1)                     ~✓✓~✓~✓✗   8 runs  mixed on the same images                                 │
+│flaky 20%  faulty-go x faulty-go (quic-v1)                    ✓✓✗✓✗✓✗✓   8 runs  mixed on the same images                                 │
+│broke      faulty-go x faulty-go (ws, tls, yamux)             ✗✗✗✗✓✓✓✗   8 runs  since 12-17 08:06, the faulty-go image changed           │
+│broke      faulty-go x go-v0.┌ Keys: History ───────────────────────────────────────────────────────────────┐y-go image changed (dialer)  │
+│failing    faulty-go x faulty│History (this screen)                                                         │                             │
+│failing    go-v0.52 x faulty-│  ↑↓ PgUp PgDn  pick a test                                                   │                             │
+└─────────────────────────────│  r             rerun it                                                      │─────────────────────────────┘
+┌ faulty-go x go-v0.52 (quic-v│  R             rerun all shown                                               │─────────────────────────────┐
+│flaky: 3 of 5 runs on these i│  v             filter                                                        │                             │
+│when (UTC)   verdict     phas│                                                                              │                             │
+│12-17 08:06  fail        dial│Everywhere                                                                    │                             │
+│12-16 18:33  pass            │  1-7           go to a screen                                                │                             │
+│12-16 18:33  flaky       dial│  ?             all keys                                                      │                             │
+│12-16 18:32  pass            │  Esc           back                                                          │                             │
+│12-16 18:32  flaky       dial│  q             quit                                                          │                             │
+│12-16 18:31  pass            │  Ctrl-C        quit now                                                      │                             │
+│12-16 18:31  pass            │                                                                              │                             │
+│12-16 18:30  flaky       dial│Screens                                                                       │                             │
+│                             │  1 Home            is this machine ready, the last run, start here           │                             │
+│                             │  2 Implementations pick what to test, see the count, save or load a preset   │                             │
+│                             │  3 Images          which images are here, get or build them                  │                             │
+│                             │  4 Matrix          dialer × listener grid from stored results                │                             │
+│                             │  5 Live run        the run as it goes, per test and per worker               │                             │
+│                             │  6 Failures        why each test failed, logs, rerun, copy a repro           │                             │
+│                             │  7 History         results across runs, flaky and newly broken tests         │                             │
+│                             │                                                                              │                             │
+│                             │Any key closes this. The README has a walkthrough.                            │                             │
+│                             └──────────────────────────────────────────────────────────────────────────────┘                             │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ r reruns this test · R reruns the 6 shown · v shows: flaky
+↑↓ PgUp PgDn pick a test · r rerun it · R rerun all shown · v filter  ·  ? all keys · q quit
+

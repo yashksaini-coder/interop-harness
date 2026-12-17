@@ -69,6 +69,9 @@ pub struct RunOpts {
     /// Don't save this run's results to the store
     #[arg(long)]
     pub no_store: bool,
+    /// Saved presets (YAML). Default $PEERMATRIX_PRESETS or ~/.config/peermatrix/presets.yaml
+    #[arg(long)]
+    pub presets: Option<String>,
     #[arg(long, default_value = "redis:7-alpine")]
     pub redis_image: String,
     #[arg(long, default_value = "libp2p-redis-proxy")]

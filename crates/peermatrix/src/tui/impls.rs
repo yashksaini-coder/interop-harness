@@ -172,6 +172,8 @@ impl App {
                 self.skip_failing = !self.skip_failing;
                 self.recount()
             }
+            KeyCode::Char('s') => self.start_save(),
+            KeyCode::Char('p') => self.open_presets(),
             KeyCode::Char('i') => {
                 let ready = self.ready();
                 let missing: Vec<String> = self.needed().into_iter().filter(|i| !ready.contains(i)).collect();
@@ -266,6 +268,10 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
             Span::styled(format!(" {} tests ", app.tests.len()), Style::default().add_modifier(Modifier::BOLD | Modifier::REVERSED)),
             Span::raw(format!("  {est}")),
             Span::styled(format!("  ({spt:.1} s per test per worker, {})", if measured { "from your last run" } else { "sandbox measurement" }), dim()),
+            match app.current_preset() {
+                Some(n) => Span::styled(format!("   preset {n}"), Style::default().fg(Color::Cyan)),
+                None => Span::styled("   s saves as a preset".to_string(), dim()),
+            },
         ]),
         Line::from(vec![
             Span::raw(format!(" {} images needed, ", needed.len())),
@@ -280,5 +286,8 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
     filter_list(f, right[0], app, Panel::Transports, "Transports");
     filter_list(f, right[1], app, Panel::Secure, "Secure channels");
     filter_list(f, right[2], app, Panel::Muxers, "Muxers");
-    f.render_widget(Paragraph::new(Line::from(Span::styled(format!("Same run from a shell: {}", app.command_line()), dim()))).wrap(Wrap { trim: false }).block(Block::default().borders(Borders::TOP)), rows[2]);
+    f.render_widget(Paragraph::new(Line::from(Span::styled(match app.current_preset() {
+        Some(n) => format!("Same run from a shell: peermatrix run --preset {n}"),
+        None => format!("Same run from a shell: {}", app.command_line()),
+    }, dim()))).wrap(Wrap { trim: false }).block(Block::default().borders(Borders::TOP)), rows[2]);
 }

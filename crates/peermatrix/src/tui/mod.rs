@@ -1,7 +1,7 @@
 //! The TUI. One module per screen, one shared `App` state, one keymap (keymap.rs).
 //!
 //! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 4 Matrix, 5 Live run,
-//! 6 Failures, 7 History.
+//! 6 Failures, 7 History. Presets (a saved pick) open with p on Home and Implementations.
 //! Every long job (a run, getting images, registry lookups, the machine check) runs on a
 //! thread and reports back over one channel; the UI thread only applies messages and draws.
 mod failures;
@@ -11,6 +11,7 @@ mod images;
 mod impls;
 pub mod keymap;
 mod matrix;
+mod presets;
 mod run;
 
 use peermatrix_core::build::{ImageMode, ImageResult};
@@ -19,6 +20,7 @@ use peermatrix_core::events::Event as Ev;
 use peermatrix_core::expectations::Expectations;
 use peermatrix_core::inventory::{self, ImageState};
 use peermatrix_core::model::{self, TestCase};
+use peermatrix_core::presets::{self as presets_core, Presets};
 use peermatrix_core::resources::{self, Budget};
 use peermatrix_core::runner::TestResult;
 use peermatrix_core::store::{self, ResultStore};
@@ -173,6 +175,12 @@ pub struct App {
     pub hi_name: Option<String>,
     /// Index into history::FILTERS
     pub hi_filter: u8,
+    // presets
+    pub presets: Presets,
+    /// The open presets list (p)
+    pub picker: Option<presets::Picker>,
+    /// The name being typed for a new preset (s on screen 2)
+    pub prompt: Option<String>,
 }
 
 /// The tests in a run's results.json (empty when there is none).
@@ -220,6 +228,8 @@ impl App {
         let (tx, rx) = channel();
         let exp_path = opts.expectations.clone().unwrap_or_else(|| "expectations.yaml".into());
         let expectations = Expectations::load(&exp_path).unwrap_or_default();
+        let preset_path = opts.presets.clone().unwrap_or_else(presets_core::default_path);
+        let (presets, preset_err) = presets::load(&preset_path, &suite.images);
         let mut a = App {
             suite: Arc::new(suite),
             opts,
@@ -227,7 +237,7 @@ impl App {
             screen: Screen::Home,
             back: vec![],
             help: false,
-            flash: None,
+            flash: preset_err,
             tx,
             rx,
             doctor: probe.report,
@@ -280,6 +290,9 @@ impl App {
             clipboard: None,
             hi_name: None,
             hi_filter: 0,
+            presets,
+            picker: None,
+            prompt: None,
         };
         a.recount();
         a
@@ -489,6 +502,15 @@ impl App {
             self.help = false;
             return true;
         }
+        // Typing a preset name or choosing from the presets list takes every key.
+        if self.prompt.is_some() {
+            self.key_prompt(code);
+            return true;
+        }
+        if self.picker.is_some() {
+            self.key_picker(code);
+            return true;
+        }
         // Global keys first. The run screen keeps q and Esc for stopping the run.
         match code {
             KeyCode::Char('?') => {
@@ -496,11 +518,9 @@ impl App {
                 return true;
             }
             KeyCode::Char(c @ '1'..='7') => {
-                let (name, target, when) = keymap::SCREENS[c as usize - '1' as usize];
-                match target {
-                    Some(Screen::Run) if self.run_tests.is_empty() => self.flash = Some("No run yet: pick tests on screen 2 and press Enter".into()),
-                    Some(s) => self.go(s),
-                    None => self.flash = Some(format!("{name} arrives in {when}")),
+                match keymap::SCREENS[c as usize - '1' as usize].1 {
+                    Screen::Run if self.run_tests.is_empty() => self.flash = Some("No run yet: pick tests on screen 2 and press Enter".into()),
+                    s => self.go(s),
                 }
                 return true;
             }
@@ -562,10 +582,10 @@ pub fn gb(mb: f64) -> String {
 fn tabs(app: &App) -> Line<'static> {
     let mut spans = vec![Span::styled(" peermatrix ", Style::default().add_modifier(Modifier::BOLD | Modifier::REVERSED)), Span::raw(" ")];
     for (i, (name, target, _)) in keymap::SCREENS.iter().enumerate() {
-        let current = *target == Some(app.screen);
+        let current = *target == app.screen;
         let st = if current {
             Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
-        } else if target.is_none() || (*target == Some(Screen::Run) && app.run_tests.is_empty()) {
+        } else if *target == Screen::Run && app.run_tests.is_empty() {
             dim()
         } else {
             Style::default()
@@ -588,11 +608,19 @@ pub fn draw(f: &mut Frame, app: &App) {
         Screen::Failures => failures::draw(f, rows[1], app),
         Screen::History => history::draw(f, rows[1], app),
     }
-    let foot = match &app.flash {
-        Some(m) => Line::from(Span::styled(format!(" {m}"), Style::default().fg(Color::Yellow))),
-        None => Line::from(Span::styled(keymap::footer(keymap::for_screen(app.screen), (rows[2].width as usize * 2).saturating_sub(24)), dim())),
+    let foot = match (&app.prompt, &app.flash) {
+        (Some(name), flash) => {
+            let mut spans = vec![Span::styled(" Save this pick as: ", Style::default().add_modifier(Modifier::BOLD)), Span::raw(name.clone()), Span::styled("█", Style::default().fg(Color::Cyan)), Span::styled("  Enter saves · Esc cancels · letters, digits, - _ .", dim())];
+            if let Some(m) = flash {
+                spans.push(Span::styled(format!("  {m}"), Style::default().fg(Color::Yellow)));
+            }
+            Line::from(spans)
+        }
+        (None, Some(m)) => Line::from(Span::styled(format!(" {m}"), Style::default().fg(Color::Yellow))),
+        (None, None) => Line::from(Span::styled(keymap::footer(keymap::for_screen(app.screen), (rows[2].width as usize * 2).saturating_sub(24)), dim())),
     };
     f.render_widget(Paragraph::new(foot).wrap(Wrap { trim: true }), rows[2]);
+    presets::draw_picker(f, app);
     if app.help {
         draw_help(f, app);
     }
@@ -606,14 +634,21 @@ fn draw_help(f: &mut Frame, app: &App) {
             lines.push(Line::from(vec![Span::styled(format!("  {:<14}", b.keys), Style::default().fg(Color::Cyan)), Span::raw(b.what)]));
         }
     };
-    section(&mut lines, "This screen", keymap::for_screen(app.screen));
+    let name = keymap::SCREENS.iter().find(|s| s.1 == app.screen).map_or("", |s| s.0);
+    section(&mut lines, &format!("{name} (this screen)"), keymap::for_screen(app.screen));
     lines.push(Line::from(""));
     section(&mut lines, "Everywhere", keymap::GLOBAL);
     lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled("Any key closes this.", dim())));
-    let area = centered(f.area(), 64, lines.len() as u16 + 2);
+    lines.push(Line::from(Span::styled("Screens", Style::default().add_modifier(Modifier::BOLD))));
+    for (i, (name, s, what)) in keymap::SCREENS.iter().enumerate() {
+        let st = if *s == app.screen { Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD) } else { Style::default().fg(Color::Cyan) };
+        lines.push(Line::from(vec![Span::styled(format!("  {} {:<16}", i + 1, name), st), Span::raw(*what)]));
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled("Any key closes this. The README has a walkthrough.", dim())));
+    let area = centered(f.area(), 80, lines.len() as u16 + 2);
     f.render_widget(Clear, area);
-    f.render_widget(Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(" Keys ")), area);
+    f.render_widget(Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(format!(" Keys: {name} "))), area);
 }
 
 pub fn centered(r: Rect, w: u16, h: u16) -> Rect {

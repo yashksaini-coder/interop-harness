@@ -26,5 +26,5 @@
 │                                                                                                                      │
 │                                                                                                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-Enter pick implementations · R rerun the last run's tests · d check this machine again  ·  ? all keys · q quit
-
+Enter pick implementations · p load a preset · R rerun the last run's tests · d check this machine again  ·  ? all keys
+· q quit

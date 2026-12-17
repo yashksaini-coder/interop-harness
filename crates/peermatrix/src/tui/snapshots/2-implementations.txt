@@ -1,6 +1,6 @@
  peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- 16 tests   about 42 s on 2 workers  (5.3 s per test per worker, from your last run)
+ 16 tests   about 42 s on 2 workers  (5.3 s per test per worker, from your last run)   preset latest
  3 images needed, 2 to get first (i)   known-failing skipped (f)
 
 ┌ Implementations (4/5) ─────────────────────────────────────────────┐┌ Transports (4/4) ──────────────────────────────┐
@@ -26,7 +26,7 @@
 │                                                                    ││                                                │
 └────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────────┘
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Same run from a shell: peermatrix run --ids chromium-js-v3.x,go-v0.52,js-v3.x,rust-v0.56 --test-ignore '~failing'
+Same run from a shell: peermatrix run --preset latest
 
-Space toggle (on a family: all of it) · Enter run · i get the images this needs · Tab next list · h only images ready
-here · l latest of each family · a / n all / none · ...  ·  ? all keys · q quit
+Space toggle (on a family: all of it) · Enter run · i get the images this needs · s save this pick as a preset · p load
+a preset · Tab next list · h only images ready here · ...  ·  ? all keys · q quit

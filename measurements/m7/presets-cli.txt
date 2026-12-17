@@ -1,0 +1,32 @@
+$ peermatrix presets --repo ut-fault
+presets file: /tmp/pm/m7/presets.yaml
+latest               268 tests  newest version of each family, every transport (built in)
+latest-tcp            99 tests  newest version of each family, tcp only (quick check) (built in)
+faulty-smoke          20 tests  2 implementations · quic-v1, tcp, ws · every secure channel · every muxer
+run one: peermatrix run --preset NAME
+
+$ peermatrix run --repo ut-fault --preset faulty-smoke --list-tests
+go-v0.52 x go-v0.52 (tcp, tls, yamux)
+go-v0.52 x go-v0.52 (tcp, noise, yamux)
+go-v0.52 x go-v0.52 (ws, tls, yamux)
+go-v0.52 x go-v0.52 (ws, noise, yamux)
+go-v0.52 x go-v0.52 (quic-v1)
+go-v0.52 x faulty-go (tcp, tls, yamux)
+go-v0.52 x faulty-go (tcp, noise, yamux)
+go-v0.52 x faulty-go (ws, tls, yamux)
+go-v0.52 x faulty-go (ws, noise, yamux)
+go-v0.52 x faulty-go (quic-v1)
+faulty-go x go-v0.52 (tcp, tls, yamux)
+faulty-go x go-v0.52 (tcp, noise, yamux)
+faulty-go x go-v0.52 (ws, tls, yamux)
+faulty-go x go-v0.52 (ws, noise, yamux)
+faulty-go x go-v0.52 (quic-v1)
+faulty-go x faulty-go (tcp, tls, yamux)
+faulty-go x faulty-go (tcp, noise, yamux)
+faulty-go x faulty-go (ws, tls, yamux)
+faulty-go x faulty-go (ws, noise, yamux)
+faulty-go x faulty-go (quic-v1)
+20 selected, 5675 ignored
+
+$ peermatrix run --repo ut-fault --preset faulty-smoke --transport-select tcp --list-tests   # filters still narrow it
+8 selected, 5687 ignored

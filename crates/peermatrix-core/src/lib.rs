@@ -12,6 +12,7 @@ pub mod history;
 pub mod inventory;
 pub mod model;
 pub mod planner;
+pub mod presets;
 pub mod replay;
 pub mod report;
 pub mod resources;

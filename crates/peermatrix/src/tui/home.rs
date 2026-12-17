@@ -23,6 +23,7 @@ impl App {
     pub(super) fn key_home(&mut self, code: KeyCode) {
         match code {
             KeyCode::Enter => self.go(Screen::Impls),
+            KeyCode::Char('p') => self.open_presets(),
             KeyCode::Char('R') => match &self.last {
                 Some(l) if !l.tests.is_empty() => {
                     let names: BTreeSet<&str> = l.tests.iter().map(|s| s.as_str()).collect();

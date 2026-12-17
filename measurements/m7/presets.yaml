@@ -1,0 +1,10 @@
+# peermatrix presets: saved from the TUI (s on the Implementations screen), run with `peermatrix run --preset NAME`
+presets:
+- name: faulty-smoke
+  ids:
+  - faulty-go
+  - go-v0.52
+  transports:
+  - quic-v1
+  - tcp
+  - ws

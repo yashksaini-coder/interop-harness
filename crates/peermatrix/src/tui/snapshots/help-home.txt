@@ -1,30 +1,30 @@
  peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History
 ┌ This machine ──────────────────────────────────┐┌ Images ────────────────────────────────────────────────────────────┐
-│CPUs    2    memory 7.9 GB                      ││1 of 5 ready here, 220 MB                                           │
-│Workers 2    tests at once, set by 2 CPUs       ││1 out of date, 3 not here                                           │
-│Docker  29.1.0                                  ││Current pick: 4 implementations, 16 tests                           │
-│Disk    41.5 GB free                            ││2 of its 3 images still to get (3 Images)                           │
-│                                                ││Registry: localhost:5000 (reachable)                                │
-│                           ┌ Keys ────────────────────────────────────────────────────────┐                           │
-└───────────────────────────│This screen                                                   │───────────────────────────┘
-┌ Last run ─────────────────│  Enter         pick implementations                          │───────────────────────────┐
-│2026-12-16 16:00:00 UTC: 18│  R             rerun the last run's tests                    │                           │
-│fail 2  pass 187           │  d             check this machine again                      │                           │
-│Results in runs/latest, 5.3│                                                              │                           │
-│R runs the same tests again│Everywhere                                                    │                           │
-│                           │  1-7           go to a screen                                │                           │
-└───────────────────────────│  ?             all keys                                      │───────────────────────────┘
-┌ Checks ───────────────────│  Esc           back                                          │───────────────────────────┐
-│ok   docker       server 29│  q             quit                                          │                           │
-│ok   git          git versi│  Ctrl-C        quit now                                      │                           │
-│warn patch        not found│                                                              │                           │
-│ok   budget       2 CPUs, 7│Any key closes this.                                          │                           │
-│ok   disk         41.5 GB f└──────────────────────────────────────────────────────────────┘                           │
-│ok   registry     localhost:5000 (HTTP 200)                                                                           │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│CPUs    2    memory┌ Keys: Home ──────────────────────────────────────────────────────────────────┐                   │
+│Workers 2    tests │Home (this screen)                                                            │                   │
+│Docker  29.1.0     │  Enter         pick implementations                                          │                   │
+│Disk    41.5 GB fre│  p             load a preset                                                 │                   │
+│                   │  R             rerun the last run's tests                                    │                   │
+│                   │  d             check this machine again                                      │                   │
+└───────────────────│                                                                              │───────────────────┘
+┌ Last run ─────────│Everywhere                                                                    │───────────────────┐
+│2026-12-16 16:00:00│  1-7           go to a screen                                                │                   │
+│fail 2  pass 187   │  ?             all keys                                                      │                   │
+│Results in runs/lat│  Esc           back                                                          │                   │
+│R runs the same tes│  q             quit                                                          │                   │
+│                   │  Ctrl-C        quit now                                                      │                   │
+└───────────────────│                                                                              │───────────────────┘
+┌ Checks ───────────│Screens                                                                       │───────────────────┐
+│ok   docker       s│  1 Home            is this machine ready, the last run, start here           │                   │
+│ok   git          g│  2 Implementations pick what to test, see the count, save or load a preset   │                   │
+│warn patch        n│  3 Images          which images are here, get or build them                  │                   │
+│ok   budget       2│  4 Matrix          dialer × listener grid from stored results                │                   │
+│ok   disk         4│  5 Live run        the run as it goes, per test and per worker               │                   │
+│ok   registry     l│  6 Failures        why each test failed, logs, rerun, copy a repro           │                   │
+│                   │  7 History         results across runs, flaky and newly broken tests         │                   │
+│                   │                                                                              │                   │
+│                   │Any key closes this. The README has a walkthrough.                            │                   │
+│                   └──────────────────────────────────────────────────────────────────────────────┘                   │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-Enter pick implementations · R rerun the last run's tests · d check this machine again  ·  ? all keys · q quit
-
+Enter pick implementations · p load a preset · R rerun the last run's tests · d check this machine again  ·  ? all keys
+· q quit

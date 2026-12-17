@@ -11,16 +11,19 @@ const fn b(keys: &'static str, what: &'static str) -> Binding {
     Binding { keys, what }
 }
 
-/// Keys that work on every screen (except while typing nothing: there is no text entry yet).
+/// Keys that work on every screen, except while typing a preset name or choosing from the
+/// presets list: those take every key until Enter or Esc.
 pub const GLOBAL: &[Binding] = &[b("1-7", "go to a screen"), b("?", "all keys"), b("Esc", "back"), b("q", "quit"), b("Ctrl-C", "quit now")];
 
-pub const HOME: &[Binding] = &[b("Enter", "pick implementations"), b("R", "rerun the last run's tests"), b("d", "check this machine again")];
+pub const HOME: &[Binding] = &[b("Enter", "pick implementations"), b("p", "load a preset"), b("R", "rerun the last run's tests"), b("d", "check this machine again")];
 
 // Most used first: the footer shows as many as fit, `?` shows all.
 pub const IMPLS: &[Binding] = &[
     b("Space", "toggle (on a family: all of it)"),
     b("Enter", "run"),
     b("i", "get the images this needs"),
+    b("s", "save this pick as a preset"),
+    b("p", "load a preset"),
     b("Tab", "next list"),
     b("h", "only images ready here"),
     b("l", "latest of each family"),
@@ -80,6 +83,9 @@ pub const HISTORY: &[Binding] = &[
     b("v", "filter"),
 ];
 
+/// Keys while the presets list (p) is open.
+pub const PICKER: &[Binding] = &[b("↑↓", "move"), b("Enter", "load the preset into screen 2"), b("x", "remove it (press twice)"), b("Esc / p", "close")];
+
 pub fn for_screen(s: Screen) -> &'static [Binding] {
     match s {
         Screen::Home => HOME,
@@ -92,15 +98,15 @@ pub fn for_screen(s: Screen) -> &'static [Binding] {
     }
 }
 
-/// The screens in the plan, by number. `None` = not built yet (which milestone brings it).
-pub const SCREENS: &[(&str, Option<Screen>, &str)] = &[
-    ("Home", Some(Screen::Home), ""),
-    ("Implementations", Some(Screen::Impls), ""),
-    ("Images", Some(Screen::Images), ""),
-    ("Matrix", Some(Screen::Matrix), ""),
-    ("Live run", Some(Screen::Run), ""),
-    ("Failures", Some(Screen::Failures), ""),
-    ("History", Some(Screen::History), ""),
+/// The screens by number: name, screen, what it is for (shown in `?` and the README).
+pub const SCREENS: &[(&str, Screen, &str)] = &[
+    ("Home", Screen::Home, "is this machine ready, the last run, start here"),
+    ("Implementations", Screen::Impls, "pick what to test, see the count, save or load a preset"),
+    ("Images", Screen::Images, "which images are here, get or build them"),
+    ("Matrix", Screen::Matrix, "dialer × listener grid from stored results"),
+    ("Live run", Screen::Run, "the run as it goes, per test and per worker"),
+    ("Failures", Screen::Failures, "why each test failed, logs, rerun, copy a repro"),
+    ("History", Screen::History, "results across runs, flaky and newly broken tests"),
 ];
 
 /// "key what · key what", every binding.
@@ -123,4 +129,18 @@ pub fn footer(bs: &[Binding], width: usize) -> String {
         out.push_str(&part);
     }
     out + tail
+}
+
+/// The keys section of the README: every screen's keys and the global ones, from this file.
+/// A test checks README.md against it, so the README can't drift from the TUI.
+#[cfg(test)]
+pub fn markdown() -> String {
+    let keys = |bs: &[Binding]| bs.iter().map(|b| format!("`{}` {}", b.keys.replace(" / ", "` / `"), b.what)).collect::<Vec<_>>().join(" · ");
+    let mut out = String::from("| Screen | Keys |\n|---|---|\n");
+    out += &format!("| Everywhere | {} |\n", keys(GLOBAL));
+    for (i, (name, s, _)) in SCREENS.iter().enumerate() {
+        out += &format!("| `{}` {name} | {} |\n", i + 1, keys(for_screen(*s)));
+    }
+    out += &format!("| Presets list (`p`) | {} |\n", keys(PICKER));
+    out
 }

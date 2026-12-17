@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History
+┌ This machine ───────────────────────────────────────────┐┌ Images ───────────────────────────────────────────────────────────────────────┐
+│CPUs    4    memory 13.7 GB                              ││7 of 51 ready here, 9.9 GB                                                     │
+│Workers 2    tests at once, set by --workers             ││0 out of date, 44 not here                                                     │
+│Docker  29.10.1                                          ││Current pick: 14 implementations, 268 tests                                    │
+│Disk    54.4 GB free                                     ││9 of its 13 images still to get (3 Images)                                     │
+│                                                         ││Registry: none set: missing images are built from source                       │
+│                                                         ││                                                                               │
+└─────────────────────────────────────────────────────────┘└───────────────────────────────────────────────────────────────────────────────┘
+┌ Last run ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│No run yet in /tmp/pm/m7/run                                                                                                              │
+│                                                                                                                                          │
+│Enter picks implementations to test                                                                                                       │
+│                                                                                                                                          │
+│         ┌ Presets ─────────────────────────────────────────────────────────────────────────────────────────────────────────────┐         │
+└─────────│ ● latest              268 tests  newest version of each family, every transport  built in                            │─────────┘
+┌ Checks ─│   latest-tcp           99 tests  newest version of each family, tcp only (quick check)  built in                     │─────────┐
+│ok   dock│                                                                                                                      │         │
+│ok   git │                                                                                                                      │         │
+│ok   patc│ ↑↓ move · Enter load the preset into screen 2 · x remove it (press twice) · Esc / p close                            │         │
+│ok   budg│ ● is the current pick · saved in /tmp/pm/m7/presets.yaml                                                             │         │
+│ok   disk└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘         │
+│ok   images.yaml  51 implementations, 5695 tests in the full matrix                                                                       │
+│note registry     none set: every image will be built locally (set --registry or PEERMATRIX_REGISTRY)                                     │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+Enter pick implementations · p load a preset · R rerun the last run's tests · d check this machine again  ·  ? all keys · q quit
+
