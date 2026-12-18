@@ -3,10 +3,10 @@
 //! network + Redis, and a Redis MONITOR tap that timestamps each test's phases.
 //! Legacy images (old lowercase env vars and the fixed `listenerAddr` key) get unified-testing's
 //! own redis-proxy as a third container for that test, which rewrites the key for the shared Redis.
-use crate::events::{sample_resources, Event, Progress, Sink, TestSummary};
-use crate::expectations::Expect;
-use crate::planner::{Plan, PlannedTest};
-use crate::store::now;
+use crate::run::events::{sample_resources, Event, Progress, Sink, TestSummary};
+use crate::selection::expectations::Expect;
+use crate::selection::planner::{Plan, PlannedTest};
+use crate::results::store::now;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -208,7 +208,7 @@ fn slug(s: &str) -> String {
 fn run_once(cfg: &RunConfig, t: &PlannedTest, attempt: u32, nonce: &str, events: &Events) -> Attempt {
     let mut h = Sha256::new();
     h.update(format!("{}#{attempt}#{nonce}", t.test.name));
-    let key = crate::fingerprint::hex::encode(&h.finalize()[..])[..8].to_string();
+    let key = crate::images::fingerprint::hex::encode(&h.finalize()[..])[..8].to_string();
     let (ln, dn, pn) = (format!("peermatrix-{key}-l"), format!("peermatrix-{key}-d"), format!("peermatrix-{key}-p"));
     let (dl, ll) = (cfg.legacy.contains(&t.test.dialer), cfg.legacy.contains(&t.test.listener));
     let logbase = format!("{}/logs/{}.a{attempt}", cfg.out_dir, slug(&t.test.name));

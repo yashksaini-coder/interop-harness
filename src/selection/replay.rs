@@ -1,15 +1,15 @@
 //! Replay: for every past commit that changed transport images, compare what unified-testing's
 //! PR workflow selects (substring match on changed ids, minus the substring "failing" alias,
 //! all their images rebuilt) with what the peermatrix planner selects.
-use crate::expectations::{expand_alias, substring_hidden, Expectations};
-use crate::fingerprint::{caps, digests, Tree};
-use crate::model::{enumerate, load_images};
-use crate::planner::{plan, Lane, PlanInput};
+use crate::selection::expectations::{expand_alias, substring_hidden, Expectations};
+use crate::images::fingerprint::{caps, digests, Tree};
+use crate::selection::model::{enumerate, load_images};
+use crate::selection::planner::{plan, Lane, PlanInput};
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-pub fn changed_ids(base: &Tree, head: &Tree, test_dir: &str) -> Result<(BTreeSet<String>, crate::model::ImagesFile)> {
+pub fn changed_ids(base: &Tree, head: &Tree, test_dir: &str) -> Result<(BTreeSet<String>, crate::selection::model::ImagesFile)> {
     let path = format!("{test_dir}/images.yaml");
     let h = load_images(&head.read(&path)?)?;
     let b = base.read(&path).ok().and_then(|t| load_images(&t).ok());

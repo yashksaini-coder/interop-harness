@@ -2,7 +2,7 @@
 //! pick under a name (Implementations). The list and the file are the library's
 //! `presets`; this module is the popup, the name prompt and turning a preset into a pick.
 use super::{centered, dim, App, Screen};
-use peermatrix::presets::{Preset, Presets};
+use peermatrix::selection::presets::{Preset, Presets};
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -19,7 +19,7 @@ pub struct Picker {
     pub confirm: Option<String>,
 }
 
-pub fn load(path: &str, app_images: &peermatrix::model::ImagesFile) -> (Presets, Option<String>) {
+pub fn load(path: &str, app_images: &peermatrix::selection::model::ImagesFile) -> (Presets, Option<String>) {
     match Presets::load(path, app_images) {
         Ok(p) => (p, None),
         Err(e) => {

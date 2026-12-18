@@ -1,7 +1,7 @@
 //! 1 Home: this machine, Docker and registry health, images here or missing, the last run.
 use super::{dim, dur, gb, verdict_style, App, Screen};
-use peermatrix::doctor::Status;
-use peermatrix::inventory::Local;
+use peermatrix::run::doctor::Status;
+use peermatrix::images::inventory::Local;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -27,7 +27,7 @@ impl App {
             KeyCode::Char('R') => match &self.last {
                 Some(l) if !l.tests.is_empty() => {
                     let names: BTreeSet<&str> = l.tests.iter().map(|s| s.as_str()).collect();
-                    let tests: Vec<_> = peermatrix::model::enumerate(&self.suite.images).into_iter().filter(|t| names.contains(t.name.as_str())).collect();
+                    let tests: Vec<_> = peermatrix::selection::model::enumerate(&self.suite.images).into_iter().filter(|t| names.contains(t.name.as_str())).collect();
                     if tests.len() < names.len() {
                         self.flash = Some(format!("{} of the last run's tests no longer exist in images.yaml", names.len() - tests.len()));
                     }
@@ -39,7 +39,7 @@ impl App {
                 let (suite, registry, tx) = (self.suite.clone(), self.opts.registry.clone(), self.tx.clone());
                 self.doctor = None;
                 std::thread::spawn(move || {
-                    let _ = tx.send(super::Msg::Doctor(peermatrix::doctor::run(Some(&suite), None, registry.as_deref())));
+                    let _ = tx.send(super::Msg::Doctor(peermatrix::run::doctor::run(Some(&suite), None, registry.as_deref())));
                 });
                 self.rescan();
             }
@@ -107,7 +107,7 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
         Some(l) => {
             let spt = l.secs_per_test().map(|s| format!(", {s:.1} s per test per worker (used for time estimates)")).unwrap_or_default();
             vec![
-                Line::from(format!("{} UTC: {} tests in {} on {} workers", peermatrix::report::iso(l.started_unix).replace('T', " ").trim_end_matches('Z'), l.total(), dur(l.wall_s), l.workers)),
+                Line::from(format!("{} UTC: {} tests in {} on {} workers", peermatrix::results::report::iso(l.started_unix).replace('T', " ").trim_end_matches('Z'), l.total(), dur(l.wall_s), l.workers)),
                 Line::from(l.counts.iter().map(|(k, n)| Span::styled(format!("{k} {n}  "), verdict_style(k))).collect::<Vec<_>>()),
                 Line::from(Span::styled(format!("Results in {}{spt}", l.dir), dim())),
                 Line::from(vec![Span::styled("R", Style::default().fg(Color::Cyan)), Span::raw(" runs the same tests again")]),

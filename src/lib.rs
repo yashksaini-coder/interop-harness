@@ -1,24 +1,14 @@
-//! peermatrix's library: everything that is not a front end. The images.yaml model, filters,
-//! planner, image fingerprints, native builder, test runner and judge, result store,
-//! resource budget and the results.yaml report. The TUI and the CLI in the `peermatrix`
-//! binary both drive this library, so a run picked in either one behaves the same.
-pub mod build;
-pub mod doctor;
-pub mod events;
-pub mod expectations;
-pub mod filter;
-pub mod fingerprint;
-pub mod history;
-pub mod inventory;
-pub mod model;
-pub mod planner;
-pub mod presets;
-pub mod replay;
-pub mod report;
-pub mod resources;
-pub mod runner;
-pub mod store;
-pub mod suite;
+//! peermatrix's library: everything that is not a front end. The TUI and the CLI in the
+//! `peermatrix` binary both drive it, so a run picked in either one behaves the same.
+//!
+//! - [`selection`]: images.yaml, unified-testing's filters, expectations, presets, plans.
+//! - [`images`]: image fingerprints, the native builder, what is on this machine.
+//! - [`run`]: the pipeline, the test runner and judge, events, the resource budget, doctor.
+//! - [`results`]: the result store, history, and each run's reports.
+pub mod images;
+pub mod results;
+pub mod run;
+pub mod selection;
 
 /// Write a file so a crash or a full disk never leaves it half written: write a temp file
 /// next to it, flush it to disk, then rename it over the original.

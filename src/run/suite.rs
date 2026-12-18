@@ -1,14 +1,14 @@
 //! The whole pipeline in one place, shared by `peermatrix run` and the TUI:
 //! load images.yaml -> select tests (unified flags) -> get images (pull first) -> run -> report.
-use crate::build::{self, BuildConfig, BuildReport, ImageMode};
-use crate::expectations::{Expect, Expectations};
-use crate::fingerprint::Tree;
-use crate::model::{self, ImagesFile, Selection, TestCase};
-use crate::planner::{Plan, PlannedTest};
-use crate::report;
-use crate::resources::{self, Budget};
-use crate::events::{self, Event, Level, Sink};
-use crate::runner::{self, RunConfig};
+use crate::images::build::{self, BuildConfig, BuildReport, ImageMode};
+use crate::selection::expectations::{Expect, Expectations};
+use crate::images::fingerprint::Tree;
+use crate::selection::model::{self, ImagesFile, Selection, TestCase};
+use crate::selection::planner::{Plan, PlannedTest};
+use crate::results::report;
+use crate::run::resources::{self, Budget};
+use crate::run::events::{self, Event, Level, Sink};
+use crate::run::runner::{self, RunConfig};
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::AtomicBool;
@@ -210,7 +210,7 @@ impl Suite {
         std::fs::create_dir_all(&o.out)?;
         let cfg = self.run_config(o, budget);
         let image_ids = runner::image_ids(&self.repo.image_template, &plan.images_needed);
-        let started = crate::store::now();
+        let started = crate::results::store::now();
         let t0 = std::time::Instant::now();
         let results = runner::run_plan(&cfg, plan, &image_ids, sink, cancel)?;
         let wall = t0.elapsed().as_secs_f64();
@@ -229,9 +229,9 @@ impl Suite {
         let pass_name = format!("{}-{}", self.repo.test_dir, started as u64);
         report::write_all(&o.out, &rep, &pass_name)?;
         if !o.no_store {
-            let sp = o.store.clone().unwrap_or_else(crate::store::default_path);
-            let st = crate::store::ResultStore::open(&sp)?;
-            let rows: Vec<crate::store::StoredResult> = results.iter().filter(|t| t.verdict != "not-run").filter_map(|t| crate::store::StoredResult::from_result(t, started, &self.fps)).collect();
+            let sp = o.store.clone().unwrap_or_else(crate::results::store::default_path);
+            let st = crate::results::store::ResultStore::open(&sp)?;
+            let rows: Vec<crate::results::store::StoredResult> = results.iter().filter(|t| t.verdict != "not-run").filter_map(|t| crate::results::store::StoredResult::from_result(t, started, &self.fps)).collect();
             if let Err(e) = st.append(&rows) {
                 sink(Event::log(Level::Warn, format!("could not save results to {sp}: {e:#}")));
             }

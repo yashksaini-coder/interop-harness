@@ -1,7 +1,7 @@
 //! Content fingerprints for implementations. An implementation "changed" only when its
 //! images.yaml entry or one of the files its image is built from changed. This replaces
 //! "images.yaml changed => rebuild everything".
-use crate::model::{ImagesFile, Impl};
+use crate::selection::model::{ImagesFile, Impl};
 use anyhow::{bail, Context, Result};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;

@@ -1,8 +1,8 @@
 //! History: what the result store says about each test across runs. Which tests are flaky
 //! (mixed results on the same images), which broke or got fixed, and whether an image change
 //! is what flipped the result. The TUI's History screen and `peermatrix history` both read it.
-use crate::model::TestCase;
-use crate::store::{ResultStore, StoredResult};
+use crate::selection::model::TestCase;
+use crate::results::store::{ResultStore, StoredResult};
 use serde::Serialize;
 use std::collections::BTreeMap;
 

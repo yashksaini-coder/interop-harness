@@ -191,7 +191,7 @@ fn uniq(it: impl Iterator<Item = String>) -> Vec<String> {
 }
 
 impl ImagesFile {
-    pub fn alias_map(&self) -> crate::filter::Aliases {
+    pub fn alias_map(&self) -> crate::selection::filter::Aliases {
         self.aliases.iter().map(|a| (a.alias.clone(), a.value.clone())).collect()
     }
     pub fn ids(&self) -> Vec<String> {
@@ -212,7 +212,7 @@ impl ImagesFile {
 /// test-name select/ignore. A test runs when dialer, listener, transport, secure channel and
 /// muxer all survive, and its name survives the test filters.
 pub fn select(images: &ImagesFile, f: &Filters) -> Result<Selection> {
-    use crate::filter::{expand, matches, select_ignore};
+    use crate::selection::filter::{expand, matches, select_ignore};
     let al = images.alias_map();
     let ids = images.ids();
     let (ts, ss, ms) = (images.all_transports(), images.all_secure(), images.all_muxers());

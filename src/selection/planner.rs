@@ -4,9 +4,9 @@
 //!   full   = everything                               -> weekly sweep / dashboard
 //! Then drops tests by expectations (skip), by result cache (same two images already passed),
 //! and (optionally) tests whose images are not available locally.
-use crate::expectations::{Expect, Expectations};
-use crate::model::{default_anchors, enumerate, ImagesFile, TestCase};
-use crate::store::ResultStore;
+use crate::selection::expectations::{Expect, Expectations};
+use crate::selection::model::{default_anchors, enumerate, ImagesFile, TestCase};
+use crate::results::store::ResultStore;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -89,7 +89,7 @@ pub fn plan(inp: PlanInput) -> Plan {
         }
         if let Some((store, max_age_h)) = inp.store {
             if let (Some(d), Some(l)) = (inp.image_ids.get(&t.dialer), inp.image_ids.get(&t.listener)) {
-                if store.recent_pass(&crate::store::key(d, l, &t), max_age_h) {
+                if store.recent_pass(&crate::results::store::key(d, l, &t), max_age_h) {
                     drop(&mut p, "result cache: same images already passed");
                     continue;
                 }

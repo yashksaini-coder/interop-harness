@@ -1,6 +1,6 @@
 //! expectations.yaml: exact, structured known-failures / flakes / skips with a reason.
 //! Replaces substring patterns in the "failing" alias, which hide more tests than intended.
-use crate::model::{ImagesFile, TestCase};
+use crate::selection::model::{ImagesFile, TestCase};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 

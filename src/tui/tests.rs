@@ -1,7 +1,7 @@
 //! Screen tests. Each screen is drawn from a fixed starting point (`Probe`) into a test
 //! terminal, and the tests check what the drawn text contains.
 use super::*;
-use peermatrix::doctor::{Check, Status};
+use peermatrix::run::doctor::{Check, Status};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 
@@ -40,7 +40,7 @@ implementations:
 fn suite() -> Suite {
     let images = model::load_images(YAML).unwrap();
     let fps = images.ids().into_iter().enumerate().map(|(n, i)| (i, format!("{n}").repeat(16))).collect();
-    Suite { repo: peermatrix::suite::RepoArgs { repo: ".".into(), test_dir: "transport".into(), image_template: "t-{id}".into() }, images, fps }
+    Suite { repo: peermatrix::run::suite::RepoArgs { repo: ".".into(), test_dir: "transport".into(), image_template: "t-{id}".into() }, images, fps }
 }
 
 fn opts(registry: Option<&str>) -> RunOpts {
@@ -251,7 +251,7 @@ fn images_screen() {
 
 #[test]
 fn images_screen_shows_a_pull_as_it_happens() {
-    use peermatrix::build::ImageResult;
+    use peermatrix::images::build::ImageResult;
     let mut a = app(true);
     key(&mut a, KeyCode::Char('3'));
     // what start_images sets up, without starting Docker work
@@ -280,7 +280,7 @@ fn images_screen_shows_a_pull_as_it_happens() {
 
 #[test]
 fn a_browser_build_shows_progress_after_its_base() {
-    use peermatrix::build::ImageResult;
+    use peermatrix::images::build::ImageResult;
     let mut a = app(true);
     let r = |id: &str| ImageResult { id: id.into(), fingerprint: "f".into(), outcome: "built".into(), seconds: 9.0, size_mb: None, note: None };
     // the Images screen: chromium builds js-v3.x first, then itself
@@ -314,7 +314,7 @@ fn a_late_image_scan_does_not_undo_a_newer_one() {
     a.apply(Msg::Local(2, here));
     let js = |a: &App| a.state("js-v3.x").map(|s| s.local);
     let after_pull = js(&a);
-    assert_eq!(after_pull, Some(peermatrix::inventory::Local::Current), "the pull made js-v3.x current");
+    assert_eq!(after_pull, Some(peermatrix::images::inventory::Local::Current), "the pull made js-v3.x current");
     a.apply(Msg::Local(1, before));
     assert_eq!(js(&a), after_pull, "the older answer is dropped");
 }
@@ -368,10 +368,10 @@ fn keys_and_screens() {
 
 #[test]
 fn run_screen_is_driven_by_core_events() {
-    use peermatrix::build::ImageResult;
-    use peermatrix::events::TestSummary;
-    use peermatrix::planner::PlannedTest;
-    use peermatrix::runner::{judge, Attempt};
+    use peermatrix::images::build::ImageResult;
+    use peermatrix::run::events::TestSummary;
+    use peermatrix::selection::planner::PlannedTest;
+    use peermatrix::run::runner::{judge, Attempt};
     let mut a = app(false);
     a.run_tests = a.tests.clone();
     a.screen = Screen::Run;
@@ -490,9 +490,9 @@ fn matrix_screen() {
 /// A run with one hard failure (listen phase, retried), one flaky test, one expected failure
 /// and one pass, with real log files.
 fn failed_run(dir: &std::path::Path) -> Vec<TestResult> {
-    use peermatrix::planner::PlannedTest;
-    use peermatrix::runner::{judge, Attempt};
-    use peermatrix::expectations::Expect;
+    use peermatrix::selection::planner::PlannedTest;
+    use peermatrix::run::runner::{judge, Attempt};
+    use peermatrix::selection::expectations::Expect;
     std::fs::create_dir_all(dir).unwrap();
     let all = model::enumerate(&suite().images);
     let t = |n: &str| all.iter().find(|t| t.name == n).unwrap().clone();
@@ -580,7 +580,7 @@ fn failures_screen() {
     assert!(render(&a, 140, 34).contains("Expected  to fail (marked in peermatrix on"));
     // a run started from here would plan it as known-fail
     let plan = a.suite.plan(&model::Selection { selected: vec![r.clone()], ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] }, Some(&a.expectations));
-    assert_eq!(plan.tests[0].expect, Some(peermatrix::expectations::Expect::KnownFail));
+    assert_eq!(plan.tests[0].expect, Some(peermatrix::selection::expectations::Expect::KnownFail));
     // another key between the two presses cancels; m twice takes the rule out again
     key(&mut a, KeyCode::Char('m'));
     key(&mut a, KeyCode::Char('j'));

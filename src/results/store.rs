@@ -3,7 +3,7 @@
 //! either image changes. Each line also carries the run it came from, the test's parts, the
 //! image fingerprints and the attempts, which the matrix (and later the history) screen read.
 //! Lines written before milestone 4 have only key, name, verdict and time; they still load.
-use crate::model::TestCase;
+use crate::selection::model::TestCase;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -41,7 +41,7 @@ pub struct StoredAttempt {
 
 impl StoredResult {
     /// One line from a finished test. `fps` are the current image fingerprints by id.
-    pub fn from_result(r: &crate::runner::TestResult, run: f64, fps: &std::collections::BTreeMap<String, String>) -> Option<StoredResult> {
+    pub fn from_result(r: &crate::run::runner::TestResult, run: f64, fps: &std::collections::BTreeMap<String, String>) -> Option<StoredResult> {
         let t = &r.planned.test;
         Some(StoredResult {
             key: key(r.dialer_image.as_ref()?, r.listener_image.as_ref()?, t),
@@ -94,7 +94,7 @@ pub fn default_path() -> String {
 pub fn key(dialer_image: &str, listener_image: &str, t: &TestCase) -> String {
     let mut h = Sha256::new();
     h.update(format!("{dialer_image}|{listener_image}|{}|{:?}|{:?}", t.transport, t.secure, t.muxer));
-    crate::fingerprint::hex::encode(&h.finalize()[..])[..20].to_string()
+    crate::images::fingerprint::hex::encode(&h.finalize()[..])[..20].to_string()
 }
 
 pub fn now() -> f64 {

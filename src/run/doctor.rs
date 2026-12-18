@@ -1,7 +1,7 @@
 //! `peermatrix doctor` as data: the CLI prints it, the TUI's home screen draws it.
-use crate::resources::{self, Budget};
-use crate::runner;
-use crate::suite::{RepoArgs, Suite};
+use crate::run::resources::{self, Budget};
+use crate::run::runner;
+use crate::run::suite::{RepoArgs, Suite};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -88,7 +88,7 @@ pub fn run(suite: Option<&Suite>, load_err: Option<String>, registry: Option<&st
     add("disk", st, format!("{what} (10+ GB recommended when pulling, 50+ GB to build everything)"));
     let (impls, tests) = match suite {
         Some(s) => {
-            let n = crate::model::enumerate(&s.images).len();
+            let n = crate::selection::model::enumerate(&s.images).len();
             add("images.yaml", Status::Ok, format!("{} implementations, {} tests in the full matrix", s.images.implementations.len(), n));
             (s.images.implementations.len(), n)
         }

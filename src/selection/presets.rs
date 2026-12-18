@@ -6,8 +6,8 @@
 //! Two presets are built in and computed from images.yaml, so they follow new versions:
 //! `latest` (newest version of each family, every transport) and `latest-tcp` (the same on tcp
 //! only, a quick smoke check). Saved presets live in one YAML file (see `default_path`).
-use crate::filter;
-use crate::model::{self, ImagesFile, TestCase};
+use crate::selection::filter;
+use crate::selection::model::{self, ImagesFile, TestCase};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;

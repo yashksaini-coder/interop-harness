@@ -2,8 +2,8 @@
 //! pair (one per secure channel and muxer) from the result store: the newest verdict of each.
 //! Rows are dialers, columns listeners, both numbered in images.yaml order.
 use super::{dim, verdict_style, App};
-use peermatrix::model::TestCase;
-use peermatrix::store::StoredResult;
+use peermatrix::selection::model::TestCase;
+use peermatrix::results::store::StoredResult;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -80,7 +80,7 @@ fn worse(a: Cell, b: Cell) -> Cell {
 
 /// "12-16 17:09" (UTC)
 fn when(unix: f64) -> String {
-    let s = peermatrix::report::iso(unix);
+    let s = peermatrix::results::report::iso(unix);
     s.get(5..16).map(|x| x.replace('T', " ")).unwrap_or(s)
 }
 
@@ -107,7 +107,7 @@ impl App {
             .filter(|x| x.dialer == d && x.listener == l && &x.transport == t)
             .filter(|x| x.secure.as_ref().map(|v| s.contains(v)).unwrap_or(true) && x.muxer.as_ref().map(|v| m.contains(v)).unwrap_or(true))
             .filter(|x| {
-                let skip = self.skip_failing && peermatrix::filter::matches(&x.name, &self.failing);
+                let skip = self.skip_failing && peermatrix::selection::filter::matches(&x.name, &self.failing);
                 skipped += skip as usize;
                 !skip
             })

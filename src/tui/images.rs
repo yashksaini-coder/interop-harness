@@ -1,8 +1,8 @@
 //! 3 Images: each implementation's image, its fingerprint, where it is (here, registry, needs
 //! a build) and its size. Get, build and remove with progress, from the same core calls a run uses.
 use super::{dim, dur, gb, App};
-use peermatrix::events::Event as Ev;
-use peermatrix::inventory::Local;
+use peermatrix::run::events::Event as Ev;
+use peermatrix::images::inventory::Local;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -108,7 +108,7 @@ impl App {
     }
 }
 
-fn where_cell(app: &App, s: &peermatrix::inventory::ImageState) -> (String, Style) {
+fn where_cell(app: &App, s: &peermatrix::images::inventory::ImageState) -> (String, Style) {
     if let Some(j) = &app.img_job {
         if j.current.as_ref().map(|(id, _)| id == &s.id).unwrap_or(false) && j.finished.is_none() {
             let secs = j.current.as_ref().map(|(_, t)| t.elapsed().as_secs_f64()).unwrap_or(0.0);
@@ -129,7 +129,7 @@ fn where_cell(app: &App, s: &peermatrix::inventory::ImageState) -> (String, Styl
     }
 }
 
-fn source_cell(app: &App, s: &peermatrix::inventory::ImageState) -> (String, Style) {
+fn source_cell(app: &App, s: &peermatrix::images::inventory::ImageState) -> (String, Style) {
     if let Some(r) = app.img_job.as_ref().and_then(|j| j.results.get(&s.id)) {
         let how = super::outcome_words(&r.outcome);
         return (format!("{how} in {}", dur(r.seconds)), dim());

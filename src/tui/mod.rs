@@ -15,17 +15,17 @@ mod palette;
 mod presets;
 mod run;
 
-use peermatrix::build::{ImageMode, ImageResult};
-use peermatrix::doctor::{self, LastRun, Report};
-use peermatrix::events::Event as Ev;
-use peermatrix::expectations::Expectations;
-use peermatrix::inventory::{self, ImageState};
-use peermatrix::model::{self, TestCase};
-use peermatrix::presets::{self as presets_core, Presets};
-use peermatrix::resources::{self, Budget};
-use peermatrix::runner::TestResult;
-use peermatrix::store::{self, ResultStore};
-use peermatrix::suite::{RunOpts, Suite};
+use peermatrix::images::build::{ImageMode, ImageResult};
+use peermatrix::run::doctor::{self, LastRun, Report};
+use peermatrix::run::events::Event as Ev;
+use peermatrix::selection::expectations::Expectations;
+use peermatrix::images::inventory::{self, ImageState};
+use peermatrix::selection::model::{self, TestCase};
+use peermatrix::selection::presets::{self as presets_core, Presets};
+use peermatrix::run::resources::{self, Budget};
+use peermatrix::run::runner::TestResult;
+use peermatrix::results::store::{self, ResultStore};
+use peermatrix::run::suite::{RunOpts, Suite};
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
@@ -83,7 +83,7 @@ pub struct Probe {
 }
 
 /// (store length, newest line's finish time, store path) and the histories worked out from it
-pub type HistCache = std::cell::RefCell<Option<((usize, u64, String), std::rc::Rc<Vec<std::rc::Rc<peermatrix::history::TestHistory>>>)>>;
+pub type HistCache = std::cell::RefCell<Option<((usize, u64, String), std::rc::Rc<Vec<std::rc::Rc<peermatrix::results::history::TestHistory>>>)>>;
 
 /// The same key and `history::runs` worked out from it
 pub type RunsCache = std::cell::RefCell<Option<((usize, u64, String), (usize, Option<f64>))>>;
@@ -239,7 +239,7 @@ impl App {
     pub fn with(suite: Suite, opts: RunOpts, probe: Probe) -> App {
         let im = &suite.images;
         let ids = im.ids();
-        let failing = peermatrix::filter::expand("~failing", &im.alias_map(), &ids).unwrap_or_default();
+        let failing = peermatrix::selection::filter::expand("~failing", &im.alias_map(), &ids).unwrap_or_default();
         // start from the latest version of each family that is not legacy, plus all transports
         let anchors: BTreeSet<String> = model::default_anchors(im).into_iter().collect();
         let items = [ids.clone(), im.all_transports(), im.all_secure(), im.all_muxers()];

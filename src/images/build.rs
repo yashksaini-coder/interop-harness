@@ -7,10 +7,10 @@
 //! Dockerfiles, build contexts, patches and build-args, but without bash, yq or archive zips:
 //! a GitHub source is a shallow `git fetch` of the pinned commit.
 
-use crate::fingerprint::{self, hex, Tree};
-use crate::model::{ImagesFile, Impl};
-use crate::events::{Event, Sink};
-use crate::runner::docker;
+use crate::images::fingerprint::{self, hex, Tree};
+use crate::selection::model::{ImagesFile, Impl};
+use crate::run::events::{Event, Sink};
+use crate::run::runner::docker;
 use anyhow::{anyhow, Context, Result};
 use serde::Serialize;
 use sha2::{Digest, Sha256};

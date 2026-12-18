@@ -1,6 +1,6 @@
 //! Machine budget: how many tests to run at once, and keeping Docker's disk use bounded,
 //! so a full run fits a laptop or small machine (2-4 vCPU, 8-16 GB RAM, a modest disk).
-use crate::runner::docker;
+use crate::run::runner::docker;
 use anyhow::Result;
 use serde::Serialize;
 

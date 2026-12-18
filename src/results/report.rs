@@ -1,5 +1,5 @@
 //! Reporter: results.json (machine) + summary.md (human, failures first, grouped by phase).
-use crate::runner::TestResult;
+use crate::run::runner::TestResult;
 use anyhow::Result;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -88,7 +88,7 @@ pub fn markdown(rep: &RunReport) -> String {
     let mut by_pair: BTreeMap<String, (usize, f64)> = BTreeMap::new();
     for r in rs {
         if let Some(a) = r.attempts.first() {
-            let fam = |id: &str| crate::model::family_version_variant(id).0;
+            let fam = |id: &str| crate::selection::model::family_version_variant(id).0;
             let e = by_pair.entry(format!("{} x {}", fam(&r.planned.test.dialer), fam(&r.planned.test.listener))).or_insert((0, 0.0));
             e.0 += 1;
             e.1 += r.attempts.iter().map(|a| a.total_ms).sum::<f64>() / 1000.0;
@@ -138,7 +138,7 @@ fn uname(flag: &str) -> String {
 /// failures would be wrong.
 pub fn results_yaml(rep: &RunReport, test_pass: &str) -> String {
     let pass = |v: &str| matches!(v, "pass" | "flaky" | "xpass");
-    let ran: Vec<&crate::runner::TestResult> = rep.tests.iter().filter(|t| t.verdict != "not-run").collect();
+    let ran: Vec<&crate::run::runner::TestResult> = rep.tests.iter().filter(|t| t.verdict != "not-run").collect();
     let passed = ran.iter().filter(|t| pass(&t.verdict)).count();
     let mut s = format!(
         "metadata:\n  testPass: {test_pass}\n  startedAt: {}\n  completedAt: {}\n  duration: {}s\n  platform: {}\n  os: {}\n  workerCount: {}\n\nsummary:\n  total: {}\n  passed: {}\n  failed: {}\n\ntests:\n",
@@ -186,9 +186,9 @@ pub fn write_all(dir: &str, rep: &RunReport, test_pass: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::TestCase;
-    use crate::planner::PlannedTest;
-    use crate::runner::{not_run, TestResult};
+    use crate::selection::model::TestCase;
+    use crate::selection::planner::PlannedTest;
+    use crate::run::runner::{not_run, TestResult};
 
     #[test]
     fn a_stopped_run_reports_only_what_ran() {

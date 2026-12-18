@@ -1,8 +1,8 @@
 //! What images this machine has, and where the missing ones would come from. Read with one
 //! `docker images` call, so the TUI can refresh it without stalling. Registry lookups are a
 //! separate, slower step (one HTTP request per image) that callers run in the background.
-use crate::runner::docker;
-use crate::suite::Suite;
+use crate::run::runner::docker;
+use crate::run::suite::Suite;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 

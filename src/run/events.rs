@@ -1,8 +1,8 @@
 //! The core event stream. One run of the pipeline (get images, run tests, write reports) reports
 //! everything it does as `Event`s. The CLI prints them as text or, with `--json`, as one JSON
 //! object per line; the TUI draws them. Neither front end talks to the runner any other way.
-use crate::build::ImageResult;
-use crate::runner::TestResult;
+use crate::images::build::ImageResult;
+use crate::run::runner::TestResult;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
