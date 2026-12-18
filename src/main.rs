@@ -1,9 +1,10 @@
-//! peermatrix: a standalone remake of libp2p unified-testing's transport runner.
-//! Same images.yaml, Dockerfiles and test contract; one Rust binary instead of Bash + yq +
-//! compose; prebuilt images by default; a TUI; and a resource budget sized for a medium VM.
+//! peermatrix: a terminal UI and CLI for libp2p unified-testing's transport tests.
+//! It reads a unified-testing checkout as is (images.yaml, Dockerfiles, the test contract)
+//! and replaces the Bash + yq + compose loop with one Rust binary: prebuilt images by
+//! default, a TUI for picking and watching runs, and a resource budget for small machines.
 mod tui;
 
-use peermatrix_core::{build, doctor, events, expectations, fingerprint, history, model, planner, presets, replay, resources, runner, store, suite};
+use peermatrix::{build, doctor, events, expectations, fingerprint, history, model, planner, presets, replay, resources, runner, store, suite};
 use events::Event;
 
 use anyhow::{Context, Result};
@@ -17,7 +18,7 @@ use std::sync::atomic::AtomicBool;
 use suite::{RepoArgs, RunOpts, Suite};
 
 #[derive(Parser)]
-#[command(name = "peermatrix", version, about = "libp2p interop tests: pick implementations, pull prebuilt images, run, read the verdicts. Run with no command for the TUI.")]
+#[command(name = "peermatrix", version, about = "A terminal UI for libp2p unified-testing: pick implementations, pull prebuilt images, run, read the verdicts. Run with no command for the TUI.")]
 struct Cli {
     #[command(subcommand)]
     cmd: Option<Cmd>,
@@ -286,7 +287,7 @@ fn dispatch(cmd: Cmd) -> Result<()> {
                             eprintln!("preset {name}: {} not in images.yaml any more, skipped", gone.join(", "));
                         }
                         let all_ids = s.images.ids();
-                        let failing = peermatrix_core::filter::expand("~failing", &s.images.alias_map(), &all_ids).unwrap_or_default();
+                        let failing = peermatrix::filter::expand("~failing", &s.images.alias_map(), &all_ids).unwrap_or_default();
                         let (keep, drop): (Vec<_>, Vec<_>) = sel.selected.into_iter().partition(|t| pr.matches(t, &failing));
                         sel.selected = keep;
                         sel.ignored.extend(drop);

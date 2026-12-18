@@ -917,18 +917,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
- "peermatrix-core",
  "ratatui",
- "serde_json",
- "serde_yaml",
-]
-
-[[package]]
-name = "peermatrix-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
  "serde",
  "serde_json",
  "serde_yaml",

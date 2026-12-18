@@ -3,8 +3,8 @@
 //! test's verdict trail, and its runs one by one with the image fingerprints they used.
 //! Actions: rerun the selected test, or every test the filter shows (say, all flaky ones).
 use super::{dim, verdict_style, App};
-use peermatrix_core::history::{self, Kind, Status, TestHistory};
-use peermatrix_core::model::TestCase;
+use peermatrix::history::{self, Kind, Status, TestHistory};
+use peermatrix::model::TestCase;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -47,7 +47,7 @@ pub fn glyph(v: &str) -> &'static str {
 
 /// "12-16 17:09" (UTC)
 fn when(unix: f64) -> String {
-    let s = peermatrix_core::report::iso(unix);
+    let s = peermatrix::report::iso(unix);
     s.get(5..16).map(|x| x.replace('T', " ")).unwrap_or(s)
 }
 

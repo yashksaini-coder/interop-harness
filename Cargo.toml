@@ -1,14 +1,24 @@
-[workspace]
-members = ["crates/peermatrix-core", "crates/peermatrix"]
-resolver = "2"
-
-[workspace.package]
+[package]
+name = "peermatrix"
+description = "A terminal UI for libp2p unified-testing: pick implementations, pull or build their images, run the interop matrix and read the results"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.89"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/yashksaini-coder/interop-harness"
+readme = "README.md"
+keywords = ["libp2p", "interop", "testing", "tui", "docker"]
+categories = ["command-line-utilities", "development-tools::testing"]
+exclude = ["measurements/", "sandbox/", "runs/"]
 
-[workspace.dependencies]
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "peermatrix"
+path = "src/main.rs"
+
+[dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
 serde = { version = "1", features = ["derive"] }
@@ -16,7 +26,6 @@ serde_json = "1"
 serde_yaml = "0.9"
 sha2 = "0.10"
 ratatui = "0.30"
-peermatrix-core = { path = "crates/peermatrix-core" }
 
 [profile.release]
 opt-level = 3

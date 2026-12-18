@@ -2,8 +2,8 @@
 //! Driven only by core events, as `peermatrix run --json` prints them: progress and time left,
 //! verdicts, CPU and memory gauges, what each worker runs now and what is queued, then results.
 use super::{verdict_style, App, Screen};
-use peermatrix_core::events::Event as Ev;
-use peermatrix_core::runner::TestResult;
+use peermatrix::events::Event as Ev;
+use peermatrix::runner::TestResult;
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};

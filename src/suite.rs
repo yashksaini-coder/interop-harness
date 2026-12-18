@@ -40,7 +40,7 @@ pub struct RunOpts {
     /// Output directory (results.yaml, results.json, summary.md, logs/)
     #[arg(long, default_value = "runs/latest")]
     pub out: String,
-    /// Registry holding prebuilt images, e.g. ghcr.io/<owner> or <acct>.dkr.ecr.<region>.amazonaws.com
+    /// Registry holding prebuilt images, e.g. ghcr.io/<owner> or localhost:5000
     #[arg(long, env = "PEERMATRIX_REGISTRY")]
     pub registry: Option<String>,
     /// auto = local, then registry, then build; pull = never build; build = never pull

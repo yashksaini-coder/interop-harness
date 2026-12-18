@@ -3,7 +3,6 @@
 //! either image changes. Each line also carries the run it came from, the test's parts, the
 //! image fingerprints and the attempts, which the matrix (and later the history) screen read.
 //! Lines written before milestone 4 have only key, name, verdict and time; they still load.
-//! Locally a file; on AWS the same lines go to S3 (one object per run) and get merged.
 use crate::model::TestCase;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};

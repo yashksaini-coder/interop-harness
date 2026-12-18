@@ -18,7 +18,7 @@ for, `q` quits. The footer shows the keys for the screen you are on.
 
 ## Keys
 
-Generated from `crates/peermatrix/src/tui/keymap.rs`, the same list the footer and `?` show;
+Generated from `src/tui/keymap.rs`, the same list the footer and `?` show;
 a test fails if this table and the TUI differ.
 
 <!-- keys:start -->
@@ -156,7 +156,7 @@ one taken on older ones. Nothing is overwritten; lines written by milestones 1-3
 Only `peermatrix plan --store` uses it to skip tests; `run` never skips because of it.
 
 Only one long job (a run, a pull, a build or a removal) runs at a time. Screen snapshots are
-tested in `crates/peermatrix/src/tui/snapshots/` (`UPDATE_SNAPSHOTS=1 cargo test` rewrites them).
+tested in `src/tui/snapshots/` (`UPDATE_SNAPSHOTS=1 cargo test` rewrites them).
 Screens from a real terminal are in `measurements/m3-screens/pty/` (home, pick, images on an
 empty machine), `measurements/m4/pty/` (matrix and live run at 2 vCPU / 8 GB) and
 `measurements/m5/pty/` (Failures screen with injected failures), `measurements/m6/pty/`

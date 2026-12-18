@@ -1,8 +1,8 @@
 //! 2 Implementations: families and their versions with badges, transport / secure channel /
 //! muxer filters, and the live test count with a time estimate.
 use super::{dim, dur, App, Screen};
-use peermatrix_core::inventory::Local;
-use peermatrix_core::model::{self, ImagesFile};
+use peermatrix::inventory::Local;
+use peermatrix::model::{self, ImagesFile};
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -70,13 +70,13 @@ impl App {
             .iter()
             .filter(|x| i.contains(&x.dialer) && i.contains(&x.listener) && t.contains(&x.transport))
             .filter(|x| x.secure.as_ref().map(|v| s.contains(v)).unwrap_or(true) && x.muxer.as_ref().map(|v| m.contains(v)).unwrap_or(true))
-            .filter(|x| !self.skip_failing || !peermatrix_core::filter::matches(&x.name, &self.failing))
+            .filter(|x| !self.skip_failing || !peermatrix::filter::matches(&x.name, &self.failing))
             .cloned()
             .collect();
     }
 
     pub fn needed(&self) -> Vec<String> {
-        peermatrix_core::suite::needed(self.tests.iter())
+        peermatrix::suite::needed(self.tests.iter())
     }
 
     /// Seconds per test per worker: from this machine's last run if there is one.
@@ -101,7 +101,7 @@ impl App {
         for (dim, k) in dims {
             if self.on[k].len() < self.items[k].len() {
                 let picked: Vec<String> = self.on[k].iter().cloned().collect();
-                let (sel, ign) = peermatrix_core::filter::exact(&self.items[k], &picked).unwrap_or((picked, vec![]));
+                let (sel, ign) = peermatrix::filter::exact(&self.items[k], &picked).unwrap_or((picked, vec![]));
                 if !sel.is_empty() {
                     c += &format!(" --{dim}-select '{}'", sel.join("|"));
                 }

@@ -2,7 +2,7 @@
 //! terminal and compared with a text snapshot in src/tui/snapshots/. To accept a change on
 //! purpose: `UPDATE_SNAPSHOTS=1 cargo test -p peermatrix`, then review the diff.
 use super::*;
-use peermatrix_core::doctor::{Check, Status};
+use peermatrix::doctor::{Check, Status};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 
@@ -41,7 +41,7 @@ implementations:
 fn suite() -> Suite {
     let images = model::load_images(YAML).unwrap();
     let fps = images.ids().into_iter().enumerate().map(|(n, i)| (i, format!("{n}").repeat(16))).collect();
-    Suite { repo: peermatrix_core::suite::RepoArgs { repo: ".".into(), test_dir: "transport".into(), image_template: "t-{id}".into() }, images, fps }
+    Suite { repo: peermatrix::suite::RepoArgs { repo: ".".into(), test_dir: "transport".into(), image_template: "t-{id}".into() }, images, fps }
 }
 
 fn opts(registry: Option<&str>) -> RunOpts {
@@ -265,7 +265,7 @@ fn images_screen() {
 
 #[test]
 fn images_screen_shows_a_pull_as_it_happens() {
-    use peermatrix_core::build::ImageResult;
+    use peermatrix::build::ImageResult;
     let mut a = app(true);
     key(&mut a, KeyCode::Char('3'));
     // what start_images sets up, without starting Docker work
@@ -295,7 +295,7 @@ fn images_screen_shows_a_pull_as_it_happens() {
 
 #[test]
 fn a_browser_build_shows_progress_after_its_base() {
-    use peermatrix_core::build::ImageResult;
+    use peermatrix::build::ImageResult;
     let mut a = app(true);
     let r = |id: &str| ImageResult { id: id.into(), fingerprint: "f".into(), outcome: "built".into(), seconds: 9.0, size_mb: None, note: None };
     // the Images screen: chromium builds js-v3.x first, then itself
@@ -329,7 +329,7 @@ fn a_late_image_scan_does_not_undo_a_newer_one() {
     a.apply(Msg::Local(2, here));
     let js = |a: &App| a.state("js-v3.x").map(|s| s.local);
     let after_pull = js(&a);
-    assert_eq!(after_pull, Some(peermatrix_core::inventory::Local::Current), "the pull made js-v3.x current");
+    assert_eq!(after_pull, Some(peermatrix::inventory::Local::Current), "the pull made js-v3.x current");
     a.apply(Msg::Local(1, before));
     assert_eq!(js(&a), after_pull, "the older answer is dropped");
 }
@@ -384,10 +384,10 @@ fn keys_and_screens() {
 
 #[test]
 fn run_screen_is_driven_by_core_events() {
-    use peermatrix_core::build::ImageResult;
-    use peermatrix_core::events::TestSummary;
-    use peermatrix_core::planner::PlannedTest;
-    use peermatrix_core::runner::{judge, Attempt};
+    use peermatrix::build::ImageResult;
+    use peermatrix::events::TestSummary;
+    use peermatrix::planner::PlannedTest;
+    use peermatrix::runner::{judge, Attempt};
     let mut a = app(false);
     a.run_tests = a.tests.clone();
     a.screen = Screen::Run;
@@ -508,9 +508,9 @@ fn matrix_screen() {
 /// A run with one hard failure (listen phase, retried), one flaky test, one expected failure
 /// and one pass, with real log files.
 fn failed_run(dir: &std::path::Path) -> Vec<TestResult> {
-    use peermatrix_core::planner::PlannedTest;
-    use peermatrix_core::runner::{judge, Attempt};
-    use peermatrix_core::expectations::Expect;
+    use peermatrix::planner::PlannedTest;
+    use peermatrix::runner::{judge, Attempt};
+    use peermatrix::expectations::Expect;
     std::fs::create_dir_all(dir).unwrap();
     let all = model::enumerate(&suite().images);
     let t = |n: &str| all.iter().find(|t| t.name == n).unwrap().clone();
@@ -599,7 +599,7 @@ fn failures_screen() {
     assert!(render(&a, 140, 34).contains("Expected  to fail (marked in peermatrix on"));
     // a run started from here would plan it as known-fail
     let plan = a.suite.plan(&model::Selection { selected: vec![r.clone()], ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] }, Some(&a.expectations));
-    assert_eq!(plan.tests[0].expect, Some(peermatrix_core::expectations::Expect::KnownFail));
+    assert_eq!(plan.tests[0].expect, Some(peermatrix::expectations::Expect::KnownFail));
     // another key between the two presses cancels; m twice takes the rule out again
     key(&mut a, KeyCode::Char('m'));
     key(&mut a, KeyCode::Char('j'));
@@ -878,7 +878,7 @@ fn a_preset_with_gone_ids_says_so() {
 /// docs/tui.md's keys section is generated from keymap.rs; `UPDATE_SNAPSHOTS=1` rewrites it.
 #[test]
 fn readme_keys_match_the_tui() {
-    let path = format!("{}/../../docs/tui.md", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/docs/tui.md", env!("CARGO_MANIFEST_DIR"));
     let readme = std::fs::read_to_string(&path).unwrap();
     let (start, end) = ("<!-- keys:start -->\n", "<!-- keys:end -->");
     let a = readme.find(start).expect("docs/tui.md has no <!-- keys:start --> marker") + start.len();

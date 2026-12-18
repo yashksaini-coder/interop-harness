@@ -4,9 +4,9 @@
 //! Actions: rerun it, copy a command that reruns it from a shell, mark it as expected to fail
 //! (a known-fail rule in the expectations file, which later runs read).
 use super::{verdict_style, App, Screen};
-use peermatrix_core::expectations::{self, Expect};
-use peermatrix_core::model::TestCase;
-use peermatrix_core::runner::{Attempt, TestResult};
+use peermatrix::expectations::{self, Expect};
+use peermatrix::model::TestCase;
+use peermatrix::runner::{Attempt, TestResult};
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -156,7 +156,7 @@ impl App {
         if let Some(reg) = &o.registry {
             c += &format!(" --registry {}", q(reg));
         }
-        if o.images != peermatrix_core::build::ImageMode::Auto {
+        if o.images != peermatrix::build::ImageMode::Auto {
             c += &format!(" --images {}", format!("{:?}", o.images).to_lowercase());
         }
         c
@@ -214,7 +214,7 @@ impl App {
                     return;
                 }
                 self.fl_confirm = None;
-                let day = peermatrix_core::report::iso(peermatrix_core::store::now()).chars().take(10).collect::<String>();
+                let day = peermatrix::report::iso(peermatrix::store::now()).chars().take(10).collect::<String>();
                 let why = format!("marked in peermatrix on {day}: {verdict}{}", phase.map(|p| format!(" in {p}")).unwrap_or_default());
                 match expectations::append_rule(&path, &expectations::rule_for(&t, expect, &why)) {
                     Ok(e) => {
