@@ -63,7 +63,8 @@ pub enum Msg {
     Removed(Vec<String>),
     Doctor(Report),
     /// The local image list from a rescan, gathered off the UI thread.
-    Local(BTreeMap<String, Option<f64>>),
+    /// A local image scan's answer, with the number of the scan that asked
+    Local(u64, BTreeMap<String, Option<f64>>),
 }
 
 /// What the app starts from: the machine check, the local images and the last run.
@@ -176,6 +177,12 @@ pub struct App {
     pub fl_scroll_max: std::cell::Cell<u16>,
     /// The History screen's summaries and the store they were worked out from
     pub hist_cache: HistCache,
+    /// The store's run count and first run, cached like the histories
+    pub runs_cache: std::cell::RefCell<Option<((usize, u64, String), (usize, Option<f64>))>>,
+    /// Number of the newest local image scan asked for, and of the newest one applied: an
+    /// older answer that arrives late is dropped
+    pub scan_asked: u64,
+    pub scan_applied: u64,
     /// Index into failures::FILTERS
     pub fl_filter: u8,
     /// A mark or unmark waiting for the second m
@@ -302,6 +309,9 @@ impl App {
             fl_scroll: 0,
             fl_scroll_max: std::cell::Cell::new(0),
             hist_cache: Default::default(),
+            runs_cache: Default::default(),
+            scan_asked: 0,
+            scan_applied: 0,
             fl_filter: 0,
             fl_confirm: None,
             expectations,
@@ -333,9 +343,11 @@ impl App {
         match self.fixed_local.clone() {
             Some(l) => self.set_local(&l),
             None => {
+                self.scan_asked += 1;
+                let n = self.scan_asked;
                 let tx = self.tx.clone();
                 std::thread::spawn(move || {
-                    let _ = tx.send(Msg::Local(inventory::local_images()));
+                    let _ = tx.send(Msg::Local(n, inventory::local_images()));
                 });
             }
         }
@@ -410,7 +422,13 @@ impl App {
                 self.rescan();
                 self.recount();
             }
-            Msg::Local(l) => self.set_local(&l),
+            Msg::Local(n, l) => {
+                // a slow scan started before a newer one must not undo the newer answer
+                if n > self.scan_applied {
+                    self.scan_applied = n;
+                    self.set_local(&l);
+                }
+            }
             Msg::Doctor(r) => {
                 if self.opts.workers == 0 {
                     self.budget = r.budget.clone();

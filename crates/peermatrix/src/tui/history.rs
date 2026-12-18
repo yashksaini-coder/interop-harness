@@ -101,6 +101,19 @@ impl App {
         v
     }
 
+    /// `history::runs`, cached the same way.
+    pub fn hist_runs(&self) -> (usize, Option<f64>) {
+        let key = (self.store.all.len(), self.store.all.last().map(|r| r.finished_unix.to_bits()).unwrap_or(0), self.store.path.clone());
+        if let Some((k, v)) = self.runs_cache.borrow().as_ref() {
+            if *k == key {
+                return *v;
+            }
+        }
+        let v = history::runs(&self.store);
+        *self.runs_cache.borrow_mut() = Some((key, v));
+        v
+    }
+
     pub fn hi_list(&self) -> (Vec<Rc<TestHistory>>, usize) {
         let all = self.histories();
         (all.iter().filter(|h| shown(h.status, self.hi_filter)).cloned().collect(), all.len())
@@ -172,7 +185,7 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
         f.render_widget(p, area);
         return;
     }
-    let (runs, first) = history::runs(&app.store);
+    let (runs, first) = app.hist_runs();
     let flaky = app.histories().iter().filter(|h| h.status == Status::Flaky).count();
     let title = format!(
         " {} of {total} tests · {runs} runs since {} · showing: {} (v) · {flaky} flaky ",

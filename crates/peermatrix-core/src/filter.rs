@@ -71,6 +71,10 @@ pub fn select_ignore(names: &[String], select: &[String], ignore: &[String]) -> 
 /// in go into the ignore list. `None` when no such pair exists (a value of `all` that is a
 /// substring of another with the opposite pick on both sides).
 pub fn exact(all: &[String], picked: &[String]) -> Option<(Vec<String>, Vec<String>)> {
+    if picked.is_empty() {
+        // an empty select means "everything", so nothing picked is an ignore of every value
+        return Some((vec![], all.to_vec()));
+    }
     let select: Vec<String> = picked.to_vec();
     let ignore: Vec<String> = all.iter().filter(|v| !picked.contains(v) && matches(v, &select)).cloned().collect();
     let mut got = select_ignore(all, &select, &ignore);
@@ -99,6 +103,8 @@ mod tests {
     }
     #[test]
     fn exact_picks_add_ignores_for_substrings() {
+        let all3: Vec<String> = ["tcp", "ws", "wss"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(exact(&all3, &[]), Some((vec![], all3.clone())), "nothing picked: ignore everything");
         let all: Vec<String> = ["tcp", "ws", "wss", "quic-v1", "webrtc", "webrtc-direct"].iter().map(|s| s.to_string()).collect();
         let v = |x: &[&str]| x.iter().map(|s| s.to_string()).collect::<Vec<String>>();
         assert_eq!(exact(&all, &v(&["ws"])), Some((v(&["ws"]), v(&["wss"]))));

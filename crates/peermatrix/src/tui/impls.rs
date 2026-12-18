@@ -102,7 +102,9 @@ impl App {
             if self.on[k].len() < self.items[k].len() {
                 let picked: Vec<String> = self.on[k].iter().cloned().collect();
                 let (sel, ign) = peermatrix_core::filter::exact(&self.items[k], &picked).unwrap_or((picked, vec![]));
-                c += &format!(" --{dim}-select '{}'", sel.join("|"));
+                if !sel.is_empty() {
+                    c += &format!(" --{dim}-select '{}'", sel.join("|"));
+                }
                 if !ign.is_empty() {
                     c += &format!(" --{dim}-ignore '{}'", ign.join("|"));
                 }

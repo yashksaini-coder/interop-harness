@@ -319,6 +319,22 @@ fn a_browser_build_shows_progress_after_its_base() {
 }
 
 #[test]
+fn a_late_image_scan_does_not_undo_a_newer_one() {
+    let mut a = app(true);
+    let mut here = a.fixed_local.clone().unwrap();
+    here.insert(format!("peermatrix-cache/js-v3.x:{}", "3".repeat(16)), Some(4480.0));
+    let before = a.fixed_local.clone().unwrap();
+    // scan 2 (after a pull) answers first, then scan 1 (started during the pull) arrives
+    a.scan_asked = 2;
+    a.apply(Msg::Local(2, here));
+    let js = |a: &App| a.state("js-v3.x").map(|s| s.local);
+    let after_pull = js(&a);
+    assert_eq!(after_pull, Some(peermatrix_core::inventory::Local::Current), "the pull made js-v3.x current");
+    a.apply(Msg::Local(1, before));
+    assert_eq!(js(&a), after_pull, "the older answer is dropped");
+}
+
+#[test]
 fn one_heavy_job_at_a_time() {
     let mut a = app(true);
     a.running_job = true;

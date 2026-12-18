@@ -19,7 +19,7 @@ Back to the [README](../README.md).
 - Flake rates only count runs on the images of a test's newest run, so after an image change
   a flaky test needs at least two runs on the new images before it shows as flaky again.
 - Result-store lines from before milestone 4 have no run id, so `peermatrix history` and
-  screen 7 group them into runs by time (results less than 10 minutes apart count as one
+  screen 7 group them into runs by time (a result within 10 minutes of the one before joins its
   run). Two runs that close together count as one.
 - `!pat` in `--test-select` and `--test-ignore` works as in unified-testing: it expands to
   every implementation id without `pat`, and keeps a test if any of those is in its name, so

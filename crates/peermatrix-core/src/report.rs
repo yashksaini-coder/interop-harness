@@ -40,8 +40,13 @@ pub fn markdown(rep: &RunReport) -> String {
     let rs = rep.tests;
     let mut s = String::new();
     let bad = ["fail", "timeout", "infra"].iter().map(|v| rep.counts.get(*v).copied().unwrap_or(0)).sum::<usize>();
+    let not_run = rs.iter().filter(|t| t.verdict == "not-run").count();
     s += &format!("# Interop run: {} lane\n\n", rep.lane);
-    s += &format!("{} tests in {:.0} s on {} workers. ", rs.len(), rep.wall_s, rep.workers);
+    if not_run > 0 {
+        s += &format!("Stopped early: {} of {} tests ran in {:.0} s on {} workers, {not_run} never started. ", rs.len() - not_run, rs.len(), rep.wall_s, rep.workers);
+    } else {
+        s += &format!("{} tests in {:.0} s on {} workers. ", rs.len(), rep.wall_s, rep.workers);
+    }
     s += &if bad == 0 { "Nothing new is broken.\n\n".to_string() } else { format!("**{bad} need a look.**\n\n") };
     s += "| Verdict | Tests | Meaning |\n| --- | ---: | --- |\n";
     let meaning = [
@@ -128,10 +133,13 @@ fn uname(flag: &str) -> String {
 
 /// unified-testing's results.yaml, same layout, so its dashboard script and anyone reading
 /// the file keep working. Status is pass|fail as upstream: peermatrix's richer verdict is in
-/// results.json; flaky and xpass count as pass, everything else as fail.
+/// results.json; flaky and xpass count as pass, everything else as fail. Tests that never
+/// started (a run stopped early) are left out: upstream has no such status, and calling them
+/// failures would be wrong.
 pub fn results_yaml(rep: &RunReport, test_pass: &str) -> String {
     let pass = |v: &str| matches!(v, "pass" | "flaky" | "xpass");
-    let passed = rep.tests.iter().filter(|t| pass(&t.verdict)).count();
+    let ran: Vec<&crate::runner::TestResult> = rep.tests.iter().filter(|t| t.verdict != "not-run").collect();
+    let passed = ran.iter().filter(|t| pass(&t.verdict)).count();
     let mut s = format!(
         "metadata:\n  testPass: {test_pass}\n  startedAt: {}\n  completedAt: {}\n  duration: {}s\n  platform: {}\n  os: {}\n  workerCount: {}\n\nsummary:\n  total: {}\n  passed: {}\n  failed: {}\n\ntests:\n",
         iso(rep.started_unix),
@@ -140,11 +148,11 @@ pub fn results_yaml(rep: &RunReport, test_pass: &str) -> String {
         uname("-m"),
         uname("-s"),
         rep.workers,
-        rep.tests.len(),
+        ran.len(),
         passed,
-        rep.tests.len() - passed
+        ran.len() - passed
     );
-    for t in rep.tests {
+    for t in ran {
         let c = &t.planned.test;
         let last = t.attempts.last();
         let dur = last.map(|a| (a.total_ms / 1000.0).round() as u64).unwrap_or(0);
@@ -173,4 +181,27 @@ pub fn write_all(dir: &str, rep: &RunReport, test_pass: &str) -> Result<()> {
     write(dir, rep)?;
     std::fs::write(format!("{dir}/results.yaml"), results_yaml(rep, test_pass))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::TestCase;
+    use crate::planner::PlannedTest;
+    use crate::runner::{not_run, TestResult};
+
+    #[test]
+    fn a_stopped_run_reports_only_what_ran() {
+        let p = |n: &str| PlannedTest { test: TestCase { name: n.into(), dialer: "a".into(), listener: "b".into(), transport: "tcp".into(), secure: None, muxer: None }, expect: None, legacy: None };
+        let ids = BTreeMap::new();
+        let ran = TestResult { verdict: "pass".into(), ..not_run(&p("one"), &ids) };
+        let rs = vec![ran, not_run(&p("two"), &ids), not_run(&p("three"), &ids)];
+        let (counts, failed_by_phase) = counts(&rs);
+        let rep = RunReport { schema: "x", lane: "full".into(), started_unix: 0.0, wall_s: 5.0, workers: 1, host_cpus: 1, counts, failed_by_phase, tests: &rs };
+        let y = results_yaml(&rep, "t");
+        assert!(y.contains("total: 1\n  passed: 1\n  failed: 0"), "{y}");
+        assert!(!y.contains("name: two"), "{y}");
+        let md = markdown(&rep);
+        assert!(md.contains("Stopped early: 1 of 3 tests ran"), "{md}");
+    }
 }

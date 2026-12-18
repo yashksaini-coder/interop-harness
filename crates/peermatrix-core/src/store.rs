@@ -59,11 +59,13 @@ impl StoredResult {
     }
 
     /// True when this result was taken on the images that `fps` describe now.
-    /// Old lines without fingerprints count as current (nothing says otherwise).
+    /// Old lines without fingerprints don't count as current: which images they ran on is
+    /// unknown (History treats them the same way).
     pub fn current(&self, fps: &std::collections::BTreeMap<String, String>) -> bool {
         let same = |id: Option<&String>, fp: &Option<String>| match (id.and_then(|i| fps.get(i)), fp) {
             (Some(now), Some(then)) => now == then,
-            _ => true,
+            (Some(_), None) => false,
+            (None, _) => true,
         };
         let t = self.test.as_ref();
         same(t.map(|t| &t.dialer), &self.dialer_fp) && same(t.map(|t| &t.listener), &self.listener_fp)
