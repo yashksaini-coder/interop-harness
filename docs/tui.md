@@ -24,7 +24,7 @@ a test fails if this table and the TUI differ.
 <!-- keys:start -->
 | Screen | Keys |
 |---|---|
-| Everywhere | `1-7` go to a screen · `?` all keys · `Esc` back · `q` quit · `Ctrl-C` quit now |
+| Everywhere | `1-7` go to a screen · `:` command palette: type to find any action · `?` all keys · `Esc` back · `q` quit · `Ctrl-C` quit now |
 | `1` Home | `Enter` pick implementations · `p` load a preset · `R` rerun the last run's tests · `d` check this machine again |
 | `2` Implementations | `Space` toggle (on a family: all of it) · `Enter` run · `i` get the images this needs · `s` save this pick as a preset · `p` load a preset · `Tab` next list · `h` only images ready here · `l` latest of each family · `a` / `n` all / none · `f` known-failing tests on/off · `↑↓ PgUp PgDn` move |
 | `3` Images | `Space` select · `p` get selected · `s` select what the pick needs · `m` / `n` select all missing / none · `b` build selected from source · `x` remove selected from this machine · `c` look up in the registry · `r` rescan · `↑↓ PgUp PgDn` move |
@@ -33,7 +33,16 @@ a test fails if this table and the TUI differ.
 | `6` Failures | `↑↓` next / previous test · `r` rerun this test · `c` copy a repro command · `m` mark expected to fail (press twice) · `R` rerun every failed test · `Tab` next attempt · `PgUp PgDn J K` scroll the logs · `g` / `G` logs top / end · `v` needs a look / did not pass / all |
 | `7` History | `↑↓ PgUp PgDn` pick a test · `r` rerun it · `R` rerun all shown · `v` filter |
 | Presets list (`p`) | `↑↓` move · `Enter` load the preset into screen 2 · `x` remove it (press twice) · `Esc` / `p` close |
+| Command palette (`:`) | `letters` filter · `↑↓ PgUp PgDn` move · `Enter` do it · `Esc` close |
 <!-- keys:end -->
+
+## Command palette
+
+`:` on any screen, the live run included, opens a box that lists every action of every
+screen, the screens themselves and the saved presets. Type a few words in any order
+(`rescan`, `matrix row`, `preset tcp`) and press Enter: it goes to that screen and presses
+that action's key, so it does exactly what the key does, and the key is shown on the right
+for next time. This screen's actions are listed first. Esc closes it without doing anything.
 
 ## Presets
 

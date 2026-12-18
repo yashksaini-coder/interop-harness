@@ -13,7 +13,7 @@ const fn b(keys: &'static str, what: &'static str) -> Binding {
 
 /// Keys that work on every screen, except while typing a preset name or choosing from the
 /// presets list: those take every key until Enter or Esc.
-pub const GLOBAL: &[Binding] = &[b("1-7", "go to a screen"), b("?", "all keys"), b("Esc", "back"), b("q", "quit"), b("Ctrl-C", "quit now")];
+pub const GLOBAL: &[Binding] = &[b("1-7", "go to a screen"), b(":", "command palette: type to find any action"), b("?", "all keys"), b("Esc", "back"), b("q", "quit"), b("Ctrl-C", "quit now")];
 
 pub const HOME: &[Binding] = &[b("Enter", "pick implementations"), b("p", "load a preset"), b("R", "rerun the last run's tests"), b("d", "check this machine again")];
 
@@ -83,6 +83,23 @@ pub const HISTORY: &[Binding] = &[
     b("v", "filter"),
 ];
 
+/// What each half of a "x / y" binding does, for the `:` palette, which lists one action per
+/// key. A test checks that every such binding is here.
+pub const SPLITS: &[(Screen, &str, [&str; 2])] = &[
+    (Screen::Impls, "a / n", ["select all", "select none"]),
+    (Screen::Images, "m / n", ["select all missing", "select none"]),
+    (Screen::Matrix, "t / T", ["next transport", "previous transport"]),
+    (Screen::Matrix, "r / c", ["run this row", "run this column"]),
+    (Screen::Failures, "g / G", ["logs top", "logs end"]),
+];
+
+pub fn split(s: Screen, keys: &str) -> Option<[&'static str; 2]> {
+    SPLITS.iter().find(|x| x.0 == s && x.1 == keys).map(|x| x.2)
+}
+
+/// Keys while the `:` palette is open.
+pub const PALETTE: &[Binding] = &[b("letters", "filter"), b("↑↓ PgUp PgDn", "move"), b("Enter", "do it"), b("Esc", "close")];
+
 /// Keys while the presets list (p) is open.
 pub const PICKER: &[Binding] = &[b("↑↓", "move"), b("Enter", "load the preset into screen 2"), b("x", "remove it (press twice)"), b("Esc / p", "close")];
 
@@ -142,5 +159,6 @@ pub fn markdown() -> String {
         out += &format!("| `{}` {name} | {} |\n", i + 1, keys(for_screen(*s)));
     }
     out += &format!("| Presets list (`p`) | {} |\n", keys(PICKER));
+    out += &format!("| Command palette (`:`) | {} |\n", keys(PALETTE));
     out
 }

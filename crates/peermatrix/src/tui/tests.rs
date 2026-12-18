@@ -890,3 +890,98 @@ fn readme_keys_match_the_tui() {
     }
     assert_eq!(&readme[a..b], want, "docs/tui.md keys differ from keymap.rs; run with UPDATE_SNAPSHOTS=1");
 }
+
+fn type_in(app: &mut App, s: &str) {
+    for c in s.chars() {
+        key(app, KeyCode::Char(c));
+    }
+}
+
+/// `:` finds an action of another screen by words in any order, goes there and does it.
+#[test]
+fn palette_finds_and_does_an_action() {
+    let mut a = app(true);
+    key(&mut a, KeyCode::Char(':'));
+    assert!(a.palette.is_some());
+    // while it is open, keys type: q does not quit, 3 does not switch screens
+    assert!(key(&mut a, KeyCode::Char('q')));
+    key(&mut a, KeyCode::Backspace);
+    type_in(&mut a, "rescan IMAGES");
+    let ms = a.palette_matches();
+    assert_eq!(ms.len(), 1, "{:?}", ms.iter().map(|c| &c.label).collect::<Vec<_>>());
+    assert_eq!(ms[0].label, "Images: rescan");
+    let t = render(&a, 120, 24);
+    assert!(t.contains(": rescan IMAGES█") && t.contains("Images: rescan"), "{t}");
+    snapshot("palette", &t);
+    assert!(key(&mut a, KeyCode::Enter));
+    assert!(a.palette.is_none());
+    assert_eq!(a.screen, Screen::Images);
+    assert_eq!(a.flash.as_deref(), Some("Looking at local images again"));
+    // Esc from there goes back to where the palette was opened
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.screen, Screen::Home);
+}
+
+#[test]
+fn palette_keys_presets_and_quit() {
+    let mut a = app(true);
+    key(&mut a, KeyCode::Char('2'));
+    // the current screen's actions come first, so an empty palette opens on them
+    key(&mut a, KeyCode::Char(':'));
+    assert!(a.palette_matches()[0].label.starts_with("Implementations: "));
+    // a split binding gives one action per key
+    type_in(&mut a, "select none");
+    let ms = a.palette_matches();
+    assert_eq!(ms[0].label, "Implementations: select none");
+    assert_eq!(ms[0].hint, "n");
+    key(&mut a, KeyCode::Enter);
+    assert!(a.on[0].is_empty());
+    // presets load by name
+    key(&mut a, KeyCode::Char(':'));
+    type_in(&mut a, "preset tcp");
+    key(&mut a, KeyCode::Enter);
+    assert_eq!(a.current_preset(), Some("latest-tcp"));
+    // nothing matching: Enter says so and keeps the app open
+    key(&mut a, KeyCode::Char(':'));
+    type_in(&mut a, "zzz");
+    assert!(a.palette_matches().is_empty());
+    assert!(render(&a, 120, 24).contains("Nothing matches"));
+    assert!(key(&mut a, KeyCode::Enter));
+    assert_eq!(a.flash.as_deref(), Some("Nothing matches that"));
+    // Esc closes without doing anything
+    key(&mut a, KeyCode::Char(':'));
+    type_in(&mut a, "quit");
+    key(&mut a, KeyCode::Esc);
+    assert!(a.palette.is_none());
+    assert_eq!(a.screen, Screen::Impls);
+    // Quit from the palette quits
+    key(&mut a, KeyCode::Char(':'));
+    type_in(&mut a, "quit");
+    assert!(!key(&mut a, KeyCode::Enter));
+}
+
+#[test]
+fn palette_cannot_open_the_live_run_before_a_run() {
+    let mut a = app(true);
+    key(&mut a, KeyCode::Char(':'));
+    type_in(&mut a, "live run follow");
+    key(&mut a, KeyCode::Enter);
+    assert_eq!(a.screen, Screen::Home);
+    assert!(a.flash.as_deref().unwrap().starts_with("No run yet"), "{:?}", a.flash);
+}
+
+/// Every "x / y" binding has its two actions named, and every other single key is offered.
+#[test]
+fn palette_covers_every_key() {
+    for (_, s, _) in keymap::SCREENS {
+        for b in keymap::for_screen(*s) {
+            if b.keys.contains(" / ") {
+                assert!(keymap::split(*s, b.keys).is_some(), "{:?} {} has no entry in keymap::SPLITS", s, b.keys);
+                assert_eq!(palette::actions(*s, b).len(), 2, "{:?} {}", s, b.keys);
+            }
+        }
+    }
+    for (s, keys, _) in keymap::SPLITS {
+        assert!(keymap::for_screen(*s).iter().any(|b| b.keys == *keys), "SPLITS has {s:?} {keys}, which the keymap no longer has");
+    }
+}

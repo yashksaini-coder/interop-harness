@@ -2,8 +2,6 @@
 
 Back to the [README](../README.md).
 
-- The command palette (`:` on every screen in the design) is not built; `?` and the footer
-  list the keys instead.
 - Presets save a pick, not a run's settings (workers, timeout, registry, image mode).
 - The Failures screen was checked with injected failures (`measurements/m5/`); the matrix's
   failure cells and `f` (rerun failed) only with fixture data.

@@ -9,22 +9,22 @@
 └───────────────────│                                                                              │───────────────────┘
 ┌ Last run ─────────│Everywhere                                                                    │───────────────────┐
 │2026-12-16 16:00:00│  1-7           go to a screen                                                │                   │
-│fail 2  pass 187   │  ?             all keys                                                      │                   │
-│Results in runs/lat│  Esc           back                                                          │                   │
-│R runs the same tes│  q             quit                                                          │                   │
-│                   │  Ctrl-C        quit now                                                      │                   │
-└───────────────────│                                                                              │───────────────────┘
-┌ Checks ───────────│Screens                                                                       │───────────────────┐
-│ok   docker       s│  1 Home            is this machine ready, the last run, start here           │                   │
-│ok   git          g│  2 Implementations pick what to test, see the count, save or load a preset   │                   │
-│warn patch        n│  3 Images          which images are here, get or build them                  │                   │
-│ok   budget       2│  4 Matrix          dialer × listener grid from stored results                │                   │
-│ok   disk         4│  5 Live run        the run as it goes, per test and per worker               │                   │
-│ok   registry     l│  6 Failures        why each test failed, logs, rerun, copy a repro           │                   │
+│fail 2  pass 187   │  :             command palette: type to find any action                      │                   │
+│Results in runs/lat│  ?             all keys                                                      │                   │
+│R runs the same tes│  Esc           back                                                          │                   │
+│                   │  q             quit                                                          │                   │
+└───────────────────│  Ctrl-C        quit now                                                      │───────────────────┘
+┌ Checks ───────────│                                                                              │───────────────────┐
+│ok   docker       s│Screens                                                                       │                   │
+│ok   git          g│  1 Home            is this machine ready, the last run, start here           │                   │
+│warn patch        n│  2 Implementations pick what to test, see the count, save or load a preset   │                   │
+│ok   budget       2│  3 Images          which images are here, get or build them                  │                   │
+│ok   disk         4│  4 Matrix          dialer × listener grid from stored results                │                   │
+│ok   registry     l│  5 Live run        the run as it goes, per test and per worker               │                   │
+│                   │  6 Failures        why each test failed, logs, rerun, copy a repro           │                   │
 │                   │  7 History         results across runs, flaky and newly broken tests         │                   │
 │                   │                                                                              │                   │
 │                   │Any key closes this. docs/tui.md has a walkthrough.                           │                   │
-│                   └──────────────────────────────────────────────────────────────────────────────┘                   │
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+└───────────────────└──────────────────────────────────────────────────────────────────────────────┘───────────────────┘
 Enter pick implementations · p load a preset · R rerun the last run's tests · d check this machine again  ·  ? all keys
 · q quit

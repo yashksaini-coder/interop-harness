@@ -11,6 +11,7 @@ mod images;
 mod impls;
 pub mod keymap;
 mod matrix;
+mod palette;
 mod presets;
 mod run;
 
@@ -206,6 +207,8 @@ pub struct App {
     pub picker: Option<presets::Picker>,
     /// The name being typed for a new preset (s on screen 2)
     pub prompt: Option<String>,
+    /// The open `:` command palette
+    pub palette: Option<palette::Palette>,
 }
 
 /// The tests in a run's results.json (empty when there is none).
@@ -324,6 +327,7 @@ impl App {
             hi_filter: 0,
             presets,
             picker: None,
+            palette: None,
             prompt: None,
         };
         a.recount();
@@ -573,10 +577,17 @@ impl App {
             self.key_picker(code);
             return true;
         }
+        if self.palette.is_some() {
+            return self.key_palette(code);
+        }
         // Global keys first. The run screen keeps q and Esc for stopping the run.
         match code {
             KeyCode::Char('?') => {
                 self.help = true;
+                return true;
+            }
+            KeyCode::Char(':') => {
+                self.open_palette();
                 return true;
             }
             KeyCode::Char(c @ '1'..='7') => {
@@ -683,6 +694,7 @@ pub fn draw(f: &mut Frame, app: &App) {
     };
     f.render_widget(Paragraph::new(foot).wrap(Wrap { trim: true }), rows[2]);
     presets::draw_picker(f, app);
+    palette::draw(f, app);
     if app.help {
         draw_help(f, app);
     }
