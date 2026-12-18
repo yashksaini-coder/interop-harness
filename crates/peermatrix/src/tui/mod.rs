@@ -84,6 +84,9 @@ pub struct Probe {
 /// (store length, newest line's finish time, store path) and the histories worked out from it
 pub type HistCache = std::cell::RefCell<Option<((usize, u64, String), std::rc::Rc<Vec<std::rc::Rc<peermatrix_core::history::TestHistory>>>)>>;
 
+/// The same key and `history::runs` worked out from it
+pub type RunsCache = std::cell::RefCell<Option<((usize, u64, String), (usize, Option<f64>))>>;
+
 /// Progress of the image job started on the images screen.
 #[derive(Default)]
 pub struct ImageJob {
@@ -178,7 +181,7 @@ pub struct App {
     /// The History screen's summaries and the store they were worked out from
     pub hist_cache: HistCache,
     /// The store's run count and first run, cached like the histories
-    pub runs_cache: std::cell::RefCell<Option<((usize, u64, String), (usize, Option<f64>))>>,
+    pub runs_cache: RunsCache,
     /// Number of the newest local image scan asked for, and of the newest one applied: an
     /// older answer that arrives late is dropped
     pub scan_asked: u64,
