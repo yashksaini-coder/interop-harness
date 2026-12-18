@@ -18,7 +18,7 @@ use std::sync::atomic::AtomicBool;
 use suite::{RepoArgs, RunOpts, Suite};
 
 #[derive(Parser)]
-#[command(name = "peermatrix", version, about = "A terminal UI for libp2p unified-testing: pick implementations, pull prebuilt images, run, read the verdicts. Run with no command for the TUI.")]
+#[command(name = "peermatrix", version, about = "A terminal UI for libp2p unified-testing: pick implementations, get their images, run, read the verdicts. Run with no command for the TUI.")]
 struct Cli {
     #[command(subcommand)]
     cmd: Option<Cmd>,

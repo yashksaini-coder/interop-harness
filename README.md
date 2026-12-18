@@ -1,16 +1,19 @@
 # peermatrix
 
 A terminal UI for [libp2p/unified-testing](https://github.com/libp2p/unified-testing), written
-in Rust. Point it at your unified-testing checkout, pick the implementations you care about,
-and watch the interop tests run, without learning the Bash scripts, yq filters and compose
-files first.
+in Rust. unified-testing checks that libp2p implementations (go, rust, js, nim and others)
+can talk to each other: every dialer x listener pair, over each transport, encryption and
+muxer they share, each side in its own Docker container. peermatrix lets you point at a
+unified-testing checkout, pick the implementations you care about, and watch those tests
+run, without learning the Bash scripts, yq filters and compose files first.
 
 - **Nothing to migrate:** it reads `images.yaml`, `images/<impl>/` and `lib/redis-proxy` from
   the checkout as they are. Adding an implementation works the same as upstream.
 - **Same results:** same test contract, same `results.yaml`, same test list for the same
   flags (checked on 12 filter sets).
-- **Light on your machine:** prebuilt images are pulled by fingerprint and built only when
-  missing. 189 tests took 332 s on 2 vCPU / 8 GB, against 681 s for unified-testing's `run.sh`.
+- **Light on your machine:** 189 tests took 392 s on 2 vCPU / 8 GB, against 681 s for
+  unified-testing's `run.sh` on the same machine. Images are kept by content fingerprint,
+  so an image is built once and only rebuilt when its source changes.
 - **Results that stay:** every test result is kept, so you can see flaky, broken and fixed
   tests across runs.
 
@@ -23,11 +26,16 @@ Needs Linux (or WSL2), Rust 1.89+, Docker, and `git` and `patch` to build images
 ```sh
 git clone https://github.com/libp2p/unified-testing
 git clone https://github.com/yashksaini-coder/interop-harness
-cd interop-harness && cargo build --release
-cd ../unified-testing
-../interop-harness/target/release/peermatrix doctor   # checks docker, disk, CPU and memory
-../interop-harness/target/release/peermatrix          # opens the TUI
+cargo install --path interop-harness   # puts peermatrix in ~/.cargo/bin
+cd unified-testing
+peermatrix doctor   # checks docker, disk, CPU and memory
+peermatrix          # opens the TUI
 ```
+
+Images: with no registry set, peermatrix builds each image you pick from source the first
+time (a few minutes per image; every image in `images.yaml` would need 50-70 GB of disk), then
+reuses it. With a registry (`--registry` or `PEERMATRIX_REGISTRY`) it pulls what is there and
+`--push` shares what it built. Start with a pick of two or three implementations.
 
 In the TUI, `2` picks implementations, `i` gets their images, `Enter` runs, `6` shows what
 failed and `7` shows history. `?` lists the keys on any screen and `:` finds any action by

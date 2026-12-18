@@ -1,6 +1,6 @@
 [package]
 name = "peermatrix"
-description = "A terminal UI for libp2p unified-testing: pick implementations, pull or build their images, run the interop matrix and read the results"
+description = "A terminal UI for libp2p unified-testing: pick implementations, get their images, run the interop matrix and read the results"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"
