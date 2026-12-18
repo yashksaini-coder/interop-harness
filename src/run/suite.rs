@@ -5,7 +5,7 @@ use crate::selection::expectations::{Expect, Expectations};
 use crate::images::fingerprint::Tree;
 use crate::selection::model::{self, ImagesFile, Selection, TestCase};
 use crate::selection::planner::{Plan, PlannedTest};
-use crate::results::report;
+use crate::results::{export, measurements, report};
 use crate::run::resources::{self, Budget};
 use crate::run::events::{self, Event, Level, Sink};
 use crate::run::runner::{self, RunConfig};
@@ -37,9 +37,16 @@ pub struct RunOpts {
     /// Reruns of a failed test (a pass on rerun is reported as flaky)
     #[arg(long, default_value_t = 1)]
     pub retries: u32,
-    /// Output directory (results.yaml, results.json, summary.md, logs/)
+    /// Output folder: report.html, results.json, measurements.json, results.yaml, summary.md, logs/
     #[arg(long, default_value = "runs/latest")]
     pub out: String,
+    /// Where a copy of each run's report and results is kept, one folder per run
+    /// (default: `archive` next to --out, so runs/archive)
+    #[arg(long)]
+    pub archive: Option<String>,
+    /// How many runs to keep in the archive; the oldest go first (0 keeps all)
+    #[arg(long, default_value_t = 30)]
+    pub keep_runs: usize,
     /// Registry holding prebuilt images, e.g. ghcr.io/<owner> or localhost:5000
     #[arg(long, env = "PEERMATRIX_REGISTRY")]
     pub registry: Option<String>,
@@ -179,7 +186,7 @@ impl Suite {
                 // stopped while images were coming: no test ran, so keep the last report
                 anyhow::bail!("stopped before any test ran");
             }
-            self.execute(o, plan, budget, sink, cancel)
+            self.execute(o, plan, budget, Some(&rep), sink, cancel)
         });
         match r {
             Ok(code) => code,
@@ -206,13 +213,23 @@ impl Suite {
 
     /// Run a plan whose images are in place, write every report and send `RunFinished`.
     /// Returns the CI exit code.
-    pub fn execute(&self, o: &RunOpts, plan: &Plan, budget: &Budget, sink: Sink, cancel: &AtomicBool) -> Result<i32> {
+    pub fn execute(&self, o: &RunOpts, plan: &Plan, budget: &Budget, images: Option<&BuildReport>, sink: Sink, cancel: &AtomicBool) -> Result<i32> {
         std::fs::create_dir_all(&o.out)?;
         let cfg = self.run_config(o, budget);
         let image_ids = runner::image_ids(&self.repo.image_template, &plan.images_needed);
         let started = crate::results::store::now();
         let t0 = std::time::Instant::now();
-        let results = runner::run_plan(&cfg, plan, &image_ids, sink, cancel)?;
+        // keep the machine-load samples for measurements.json as they pass by
+        let samples = std::sync::Mutex::new(Vec::new());
+        let mem_total = std::sync::atomic::AtomicU64::new(0);
+        let keep = |e: Event| {
+            if let Event::Resources { elapsed_s, cpu_pct, mem_used_mb, mem_total_mb, running, done, .. } = &e {
+                samples.lock().unwrap().push(measurements::Sample { elapsed_s: *elapsed_s, cpu_pct: *cpu_pct, mem_used_mb: *mem_used_mb, running: *running, done: *done });
+                mem_total.store(*mem_total_mb, std::sync::atomic::Ordering::Relaxed);
+            }
+            sink(e)
+        };
+        let results = runner::run_plan(&cfg, plan, &image_ids, &keep, cancel)?;
         let wall = t0.elapsed().as_secs_f64();
         let (counts, by_phase) = report::counts(&results);
         let rep = report::RunReport {
@@ -227,7 +244,14 @@ impl Suite {
             tests: &results,
         };
         let pass_name = format!("{}-{}", self.repo.test_dir, started as u64);
-        report::write_all(&o.out, &rep, &pass_name)?;
+        let cancelled = cancel.load(std::sync::atomic::Ordering::Relaxed);
+        let m = measurements::build(&rep, cancelled, images.map(measurements::Images::from_build), samples.into_inner().unwrap(), mem_total.into_inner());
+        export::write_run(&o.out, &rep, &pass_name, &m)?;
+        let archive = o.archive.clone().unwrap_or_else(|| export::default_archive(&o.out));
+        match export::archive(&o.out, &archive, &m.run_id, o.keep_runs) {
+            Ok(dir) => sink(Event::log(Level::Info, format!("report kept in {dir}"))),
+            Err(e) => sink(Event::log(Level::Warn, format!("could not keep a copy in {archive}: {e:#}"))),
+        }
         if !o.no_store {
             let sp = o.store.clone().unwrap_or_else(crate::results::store::default_path);
             let st = crate::results::store::ResultStore::open(&sp)?;
@@ -239,7 +263,6 @@ impl Suite {
         if o.prune_after {
             let _ = resources::prune(&self.repo.image_template, &[], &self.fps, None);
         }
-        let cancelled = cancel.load(std::sync::atomic::Ordering::Relaxed);
         let exit_code = if cancelled { 130 } else { events::exit_code(&counts) };
         sink(Event::RunFinished { wall_s: wall, counts, failed_by_phase: by_phase, out_dir: o.out.clone(), cancelled, exit_code });
         Ok(exit_code)

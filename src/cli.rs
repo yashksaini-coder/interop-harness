@@ -1,7 +1,7 @@
 //! The command line: clap definitions and what each command does. No command opens the TUI.
 use crate::tui;
 use peermatrix::images::{build, fingerprint};
-use peermatrix::results::{history, store};
+use peermatrix::results::{export, history, store};
 use peermatrix::run::{doctor, events, resources, runner, suite};
 use peermatrix::selection::{expectations, model, planner, presets, replay};
 use events::Event;
@@ -180,6 +180,21 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// A run's report: write report.html again, open it, or list the runs kept in the archive
+    Report {
+        /// Run folder: --out of the run, or a folder in the archive
+        #[arg(default_value = "runs/latest")]
+        dir: String,
+        /// Open report.html in the browser
+        #[arg(long)]
+        open: bool,
+        /// List the runs kept in the archive, newest first
+        #[arg(long)]
+        list: bool,
+        /// Archive to list (default: `archive` next to the run folder, so runs/archive)
+        #[arg(long)]
+        archive: Option<String>,
+    },
     /// Compare unified-testing's PR selection with peermatrix's over past commits
     Replay {
         #[command(flatten)]
@@ -225,7 +240,8 @@ fn print_text(e: Event) {
         Event::RunFinished { wall_s, counts, out_dir, cancelled, .. } => {
             let n: usize = counts.values().sum();
             println!("{n} tests in {wall_s:.1} s: {counts:?}{}", if cancelled { " (cancelled)" } else { "" });
-            println!("results: {out_dir}/results.yaml  summary: {out_dir}/summary.md");
+            println!("report: {out_dir}/report.html");
+            println!("data:   {out_dir}/results.json  {out_dir}/measurements.json");
         }
         Event::Failed { message } => eprintln!("error: {message}"),
     }
@@ -521,6 +537,25 @@ fn dispatch(cmd: Cmd) -> Result<()> {
             }
             if hs.is_empty() {
                 println!("nothing {}", if flaky { "flaky" } else { "needs a look (--all shows every test)" });
+            }
+        }
+        Cmd::Report { dir, open, list, archive } => {
+            let dir = dir.trim_end_matches('/').to_string();
+            if list {
+                let archive = archive.unwrap_or_else(|| export::default_archive(&dir));
+                let runs = export::list(&archive);
+                if runs.is_empty() {
+                    println!("no runs kept in {archive}");
+                }
+                for r in &runs {
+                    println!("{}  {:>5} tests  {:>5} passed  {:>4} need a look  {:>7.0} s  {}/report.html", r.id, r.tests, r.passed, r.look, r.wall_s, r.dir);
+                }
+                return Ok(());
+            }
+            let path = export::rewrite(&dir)?;
+            println!("{path}");
+            if open {
+                export::open(&path)?;
             }
         }
         Cmd::Replay { r, since, out } => {

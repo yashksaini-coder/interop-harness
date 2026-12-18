@@ -101,6 +101,7 @@ impl App {
                 self.run_cursor = self.run_cursor.saturating_sub(15)
             }
             KeyCode::Char('F') => self.follow = true,
+            KeyCode::Char('o') => self.open_report(),
             KeyCode::Char('x') => {
                 // jump to the next test that did not pass
                 let bad = |r: &TestResult| !matches!(r.verdict.as_str(), "pass" | "known-fail");

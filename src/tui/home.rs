@@ -24,6 +24,7 @@ impl App {
         match code {
             KeyCode::Enter => self.go(Screen::Impls),
             KeyCode::Char('p') => self.open_presets(),
+            KeyCode::Char('o') => self.open_report(),
             KeyCode::Char('R') => match &self.last {
                 Some(l) if !l.tests.is_empty() => {
                     let names: BTreeSet<&str> = l.tests.iter().map(|s| s.as_str()).collect();
@@ -45,6 +46,27 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// `o` on Home and Live run: the last run's report.html in the browser. A run from before
+    /// reports existed gets one written from its results.json first.
+    pub(super) fn open_report(&mut self) {
+        if self.running_job {
+            self.flash = Some("The report is written when the run finishes".into());
+            return;
+        }
+        let dir = self.opts.out.trim_end_matches('/').to_string();
+        let path = format!("{dir}/report.html");
+        if !std::path::Path::new(&path).exists() {
+            if let Err(e) = peermatrix::results::export::rewrite(&dir) {
+                self.flash = Some(format!("No report yet: {e:#}"));
+                return;
+            }
+        }
+        self.flash = Some(match (self.open_file)(&path) {
+            Ok(()) => format!("Opened {path} in the browser"),
+            Err(e) => format!("{e:#}"),
+        });
     }
 }
 

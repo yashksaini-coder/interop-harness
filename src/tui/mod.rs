@@ -149,6 +149,8 @@ pub struct App {
     pub mx_all: bool,
     // run
     pub running_job: bool,
+    /// Opens a file in the browser (`o`); tests swap it for one that only records the path
+    pub open_file: fn(&str) -> anyhow::Result<()>,
     /// The run's thread, joined on quit so started tests clean up their containers and save
     pub run_thread: Option<std::thread::JoinHandle<()>>,
     cancel: Arc<AtomicBool>,
@@ -293,6 +295,7 @@ impl App {
             mx_marked: BTreeSet::new(),
             mx_all: false,
             running_job: false,
+            open_file: peermatrix::results::export::open,
             run_thread: None,
             cancel: Arc::new(AtomicBool::new(false)),
             phase: String::new(),

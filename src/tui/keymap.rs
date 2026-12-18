@@ -15,7 +15,7 @@ const fn b(keys: &'static str, what: &'static str) -> Binding {
 /// presets list: those take every key until Enter or Esc.
 pub const GLOBAL: &[Binding] = &[b("1-7", "go to a screen"), b(":", "command palette: type to find any action"), b("?", "all keys"), b("Esc", "back"), b("q", "quit"), b("Ctrl-C", "quit now")];
 
-pub const HOME: &[Binding] = &[b("Enter", "pick implementations"), b("p", "load a preset"), b("R", "rerun the last run's tests"), b("d", "check this machine again")];
+pub const HOME: &[Binding] = &[b("Enter", "pick implementations"), b("p", "load a preset"), b("R", "rerun the last run's tests"), b("d", "check this machine again"), b("o", "open the last run's report in the browser")];
 
 // Most used first: the footer shows as many as fit, `?` shows all.
 pub const IMPLS: &[Binding] = &[
@@ -61,6 +61,7 @@ pub const RUN: &[Binding] = &[
     b("Enter", "details and logs"),
     b("f", "rerun the failed tests"),
     b("F", "follow"),
+    b("o", "open the report (after the run)"),
     b("q", "stop the run / back"),
 ];
 

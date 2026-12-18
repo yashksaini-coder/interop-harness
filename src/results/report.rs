@@ -1,4 +1,6 @@
-//! Reporter: results.json (machine) + summary.md (human, failures first, grouped by phase).
+//! results.json (every test and attempt), summary.md (failures first, grouped by phase) and
+//! unified-testing's results.yaml. report.html and measurements.json are in `html` and
+//! `measurements`; `export` writes them all.
 use crate::run::runner::TestResult;
 use anyhow::Result;
 use serde::Serialize;
@@ -6,7 +8,7 @@ use std::collections::BTreeMap;
 
 #[derive(Serialize)]
 pub struct RunReport<'a> {
-    pub schema: &'static str,
+    pub schema: &'a str,
     pub lane: String,
     pub started_unix: f64,
     pub wall_s: f64,

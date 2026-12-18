@@ -972,3 +972,30 @@ fn palette_covers_every_key() {
         assert!(keymap::for_screen(*s).iter().any(|b| b.keys == *keys), "SPLITS has {s:?} {keys}, which the keymap no longer has");
     }
 }
+
+#[test]
+fn o_opens_the_last_report() {
+    let dir = std::env::temp_dir().join(format!("peermatrix-tui-open-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut a = app(false);
+    a.opts.out = dir.to_string_lossy().into_owned();
+    a.open_file = |_| Ok(());
+    // nothing there yet
+    key(&mut a, KeyCode::Char('o'));
+    assert!(a.flash.as_deref().unwrap().starts_with("No report yet"), "{:?}", a.flash);
+    // a run from before reports: the page is written from results.json, then opened
+    std::fs::write(dir.join("results.json"), r#"{"schema":"peermatrix/results/v1","lane":"full","started_unix":0,"wall_s":1,"workers":1,"host_cpus":1,"tests":[]}"#).unwrap();
+    key(&mut a, KeyCode::Char('o'));
+    assert!(a.flash.as_deref().unwrap().starts_with("Opened"), "{:?}", a.flash);
+    assert!(dir.join("report.html").exists());
+    // the browser could not start
+    a.open_file = |_| anyhow::bail!("could not start xdg-open");
+    key(&mut a, KeyCode::Char('o'));
+    assert_eq!(a.flash.as_deref(), Some("could not start xdg-open"));
+    // during a run there is no report yet
+    a.running_job = true;
+    key(&mut a, KeyCode::Char('o'));
+    assert!(a.flash.as_deref().unwrap().contains("when the run finishes"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
