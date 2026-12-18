@@ -131,7 +131,6 @@ pub fn remove(suite: &Suite, ids: &[String]) -> Vec<String> {
             }
         }
     }
-    let _ = docker(&["image", "prune", "-f"]);
     gone
 }
 

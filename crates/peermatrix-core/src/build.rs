@@ -93,9 +93,32 @@ fn tag(src: &str, dst: &str) -> Result<()> {
     Ok(())
 }
 
+/// An images.yaml value that becomes part of a path on this machine: letters, digits, `-_.`,
+/// never `.` or `..`, so a value can't point outside the cache or work directory.
+fn check_path_part(v: &str, what: &str) -> Result<()> {
+    if v.is_empty() || v == "." || v == ".." || !v.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
+        return Err(anyhow!("{what} {v:?} is not allowed (letters, digits, - _ . only)"));
+    }
+    Ok(())
+}
+
+/// Removes a temporary work copy when the build ends, also when it ends early with an error.
+struct WorkDir(Option<std::path::PathBuf>);
+impl Drop for WorkDir {
+    fn drop(&mut self) {
+        if let Some(w) = self.0.take() {
+            let _ = std::fs::remove_dir_all(w);
+        }
+    }
+}
+
 /// Where `peermatrix` keeps fetched sources (one clean checkout per repo@commit).
 pub fn default_cache_dir() -> String {
     if let Ok(d) = std::env::var("PEERMATRIX_CACHE") {
+        return d;
+    }
+    if let Ok(d) = std::env::var("IDESK_CACHE") {
+        eprintln!("warning: IDESK_CACHE is the old name; set PEERMATRIX_CACHE instead");
         return d;
     }
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
@@ -113,6 +136,16 @@ fn sh(cmd: &mut Command, log: &std::fs::File, what: &str) -> Result<()> {
 /// Fetch exactly one commit of a GitHub repo (shallow), with submodules when asked.
 /// Replaces unified-testing's archive-zip download + unzip (and its git-clone path for submodules).
 fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, log: &std::fs::File) -> Result<std::path::PathBuf> {
+    match repo.split_once('/') {
+        Some((owner, name)) => {
+            check_path_part(owner, "source.repo owner")?;
+            check_path_part(name, "source.repo name")?;
+        }
+        None => return Err(anyhow!("source.repo {repo:?} should be owner/name")),
+    }
+    if !(7..=40).contains(&commit.len()) || !commit.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(anyhow!("source.commit {commit:?} should be a 7 to 40 character hex commit id"));
+    }
     let dir = std::path::PathBuf::from(format!("{}/src/{}-{}", cfg.cache_dir, repo.replace('/', "_"), commit));
     if dir.join(".peermatrix-complete").exists() {
         return Ok(dir);
@@ -168,13 +201,14 @@ fn apply_patch(cfg: &BuildConfig, i: &Impl, target: &std::path::Path, log: &std:
 
 /// Native build with the same inputs and build-args as unified-testing's build-single-image.sh.
 fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
+    check_path_part(&i.id, "implementation id")?;
     std::fs::create_dir_all(format!("{}/logs", cfg.out_dir))?;
     let log = std::fs::File::create(format!("{}/logs/{}.build.log", cfg.out_dir, i.id))?;
     let name = cfg.image_template.replace("{id}", &i.id);
     let host_os = std::env::var("HOST_OS").unwrap_or_else(|_| "linux".into());
     let test_dir = std::fs::canonicalize(format!("{}/{}", cfg.repo, cfg.test_dir))?;
     let has_patch = i.src("patchFile").map(|p| !p.is_empty()).unwrap_or(false);
-    let mut work = None;
+    let mut work = WorkDir(None);
     let (dockerfile, context, extra): (std::path::PathBuf, std::path::PathBuf, Vec<String>) = match i.source_type().as_str() {
         "github" => {
             let repo = i.src("repo").ok_or_else(|| anyhow!("{}: source.repo missing", i.id))?;
@@ -183,7 +217,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let mut root = fetch_github(cfg, &repo, &commit, subs, &log)?;
             if has_patch {
                 root = temp_copy(&root, &cfg.out_dir, &i.id)?;
-                work = Some(root.clone());
+                work.0 = Some(root.clone());
             }
             let bc = i.src("buildContext").unwrap_or_else(|| ".".into());
             let ctx = if bc == "." { root.clone() } else { root.join(&bc) };
@@ -197,7 +231,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let mut ctx = test_dir.join(&p);
             if has_patch {
                 ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
-                work = Some(ctx.clone());
+                work.0 = Some(ctx.clone());
                 apply_patch(cfg, i, &ctx, &log)?;
             }
             (ctx.join(df), ctx, vec![])
@@ -211,7 +245,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let mut dfp = test_dir.join(&df);
             if has_patch {
                 ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
-                work = Some(ctx.clone());
+                work.0 = Some(ctx.clone());
                 dfp = ctx.join(std::path::Path::new(&df).file_name().unwrap());
                 apply_patch(cfg, i, &ctx, &log)?;
             }
@@ -226,9 +260,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
     }
     c.arg("-t").arg(&name).arg(&context);
     let r = sh(&mut c, &log, &format!("docker build {}", i.id));
-    if let Some(w) = work {
-        let _ = std::fs::remove_dir_all(w);
-    }
+    drop(work);
     r.map_err(|e| anyhow!("{e}, see {}/logs/{}.build.log", cfg.out_dir, i.id))
 }
 
@@ -279,7 +311,12 @@ fn ensure_one(cx: &mut Ctx, id: &str) -> Result<()> {
         }
         if cfg.dry_run { "would-use-cache" } else { "local-hit" }
     } else if cfg.dry_run {
-        if remote.is_some() && cfg.mode != ImageMode::Build { "would-pull-or-build" } else { "would-build" }
+        match (cfg.mode, remote.is_some()) {
+            (ImageMode::Pull, true) => "would-pull",
+            (ImageMode::Pull, false) => "missing",
+            (ImageMode::Auto, true) => "would-pull-or-build",
+            _ => "would-build",
+        }
     } else if cfg.mode != ImageMode::Build && remote.as_ref().map(|r| pull(r)).unwrap_or(false) {
         let r = remote.as_ref().unwrap();
         tag(r, &local)?;
@@ -408,4 +445,19 @@ fn ensure_proxy(cfg: &BuildConfig) -> Result<ImageResult> {
     };
     let secs = t.elapsed().as_secs_f64();
     Ok(ImageResult { id: "redis-proxy".into(), fingerprint: fp, outcome: outcome.into(), seconds: secs, size_mb: if cfg.dry_run { None } else { size_mb(PROXY_IMAGE) }, note })
+}
+
+#[cfg(test)]
+mod path_part_tests {
+    use super::check_path_part;
+
+    #[test]
+    fn path_parts_cannot_leave_the_cache() {
+        for ok in ["go-v0.45", "js_v3.x", "rust-libp2p", "a1b2c3d"] {
+            assert!(check_path_part(ok, "id").is_ok(), "{ok}");
+        }
+        for bad in ["", ".", "..", "../x", "a/b", "a b", "a\\b", "x;rm"] {
+            assert!(check_path_part(bad, "id").is_err(), "{bad}");
+        }
+    }
 }

@@ -4,6 +4,7 @@
 # it writes unified's lists to /tmp/parity/ut.N.
 UT=${UT:-/home/user/src/unified-testing}
 PM=${PM:-$(dirname "$0")/../../target/release/peermatrix}
+mkdir -p /tmp/parity
 n=0
 while IFS= read -r line; do
   [ -z "$line" ] && continue
@@ -13,4 +14,4 @@ while IFS= read -r line; do
   a=$(wc -l < /tmp/parity/ut.$n); b=$(wc -l < /tmp/parity/pm.$n)
   if cmp -s /tmp/parity/ut.$n /tmp/parity/pm.$n; then r=SAME; else r=DIFF; fi
   echo "$r unified=$a peermatrix=$b  flags: $line"
-done < "${CASES:-/tmp/parity/cases.txt}"
+done < "${CASES:-$(dirname "$0")/cases.txt}"

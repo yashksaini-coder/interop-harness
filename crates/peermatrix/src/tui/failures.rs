@@ -58,8 +58,10 @@ fn read_log(path: &str, n: usize) -> Vec<String> {
     if path.is_empty() {
         return vec!["(no log: the test did not start a container)".into()];
     }
-    match std::fs::read_to_string(path) {
-        Ok(s) => {
+    // Lossy: one bad byte in a container's output must not hide the whole log.
+    match std::fs::read(path) {
+        Ok(b) => {
+            let s = String::from_utf8_lossy(&b);
             let v: Vec<String> = s.lines().map(String::from).collect();
             v[v.len().saturating_sub(n)..].to_vec()
         }
@@ -136,7 +138,7 @@ impl App {
     /// A shell command that runs just this test again: exact ids, then the test's own name.
     pub fn repro(&self, t: &TestCase) -> String {
         let r = &self.suite.repo;
-        let q = |s: &str| if s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./{}:".contains(c)) { s.to_string() } else { format!("'{s}'") };
+        let q = |s: &str| if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./{}:".contains(c)) { s.to_string() } else { format!("'{}'", s.replace('\'', "'\\''")) };
         let mut c = format!("peermatrix run --repo {}", q(&r.repo));
         if r.test_dir != "transport" {
             c += &format!(" --test-dir {}", q(&r.test_dir));
@@ -145,7 +147,18 @@ impl App {
             c += &format!(" --image-template {}", q(&r.image_template));
         }
         let ids = if t.dialer == t.listener { t.dialer.clone() } else { format!("{},{}", t.dialer, t.listener) };
-        c += &format!(" --ids {ids} --test-select '{}' --retries 0 --out runs/repro", t.name);
+        c += &format!(" --ids {ids} --test-select {} --retries 0 --out runs/repro", q(&t.name));
+        // the settings this session runs with, where they differ from the defaults
+        let o = &self.opts;
+        if o.timeout != 180 {
+            c += &format!(" --timeout {}", o.timeout);
+        }
+        if let Some(reg) = &o.registry {
+            c += &format!(" --registry {}", q(reg));
+        }
+        if o.images != peermatrix_core::build::ImageMode::Auto {
+            c += &format!(" --images {}", format!("{:?}", o.images).to_lowercase());
+        }
         c
     }
 
@@ -168,11 +181,12 @@ impl App {
         let path = self.exp_path.clone();
         let existing = self.expectations.lookup(&t).cloned();
         match existing {
-            Some(rule) if rule.expect == Some(Expect::KnownFail) => {
+            Some(rule) if matches!(rule.expect, Some(Expect::KnownFail) | Some(Expect::Flaky)) => {
+                let kind = if rule.expect == Some(Expect::Flaky) { "flaky" } else { "known-fail" };
                 let ask = format!("unmark {}", t.name);
                 if self.fl_confirm.as_deref() != Some(ask.as_str()) {
                     self.fl_confirm = Some(ask);
-                    self.flash = Some(format!("Press m again to take this test's known-fail rule out of {path}; any other key keeps it"));
+                    self.flash = Some(format!("Press m again to take this test's {kind} rule out of {path}; any other key keeps it"));
                     return;
                 }
                 self.fl_confirm = None;
@@ -190,19 +204,22 @@ impl App {
                 self.flash = Some(format!("Only a failing test can be marked; this one is {verdict}"));
             }
             None => {
+                // A test that failed and then passed gets a flaky rule: a known-fail rule would
+                // turn its first-try passes into xpass and keep it on the "needs a look" list.
+                let (expect, kind) = if verdict == "flaky" { (Expect::Flaky, "flaky") } else { (Expect::KnownFail, "known-fail") };
                 let ask = format!("mark {}", t.name);
                 if self.fl_confirm.as_deref() != Some(ask.as_str()) {
                     self.fl_confirm = Some(ask);
-                    self.flash = Some(format!("Press m again to add a known-fail rule for this test to {path}; any other key cancels"));
+                    self.flash = Some(format!("Press m again to add a {kind} rule for this test to {path}; any other key cancels"));
                     return;
                 }
                 self.fl_confirm = None;
                 let day = peermatrix_core::report::iso(peermatrix_core::store::now()).chars().take(10).collect::<String>();
                 let why = format!("marked in peermatrix on {day}: {verdict}{}", phase.map(|p| format!(" in {p}")).unwrap_or_default());
-                match expectations::append_rule(&path, &expectations::known_fail_rule(&t, &why)) {
+                match expectations::append_rule(&path, &expectations::rule_for(&t, expect, &why)) {
                     Ok(e) => {
                         self.expectations = e;
-                        self.flash = Some(format!("Added to {path}: later runs report this test as known-fail (m again takes it out)"));
+                        self.flash = Some(format!("Added to {path}: runs from this TUI, and `peermatrix run --expectations {path}`, report this test as {kind} (m again takes it out)"));
                     }
                     Err(e) => self.flash = Some(format!("Could not add the rule: {e:#}")),
                 }
@@ -225,10 +242,10 @@ impl App {
                     self.fl_scroll = 0;
                 }
             }
-            KeyCode::PageDown | KeyCode::Char('J') | KeyCode::Char(' ') => self.fl_scroll = self.fl_scroll.saturating_add(10),
-            KeyCode::PageUp | KeyCode::Char('K') => self.fl_scroll = self.fl_scroll.saturating_sub(10),
+            KeyCode::PageDown | KeyCode::Char('J') | KeyCode::Char(' ') => self.fl_scroll = self.fl_scroll.saturating_add(10).min(self.fl_scroll_max.get()),
+            KeyCode::PageUp | KeyCode::Char('K') => self.fl_scroll = self.fl_scroll.min(self.fl_scroll_max.get()).saturating_sub(10),
             KeyCode::Home | KeyCode::Char('g') => self.fl_scroll = 0,
-            KeyCode::End | KeyCode::Char('G') => self.fl_scroll = u16::MAX,
+            KeyCode::End | KeyCode::Char('G') => self.fl_scroll = self.fl_scroll_max.get(),
             KeyCode::Char('v') => {
                 self.fl_filter = (self.fl_filter + 1) % FILTERS.len() as u8;
                 self.flash = Some(format!("Showing: {}", FILTERS[self.fl_filter as usize]));
@@ -354,15 +371,18 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
     // logs side by side
     let logs = Layout::default().direction(Direction::Horizontal).constraints([Constraint::Percentage(50), Constraint::Percentage(50)]).split(rows[2]);
     let inner_h = rows[2].height.saturating_sub(2) as usize;
+    let mut longest = 0u16;
     for (k, (who, path)) in [("Dialer", cur.map(|c| c.1.dialer_log.clone())), ("Listener", cur.map(|c| c.1.listener_log.clone()))].into_iter().enumerate() {
         let path = path.unwrap_or_default();
         let lines = read_log(&path, 2000);
-        let max = lines.len().saturating_sub(inner_h) as u16;
+        let max = lines.len().saturating_sub(inner_h).min(u16::MAX as usize) as u16;
+        longest = longest.max(max);
         let scroll = app.fl_scroll.min(max);
         let title = format!(" {who} log{} · lines {}-{} of {} ", cur.map(|c| format!(", attempt {}", c.0 + 1)).unwrap_or_default(), scroll as usize + 1, (scroll as usize + inner_h).min(lines.len()), lines.len());
         let body: Vec<Line> = lines.iter().map(|l| if l.starts_with("--- ") { Line::from(Span::styled(l.clone(), super::dim())) } else { Line::from(l.clone()) }).collect();
         f.render_widget(Paragraph::new(body).scroll((scroll, 0)).block(Block::default().borders(Borders::ALL).title(title)), logs[k]);
     }
+    app.fl_scroll_max.set(longest);
     let help = if app.running_job { " A run is going: r and R wait for it to end" } else { " r reruns this test · R reruns every failed one · c copies the repro command · m marks it expected to fail" };
     f.render_widget(Paragraph::new(Span::styled(help, super::dim())), rows[3]);
 }

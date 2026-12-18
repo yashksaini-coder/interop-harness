@@ -79,10 +79,13 @@ pub fn run(suite: Option<&Suite>, load_err: Option<String>, registry: Option<&st
     let free = resources::free_gb(&root);
     let st = match free {
         Some(g) if g >= 10.0 => Status::Ok,
-        Some(_) => Status::Warn,
-        None => Status::Fail,
+        _ => Status::Warn,
     };
-    add("disk", st, format!("{:.1} GB free on {root} (10+ GB recommended when pulling, 50+ GB to build everything)", free.unwrap_or(0.0)));
+    let what = match free {
+        Some(g) => format!("{g:.1} GB free on {root}"),
+        None => format!("could not measure free space on {root}"),
+    };
+    add("disk", st, format!("{what} (10+ GB recommended when pulling, 50+ GB to build everything)"));
     let (impls, tests) = match suite {
         Some(s) => {
             let n = crate::model::enumerate(&s.images).len();
@@ -140,7 +143,8 @@ impl LastRun {
 pub fn last_run(dir: &str) -> Option<LastRun> {
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/results.json")).ok()?).ok()?;
     let counts = v.get("counts")?.as_object()?.iter().map(|(k, n)| (k.clone(), n.as_u64().unwrap_or(0) as usize)).collect();
-    let tests = v.get("tests")?.as_array()?.iter().filter_map(|t| t.pointer("/planned/test/name").and_then(|n| n.as_str()).map(String::from)).collect();
+    // results.json keeps each test's name at the top of its entry
+    let tests = v.get("tests")?.as_array()?.iter().filter_map(|t| t.get("name").or_else(|| t.pointer("/planned/test/name")).and_then(|n| n.as_str()).map(String::from)).collect();
     Some(LastRun {
         dir: dir.to_string(),
         started_unix: v.get("started_unix").and_then(|x| x.as_f64()).unwrap_or(0.0),

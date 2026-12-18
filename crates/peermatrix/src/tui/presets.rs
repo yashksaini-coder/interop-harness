@@ -22,7 +22,11 @@ pub struct Picker {
 pub fn load(path: &str, app_images: &peermatrix_core::model::ImagesFile) -> (Presets, Option<String>) {
     match Presets::load(path, app_images) {
         Ok(p) => (p, None),
-        Err(e) => (Presets { path: path.into(), all: peermatrix_core::presets::builtins(app_images) }, Some(format!("Presets file not read ({e:#}); only the built-ins are listed"))),
+        Err(e) => {
+            let why = format!("{e:#}");
+            let msg = format!("Presets file not read ({why}); only the built-ins are listed, and saving is off until the file is fixed");
+            (Presets::builtins_only(path, app_images, why), Some(msg))
+        }
     }
 }
 

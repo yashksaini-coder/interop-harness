@@ -401,22 +401,29 @@ pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, Strin
                     let a = Attempt { outcome: "infra".into(), note: Some(format!("image for {id} is not available")), ..Default::default() };
                     judge(t, vec![a], image_ids)
                 } else {
-                    let mut attempts = vec![run_once(cfg, t, 0, &nonce, &events)];
+                    // A panic inside one attempt (say docker vanished) becomes an infra
+                    // attempt, so the test still gets a result and the worker goes on.
+                    let attempt = |n: u32| {
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_once(cfg, t, n, &nonce, &events))).unwrap_or_else(|p| {
+                            let msg = p.downcast_ref::<String>().cloned().or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "unknown panic".into());
+                            Attempt { outcome: "infra".into(), note: Some(format!("runner error: {msg}")), ..Default::default() }
+                        })
+                    };
+                    let mut attempts = vec![attempt(0)];
                     let mut n = 0;
                     while matches!(attempts.last().unwrap().outcome.as_str(), "fail" | "timeout") && n < cfg.retries {
                         n += 1;
-                        attempts.push(run_once(cfg, t, n, &nonce, &events));
+                        attempts.push(attempt(n));
                     }
                     judge(t, attempts, image_ids)
                 };
-                let n = {
-                    let mut d = done.lock().unwrap();
-                    *d += 1;
-                    *d
-                };
+                // Count and report under one lock, so `done` reaches the sink in order.
+                let mut d = done.lock().unwrap();
+                *d += 1;
                 counters.running.fetch_sub(1, Ordering::Relaxed);
                 counters.done.fetch_add(1, Ordering::Relaxed);
-                sink(Event::TestFinished { index: i, done: n, total, test: TestSummary::of(&r), result: Some(Box::new(r.clone())) });
+                sink(Event::TestFinished { index: i, done: *d, total, test: TestSummary::of(&r), result: Some(Box::new(r.clone())) });
+                drop(d);
                 results.lock().unwrap().push((i, r));
             }));
         }

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Compare unified-testing run.sh --list-tests with idesk run --list-tests for the same flags.
+# Compare unified-testing run.sh --list-tests with peermatrix run --list-tests for the same flags.
 export PATH=/opt/yq:$PATH
-UT=/home/user/src/unified-testing
-ID=/home/claude/idesk/target/release/idesk
+UT=${UT:-/home/user/src/unified-testing}
+ID=${PM:-$(dirname "$0")/../../target/release/peermatrix}
+mkdir -p /tmp/parity
 n=0
 while IFS= read -r line; do
   [ -z "$line" ] && continue
@@ -12,5 +13,5 @@ while IFS= read -r line; do
   $ID run --repo $UT --list-tests "${args[@]}" 2>/dev/null | sort > /tmp/parity/id.$n
   a=$(wc -l < /tmp/parity/ut.$n); b=$(wc -l < /tmp/parity/id.$n)
   if cmp -s /tmp/parity/ut.$n /tmp/parity/id.$n; then r=SAME; else r=DIFF; fi
-  echo "$r unified=$a idesk=$b  flags: $line"
-done < /tmp/parity/cases.txt
+  echo "$r unified=$a peermatrix=$b  flags: $line"
+done < "${CASES:-$(dirname "$0")/../m1-rename/cases.txt}"

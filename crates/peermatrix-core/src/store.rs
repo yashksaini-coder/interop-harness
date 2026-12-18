@@ -147,10 +147,31 @@ impl ResultStore {
         if let Some(dir) = std::path::Path::new(&self.path).parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&self.path)?;
-        for r in rs {
-            writeln!(f, "{}", serde_json::to_string(r)?)?;
+        // One write for the whole run, so two runs finishing together don't interleave
+        // half rows. If the file ends mid-line (an earlier write cut short), start on a new
+        // line so the first row of this run isn't glued onto the fragment and lost.
+        let mut buf = String::new();
+        let ends_open = (|| -> std::io::Result<bool> {
+            use std::io::{Read, Seek, SeekFrom};
+            let mut f = std::fs::File::open(&self.path)?;
+            if f.metadata()?.len() == 0 {
+                return Ok(false);
+            }
+            f.seek(SeekFrom::End(-1))?;
+            let mut last = [0u8; 1];
+            f.read_exact(&mut last)?;
+            Ok(last[0] != b'\n')
+        })()
+        .unwrap_or(false);
+        if ends_open {
+            buf.push('\n');
         }
+        for r in rs {
+            buf += &serde_json::to_string(r)?;
+            buf.push('\n');
+        }
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&self.path)?;
+        f.write_all(buf.as_bytes())?;
         Ok(())
     }
 }
@@ -181,6 +202,20 @@ mod tests {
         assert!(st.history("x")[0].current(&fps));
         assert!(!st.history("x")[1].current(&fps));
         assert!(st.history("y")[0].current(&fps));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn append_after_a_cut_short_line_keeps_the_new_rows() {
+        let dir = std::env::temp_dir().join(format!("pm-store-cut-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("r.jsonl").to_string_lossy().to_string();
+        std::fs::write(&path, b"{\"key\":\"k\",\"name\":\"y\",\"verd").unwrap();
+        let st = ResultStore::open(&path).unwrap();
+        st.append(&[line("x", "pass", 1.0, "D1")]).unwrap();
+        let st = ResultStore::open(&path).unwrap();
+        assert_eq!(st.latest_by_name()["x"].verdict, "pass");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

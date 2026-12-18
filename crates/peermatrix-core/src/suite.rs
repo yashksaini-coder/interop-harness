@@ -136,9 +136,19 @@ impl Suite {
     /// Free space first if the disk is tight, then get every image the plan needs.
     /// Reports `ImageStarted` and `ImageReady` per image, then `ImagesDone`.
     pub fn ensure_images(&self, o: &RunOpts, ids: &[String], sink: Sink) -> Result<BuildReport> {
+        self.get_images(o, ids, true, sink)
+    }
+
+    /// Like `ensure_images`, but `may_prune: false` never removes other images to free disk:
+    /// for fetching a few images by hand (the TUI's Images screen), where `ids` is not the
+    /// whole set the user wants to keep. Low disk is then only a warning.
+    pub fn get_images(&self, o: &RunOpts, ids: &[String], may_prune: bool, sink: Sink) -> Result<BuildReport> {
         let cfg = self.build_config(o, false);
         let root = resources::docker_root();
-        if resources::free_gb(&root).map(|g| g < o.min_free_gb).unwrap_or(false) {
+        let low = resources::free_gb(&root).filter(|g| *g < o.min_free_gb);
+        if let (Some(g), false) = (low, may_prune) {
+            sink(Event::log(Level::Warn, format!("disk below {} GB ({g:.1} GB free); not pruning other images from here", o.min_free_gb)));
+        } else if low.is_some() {
             let r = resources::prune(&self.repo.image_template, ids, &self.fps, Some(&cfg.cache_dir))?;
             sink(Event::log(Level::Warn, format!("disk below {} GB: pruned {} images, now {:.1} GB free", o.min_free_gb, r.removed_images.len(), r.free_gb_after.unwrap_or(0.0))));
         }
@@ -164,6 +174,10 @@ impl Suite {
         let r = self.ensure_images(o, &plan.images_needed, sink).and_then(|rep| {
             if rep.counts.contains_key("failed") {
                 sink(Event::log(Level::Warn, "some images failed; their tests will be reported as infra"));
+            }
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                // stopped while images were coming: no test ran, so keep the last report
+                anyhow::bail!("stopped before any test ran");
             }
             self.execute(o, plan, budget, sink, cancel)
         });

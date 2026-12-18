@@ -47,7 +47,7 @@ enum Cmd {
         #[arg(long)]
         plan: Option<String>,
         /// Run a preset saved from the TUI (or a built-in: latest, latest-tcp); filters still apply
-        #[arg(long)]
+        #[arg(long, conflicts_with = "plan")]
         preset: Option<String>,
         /// Print the selected tests and exit
         #[arg(long)]
@@ -171,7 +171,7 @@ enum Cmd {
         #[arg(long)]
         store: Option<String>,
         /// Only flaky tests (mixed results on the same images)
-        #[arg(long)]
+        #[arg(long, conflicts_with = "all")]
         flaky: bool,
         /// Every test, also the ones passing or expected to fail
         #[arg(long)]
@@ -232,10 +232,38 @@ fn print_text(e: Event) {
 }
 
 fn main() -> Result<()> {
+    // The tool was called idesk before milestone 1: keep an exported IDESK_REGISTRY working.
+    if std::env::var_os("PEERMATRIX_REGISTRY").is_none() {
+        if let Some(v) = std::env::var_os("IDESK_REGISTRY") {
+            eprintln!("warning: IDESK_REGISTRY is the old name; set PEERMATRIX_REGISTRY instead");
+            std::env::set_var("PEERMATRIX_REGISTRY", v);
+        }
+    }
     let cmd = Cli::parse().cmd.unwrap_or_else(|| {
         let cli = Cli::parse_from(["peermatrix", "tui"]);
         cli.cmd.unwrap()
     });
+    // `run` and `images` exit 1 when tests or images fail. An error before or around the
+    // session exits 2 instead, and with --json it is also sent as a `failed` event, so a
+    // CI script never mistakes a bad flag or plan file for failing tests.
+    let (run_like, json) = match &cmd {
+        Cmd::Run { json, .. } | Cmd::Images { json, .. } => (true, *json),
+        _ => (false, false),
+    };
+    match dispatch(cmd) {
+        Err(e) if run_like => {
+            if json {
+                print_json(Event::Failed { message: format!("{e:#}") });
+            } else {
+                eprintln!("error: {e:#}");
+            }
+            std::process::exit(2);
+        }
+        other => other,
+    }
+}
+
+fn dispatch(cmd: Cmd) -> Result<()> {
     match cmd {
         Cmd::Tui { r, o } => {
             let s = Suite::load(&r)?;
@@ -322,7 +350,15 @@ fn main() -> Result<()> {
                 let sel = model::select(&s.images, &f)?;
                 want = suite::needed(sel.selected.iter());
             }
-            let sink: events::Sink = if json { &print_json } else { &|e: Event| if let Event::ImageReady { image } = e { image_line(&image) } };
+            let sink: events::Sink = if json {
+                &print_json
+            } else {
+                &|e: Event| match e {
+                    // the summary line below says the same
+                    Event::ImagesDone { .. } => {}
+                    e => print_text(e),
+                }
+            };
             let rep = if dry_run {
                 let rep = build::build(&s.build_config(&o, true), &s.images, &s.fps, &want, sink)?;
                 sink(Event::ImagesDone { wall_s: rep.wall_s, counts: rep.counts.clone() });

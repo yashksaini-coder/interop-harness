@@ -199,7 +199,9 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
     let h = &list[sel];
     let mut lines = vec![Line::from(vec![Span::styled(format!("{}: ", h.status.word()), status_style(h.status).add_modifier(Modifier::BOLD)), Span::raw(summary(h))])];
     lines.push(Line::from(Span::styled(format!("{:<13}{:<12}{:<17}{:<22}{:>8}  {:<10}{:<10}", "when (UTC)", "verdict", "phase", "attempts", "time", "dialer", "listener"), dim())));
-    let room = rows[1].height.saturating_sub(4) as usize;
+    // inner height minus the summary and header lines; keep one for "... N older runs"
+    let fit = rows[1].height.saturating_sub(4) as usize;
+    let room = if h.runs.len() > fit { fit.saturating_sub(1) } else { fit };
     for (i, r) in h.runs.iter().enumerate().take(room) {
         let older = h.runs.get(i + 1);
         let d_changed = older.is_some_and(|o| o.dialer_fp.is_some() && r.dialer_fp.is_some() && o.dialer_fp != r.dialer_fp);

@@ -37,8 +37,8 @@ cargo build --release      # one binary, about 2 MB
 Runtime needs `docker`, `git` and `patch`. No yq, no Bash version, no docker compose.
 `peermatrix doctor` checks them, the CPU and memory budget, free disk and the registry.
 `peermatrix doctor --json` prints the same report as JSON (schema `peermatrix/doctor/v1`). It
-exits 1 when a check fails (no Docker, no images.yaml, free disk unknown, registry unreachable);
-less than 10 GB free is a warning, and
+exits 1 when a check fails (no Docker, no images.yaml, registry unreachable);
+less than 10 GB free, or free disk that can't be measured, is a warning, and
 a missing `git` or `patch` is only a warning, since prebuilt images don't need them.
 
 ## The TUI
@@ -248,7 +248,8 @@ peermatrix run --impl-select "~go" --test-ignore "~failing" --list-tests --json
 
 Full per-attempt detail and log paths stay in `results.json`. The exit code is 1 when any test
 failed, timed out or hit an infrastructure error, 0 otherwise (known failures and flaky passes
-don't fail the run). `peermatrix images --json` prints the `image_started`, `image_ready` and `images_done` events.
+don't fail the run). An error that stops the run itself (a bad flag value, plan file or preset,
+no Docker) exits 2, and with `--json` it is sent as a `failed` event. `peermatrix images --json` prints the `image_started`, `image_ready` and `images_done` events.
 
 ### History from the command line
 

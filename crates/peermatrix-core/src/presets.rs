@@ -85,22 +85,22 @@ pub struct Presets {
     pub path: String,
     /// Built-ins first, then the file's presets in the order saved
     pub all: Vec<Preset>,
+    /// Set when the file could not be read: saving or removing would overwrite it, so both refuse
+    pub read_only: Option<String>,
 }
 
 impl Presets {
     /// Read the file (missing = none saved yet) and put the built-ins in front.
     pub fn load(path: &str, images: &ImagesFile) -> Result<Presets> {
         let mut all = builtins(images);
-        match std::fs::read_to_string(path) {
-            Ok(s) if !s.trim().is_empty() => {
-                let f: File = serde_yaml::from_str(&s).with_context(|| format!("reading presets from {path}"))?;
-                all.extend(f.presets.into_iter().filter(|p| !BUILTIN.contains(&p.name.as_str())));
-            }
-            Ok(_) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e).with_context(|| format!("reading presets from {path}")),
-        }
-        Ok(Presets { path: path.into(), all })
+        all.extend(read_file(path)?);
+        Ok(Presets { path: path.into(), all, read_only: None })
+    }
+
+    /// Only the built-ins, for when the file can't be read. Save and remove refuse, so the
+    /// file the user can still fix is never overwritten.
+    pub fn builtins_only(path: &str, images: &ImagesFile, why: String) -> Presets {
+        Presets { path: path.into(), all: builtins(images), read_only: Some(why) }
     }
 
     pub fn get(&self, name: &str) -> Option<&Preset> {
@@ -108,19 +108,21 @@ impl Presets {
     }
 
     /// Add or replace a saved preset and write the file. Returns true when it replaced one.
+    /// Reads the file again first, so presets saved elsewhere since loading are kept.
     pub fn save(&mut self, p: Preset) -> Result<bool> {
         check_name(&p.name)?;
-        let replaced = match self.all.iter_mut().find(|x| x.name == p.name) {
+        let mut saved = self.fresh()?;
+        let replaced = match saved.iter_mut().find(|x| x.name == p.name) {
             Some(x) => {
                 *x = p;
                 true
             }
             None => {
-                self.all.push(p);
+                saved.push(p);
                 false
             }
         };
-        self.write()?;
+        self.commit(saved)?;
         Ok(replaced)
     }
 
@@ -128,24 +130,59 @@ impl Presets {
         if BUILTIN.contains(&name) {
             bail!("{name} is built-in and can't be removed");
         }
-        let before = self.all.len();
-        self.all.retain(|p| p.name != name);
-        if self.all.len() == before {
+        let mut saved = self.fresh()?;
+        let before = saved.len();
+        saved.retain(|p| p.name != name);
+        if saved.len() == before {
             bail!("no preset named {name}");
         }
-        self.write()
+        self.commit(saved)
     }
 
-    fn write(&self) -> Result<()> {
+    /// The saved presets as the file holds them now.
+    fn fresh(&self) -> Result<Vec<Preset>> {
+        if let Some(why) = &self.read_only {
+            bail!("{} could not be read ({why}); fix or move it first", self.path);
+        }
+        read_file(&self.path)
+    }
+
+    /// Write the file, and only then show the new list, so memory never differs from disk.
+    fn commit(&mut self, saved: Vec<Preset>) -> Result<()> {
         if let Some(dir) = std::path::Path::new(&self.path).parent() {
             if !dir.as_os_str().is_empty() {
                 std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
             }
         }
-        let f = File { presets: self.all.iter().filter(|p| !p.builtin).cloned().collect() };
+        let f = File { presets: saved.clone() };
         let body = format!("# peermatrix presets: saved from the TUI (s on the Implementations screen), run with `peermatrix run --preset NAME`\n{}", serde_yaml::to_string(&f)?);
-        std::fs::write(&self.path, body).with_context(|| format!("writing {}", self.path))
+        crate::write_atomic(&self.path, body.as_bytes()).with_context(|| format!("writing {}", self.path))?;
+        self.all.retain(|p| p.builtin);
+        self.all.extend(saved);
+        Ok(())
     }
+}
+
+/// The presets saved in the file. Missing or empty = none. Names are checked, so a hand edit
+/// with a bad, repeated or built-in name is reported rather than dropped on the next save.
+fn read_file(path: &str) -> Result<Vec<Preset>> {
+    let s = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+        Err(e) => return Err(e).with_context(|| format!("reading presets from {path}")),
+    };
+    if s.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    let f: File = serde_yaml::from_str(&s).with_context(|| format!("reading presets from {path}"))?;
+    let mut seen = BTreeSet::new();
+    for p in &f.presets {
+        check_name(&p.name).with_context(|| format!("preset {:?} in {path}", p.name))?;
+        if !seen.insert(p.name.clone()) {
+            bail!("preset {:?} is in {path} twice", p.name);
+        }
+    }
+    Ok(f.presets)
 }
 
 impl Preset {
@@ -259,5 +296,38 @@ implementations:
         let gone = Preset { ids: vec!["go-v0.52".into(), "zig-v0.1".into()], ..Default::default() };
         assert_eq!(gone.unknown_ids(&im), ["zig-v0.1"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn bad_file_is_never_overwritten_and_other_saves_are_kept() {
+        let im = model::load_images(YAML).unwrap();
+        let dir = std::env::temp_dir().join(format!("pm-presets-ro-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("presets.yaml").to_string_lossy().to_string();
+        let one = |n: &str| Preset { name: n.into(), ids: vec!["go-v0.51".into()], ..Default::default() };
+
+        // a file that doesn't parse: load fails, the fallback refuses to save, the file stays
+        std::fs::write(&path, "presets: [not: [valid\n").unwrap();
+        assert!(Presets::load(&path, &im).is_err());
+        let mut ro = Presets::builtins_only(&path, &im, "parse error".into());
+        assert!(ro.save(one("mine")).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "presets: [not: [valid\n");
+
+        // a built-in name or a repeat in the file is an error, not silently dropped
+        std::fs::write(&path, "presets:\n  - {name: latest, ids: [go-v0.51]}\n").unwrap();
+        assert!(Presets::load(&path, &im).is_err());
+        std::fs::write(&path, "presets:\n  - {name: a, ids: [go-v0.51]}\n  - {name: a, ids: [go-v0.51]}\n").unwrap();
+        assert!(Presets::load(&path, &im).is_err());
+
+        // a preset saved by another window after we loaded survives our save
+        std::fs::remove_file(&path).unwrap();
+        let mut a = Presets::load(&path, &im).unwrap();
+        let mut b = Presets::load(&path, &im).unwrap();
+        a.save(one("from-a")).unwrap();
+        b.save(one("from-b")).unwrap();
+        let c = Presets::load(&path, &im).unwrap();
+        assert!(c.get("from-a").is_some() && c.get("from-b").is_some());
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

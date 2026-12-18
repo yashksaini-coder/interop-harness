@@ -128,13 +128,19 @@ pub fn substring_hidden(patterns: &[String], t: &TestCase) -> bool {
 /// A known-fail rule for exactly this test (all five fields), as the TUI's "mark as expected
 /// to fail" writes it.
 pub fn known_fail_rule(t: &TestCase, reason: &str) -> Rule {
+    rule_for(t, Expect::KnownFail, reason)
+}
+
+/// A rule for exactly this test with the given expectation: `Flaky` for a test that failed and
+/// then passed (a known-fail rule would turn its first-try passes into `xpass`).
+pub fn rule_for(t: &TestCase, expect: Expect, reason: &str) -> Rule {
     Rule {
         dialer: Some(t.dialer.clone()),
         listener: Some(t.listener.clone()),
         transport: Some(t.transport.clone()),
         secure: t.secure.clone(),
         muxer: t.muxer.clone(),
-        expect: Some(Expect::KnownFail),
+        expect: Some(expect),
         reason: Some(reason.to_string()),
         ..Default::default()
     }
@@ -194,7 +200,7 @@ pub fn append_rule(path: &str, rule: &Rule) -> Result<Expectations> {
     if parsed.rules.len() != before + 1 {
         anyhow::bail!("{path} has rules after other keys; add the rule by hand");
     }
-    std::fs::write(path, &text)?;
+    crate::write_atomic(path, text.as_bytes())?;
     Ok(parsed)
 }
 
@@ -208,7 +214,7 @@ pub fn remove_rule(path: &str, rule: &Rule) -> Result<(bool, Expectations)> {
     }
     let new = text.replacen(&b, "", 1);
     let parsed: Expectations = serde_yaml::from_str(&new).unwrap_or_default();
-    std::fs::write(path, &new)?;
+    crate::write_atomic(path, new.as_bytes())?;
     Ok((true, parsed))
 }
 

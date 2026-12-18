@@ -23,7 +23,10 @@ pub fn kind(verdict: &str) -> Kind {
     match verdict {
         "pass" | "xpass" => Kind::Good,
         "flaky" => Kind::Retried,
-        "fail" | "timeout" | "infra" => Kind::Bad,
+        "fail" | "timeout" => Kind::Bad,
+        // infra = the harness failed (a container didn't start), not the test: shown, but
+        // it never makes a test flaky, broke or failing
+
         _ => Kind::Neutral,
     }
 }

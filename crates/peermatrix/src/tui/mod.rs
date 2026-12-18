@@ -137,6 +137,8 @@ pub struct App {
     pub mx_all: bool,
     // run
     pub running_job: bool,
+    /// The run's thread, joined on quit so started tests clean up their containers and save
+    pub run_thread: Option<std::thread::JoinHandle<()>>,
     cancel: Arc<AtomicBool>,
     pub phase: String,
     pub images: Vec<ImageResult>,
@@ -161,6 +163,8 @@ pub struct App {
     /// Which attempt the logs show; None = the last
     pub fl_attempt: Option<usize>,
     pub fl_scroll: u16,
+    /// The furthest the logs can scroll, as last drawn; keys clamp to it
+    pub fl_scroll_max: std::cell::Cell<u16>,
     /// Index into failures::FILTERS
     pub fl_filter: u8,
     /// A mark or unmark waiting for the second m
@@ -265,6 +269,7 @@ impl App {
             mx_marked: BTreeSet::new(),
             mx_all: false,
             running_job: false,
+            run_thread: None,
             cancel: Arc::new(AtomicBool::new(false)),
             phase: String::new(),
             images: vec![],
@@ -283,6 +288,7 @@ impl App {
             fl_name: None,
             fl_attempt: None,
             fl_scroll: 0,
+            fl_scroll_max: std::cell::Cell::new(0),
             fl_filter: 0,
             fl_confirm: None,
             expectations,
@@ -419,13 +425,13 @@ impl App {
         let exp = self.expectations.clone();
         opts.store = Some(self.store.path.clone());
         let tx = Mutex::new(self.tx.clone());
-        std::thread::spawn(move || {
+        self.run_thread = Some(std::thread::spawn(move || {
             let sel = model::Selection { selected: tests, ignored: vec![], impls: vec![], transports: vec![], secure: vec![], muxers: vec![] };
             let plan = suite.plan(&sel, Some(&exp));
             suite.session(&opts, &plan, &budget, &|e: Ev| {
                 let _ = tx.lock().unwrap().send(Msg::Run(e));
             }, &cancel);
-        });
+        }));
     }
 
     /// Get (or with `build`, build from source) these images in the background.
@@ -450,7 +456,7 @@ impl App {
             let send = |e: Ev| {
                 let _ = tx.lock().unwrap().send(Msg::Images(e));
             };
-            if let Err(e) = suite.ensure_images(&opts, &ids, &send) {
+            if let Err(e) = suite.get_images(&opts, &ids, false, &send) {
                 send(Ev::Failed { message: format!("{e:#}") });
             }
         });
@@ -479,6 +485,10 @@ impl App {
             self.flash = Some("No registry set (--registry or PEERMATRIX_REGISTRY)".into());
             return;
         };
+        if self.checking > 0 {
+            self.flash = Some("A registry lookup is already going; wait for it to finish".into());
+            return;
+        }
         let want: Vec<(String, String)> = self.inv.iter().filter(|s| ids.contains(&s.id)).map(|s| (s.id.clone(), s.fingerprint.clone())).collect();
         self.checking = want.len();
         let tx = self.tx.clone();
@@ -498,6 +508,10 @@ impl App {
             return false;
         }
         self.flash = None;
+        // A pending "press m again" only holds for the very next key on the Failures screen.
+        if !(self.screen == Screen::Failures && code == KeyCode::Char('m')) {
+            self.fl_confirm = None;
+        }
         if self.help {
             self.help = false;
             return true;
@@ -682,8 +696,15 @@ pub fn run(suite: Suite, opts: RunOpts) -> Result<()> {
         Ok(())
     })();
     ratatui::restore();
-    // a run in flight stops taking new tests; the ones started finish and clean up
+    // A run in flight stops taking new tests; wait for the ones started to finish, remove
+    // their containers and save their results before the process exits.
     app.cancel.store(true, Ordering::Relaxed);
+    if let Some(h) = app.run_thread.take() {
+        if !h.is_finished() {
+            eprintln!("peermatrix: stopping the run; waiting for the tests already started to finish and clean up (Ctrl-C to stop at once)");
+        }
+        let _ = h.join();
+    }
     res
 }
 
