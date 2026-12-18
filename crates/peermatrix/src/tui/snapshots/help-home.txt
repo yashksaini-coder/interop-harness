@@ -23,7 +23,7 @@
 │ok   registry     l│  6 Failures        why each test failed, logs, rerun, copy a repro           │                   │
 │                   │  7 History         results across runs, flaky and newly broken tests         │                   │
 │                   │                                                                              │                   │
-│                   │Any key closes this. The README has a walkthrough.                            │                   │
+│                   │Any key closes this. docs/tui.md has a walkthrough.                           │                   │
 │                   └──────────────────────────────────────────────────────────────────────────────┘                   │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 Enter pick implementations · p load a preset · R rerun the last run's tests · d check this machine again  ·  ? all keys

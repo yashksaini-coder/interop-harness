@@ -659,7 +659,7 @@ fn draw_help(f: &mut Frame, app: &App) {
         lines.push(Line::from(vec![Span::styled(format!("  {} {:<16}", i + 1, name), st), Span::raw(*what)]));
     }
     lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled("Any key closes this. The README has a walkthrough.", dim())));
+    lines.push(Line::from(Span::styled("Any key closes this. docs/tui.md has a walkthrough.", dim())));
     let area = centered(f.area(), 80, lines.len() as u16 + 2);
     f.render_widget(Clear, area);
     f.render_widget(Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(format!(" Keys: {name} "))), area);

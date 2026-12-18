@@ -774,7 +774,16 @@ fn presets_save_load_and_remove() {
     key(&mut a, KeyCode::Char('p'));
     let t = render(&a, 120, 32);
     assert!(t.contains("gorust-tcp") && t.contains("built in") && t.contains("● gorust-tcp"), "{t}");
-    snapshot("presets-list", &t.replace(&a.presets.path, "<presets file>"));
+    // The temp path's length varies by machine, so drop the padding after it too.
+    let masked: Vec<String> = t
+        .replace(&a.presets.path, "<presets file>")
+        .lines()
+        .map(|l| match l.split_once("<presets file>") {
+            Some((head, tail)) => format!("{head}<presets file> {}", tail.trim_start()),
+            None => l.to_string(),
+        })
+        .collect();
+    snapshot("presets-list", &masked.join("\n"));
     assert_eq!(a.picker.as_ref().unwrap().cursor, 2, "opens on the preset of the current pick");
     key(&mut a, KeyCode::Up);
     key(&mut a, KeyCode::Up);
@@ -825,18 +834,18 @@ fn a_preset_with_gone_ids_says_so() {
     assert!(a.flash.as_deref().unwrap().contains("Presets file not read"), "{:?}", a.flash);
 }
 
-/// README.md's keys section is generated from keymap.rs; `UPDATE_SNAPSHOTS=1` rewrites it.
+/// docs/tui.md's keys section is generated from keymap.rs; `UPDATE_SNAPSHOTS=1` rewrites it.
 #[test]
 fn readme_keys_match_the_tui() {
-    let path = format!("{}/../../README.md", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/../../docs/tui.md", env!("CARGO_MANIFEST_DIR"));
     let readme = std::fs::read_to_string(&path).unwrap();
     let (start, end) = ("<!-- keys:start -->\n", "<!-- keys:end -->");
-    let a = readme.find(start).expect("README has no <!-- keys:start --> marker") + start.len();
-    let b = readme.find(end).expect("README has no <!-- keys:end --> marker");
+    let a = readme.find(start).expect("docs/tui.md has no <!-- keys:start --> marker") + start.len();
+    let b = readme.find(end).expect("docs/tui.md has no <!-- keys:end --> marker");
     let want = keymap::markdown();
     if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
         std::fs::write(&path, format!("{}{want}{}", &readme[..a], &readme[b..])).unwrap();
         return;
     }
-    assert_eq!(&readme[a..b], want, "README keys differ from keymap.rs; run with UPDATE_SNAPSHOTS=1");
+    assert_eq!(&readme[a..b], want, "docs/tui.md keys differ from keymap.rs; run with UPDATE_SNAPSHOTS=1");
 }

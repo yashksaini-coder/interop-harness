@@ -16,7 +16,7 @@
 └─│                                                                                                                  │─┘
 ┌ │                                                                                                                  │─┐
 │o│ ↑↓ move · Enter load the preset into screen 2 · x remove it (press twice) · Esc / p close                        │ │
-│o│ ● is the current pick · saved in <presets file>                                      │ │
+│o│ ● is the current pick · saved in <presets file> │ │
 │w└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │ok   budget       2 CPUs, 7900 MB memory -> 2 workers (2 CPUs)                                                        │
 │ok   disk         41.5 GB free on /var/lib/docker                                                                     │

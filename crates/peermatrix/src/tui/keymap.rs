@@ -98,7 +98,7 @@ pub fn for_screen(s: Screen) -> &'static [Binding] {
     }
 }
 
-/// The screens by number: name, screen, what it is for (shown in `?` and the README).
+/// The screens by number: name, screen, what it is for (shown in `?` and docs/tui.md).
 pub const SCREENS: &[(&str, Screen, &str)] = &[
     ("Home", Screen::Home, "is this machine ready, the last run, start here"),
     ("Implementations", Screen::Impls, "pick what to test, see the count, save or load a preset"),
@@ -131,8 +131,8 @@ pub fn footer(bs: &[Binding], width: usize) -> String {
     out + tail
 }
 
-/// The keys section of the README: every screen's keys and the global ones, from this file.
-/// A test checks README.md against it, so the README can't drift from the TUI.
+/// The keys section of docs/tui.md: every screen's keys and the global ones, from this file.
+/// A test checks docs/tui.md against it, so the doc can't drift from the TUI.
 #[cfg(test)]
 pub fn markdown() -> String {
     let keys = |bs: &[Binding]| bs.iter().map(|b| format!("`{}` {}", b.keys.replace(" / ", "` / `"), b.what)).collect::<Vec<_>>().join(" · ");
