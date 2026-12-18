@@ -32,7 +32,7 @@ pub enum Row {
     Impl(String),
 }
 
-/// Measured on the sandbox (M2): 189 tests in 248.5 s on 4 workers = 5.3 s per test per worker.
+/// Measured during development: 189 tests in 248.5 s on 4 workers = 5.3 s per test per worker.
 /// Used until this machine has a run of its own.
 pub const DEFAULT_SECS_PER_TEST: f64 = 5.3;
 
@@ -276,7 +276,7 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
         Line::from(vec![
             Span::styled(format!(" {} tests ", app.tests.len()), Style::default().add_modifier(Modifier::BOLD | Modifier::REVERSED)),
             Span::raw(format!("  {est}")),
-            Span::styled(format!("  ({spt:.1} s per test per worker, {})", if measured { "from your last run" } else { "sandbox measurement" }), dim()),
+            Span::styled(format!("  ({spt:.1} s per test per worker, {})", if measured { "from your last run" } else { "default estimate" }), dim()),
             match app.current_preset() {
                 Some(n) => Span::styled(format!("   preset {n}"), Style::default().fg(Color::Cyan)),
                 None => Span::styled("   s saves as a preset".to_string(), dim()),

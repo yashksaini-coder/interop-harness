@@ -1,8 +1,0 @@
-rules:
-- dialer: faulty-go
-  listener: faulty-go
-  transport: ws
-  secure: tls
-  muxer: yamux
-  expect: known-fail
-  reason: 'marked in peermatrix on 2026-12-16: fail in dial+handshake'

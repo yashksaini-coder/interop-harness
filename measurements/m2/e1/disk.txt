@@ -1,6 +1,0 @@
-TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
-Images          7         1         6.178GB   2.488GB (40%)
-Containers      1         1         20.48kB   0B (0%)
-Local Volumes   7         0         0B        0B
-Build Cache     86        0         11.17GB   5.03GB
-1.5G	/srv/idesk-registry

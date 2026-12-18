@@ -1,5 +1,0 @@
---test-select "!go" --impl-select "go-v0.52|rust-v0.56|js-v3.x"
---test-select "!rust|!js" --impl-select "go-v0.52|rust-v0.56|js-v3.x"
---test-ignore "!go-v0.52" --impl-select "go-v0.52|rust-v0.56|js-v3.x"
---test-select "!~failing" --impl-select "go-v0.52|rust-v0.56"
---test-select "\!go" --impl-select "go-v0.52|rust-v0.56"

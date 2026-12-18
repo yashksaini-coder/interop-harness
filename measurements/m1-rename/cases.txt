@@ -1,8 +1,0 @@
---impl-select "go-v0.52|rust-v0.56"
---test-ignore "~failing"
---impl-select "~go" --transport-ignore "ws|wss" --test-ignore "~failing"
---impl-select "js-v3.x|go-v0.5" --secure-select tls --muxer-ignore mplex
---impl-ignore "!rust" --transport-select "quic-v1|webrtc-direct"
---test-select "go-v0.52 x" --test-ignore "!~failing"
---impl-select "~js|~rust" --impl-ignore "~browsers"
---impl-select "~all" --impl-ignore "!~go"

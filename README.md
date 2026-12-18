@@ -72,5 +72,4 @@ Exit codes: 0 all passed, 1 a test failed, 2 the run could not start.
 
 unified-testing stays the source of truth: its `images.yaml`, Dockerfiles and test contract.
 peermatrix replaces only the runner around them (`run.sh`, `lib/*.sh`, yq, compose) with one
-binary, a TUI and a result store. Raw measurement files are in `measurements/`, and the
-scripts used to take them are in `sandbox/`.
+binary, a TUI and a result store.

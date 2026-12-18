@@ -222,7 +222,7 @@ fn implementations_screen() {
 }
 
 #[test]
-fn time_estimate_falls_back_to_the_sandbox_figure() {
+fn time_estimate_falls_back_to_the_default_figure() {
     let a = App::with(suite(), opts(None), Probe { report: Some(report()), local: BTreeMap::new(), last: None, live: false, store: store(), last_results: vec![] });
     let (s, measured) = a.secs_per_test();
     assert!(!measured);

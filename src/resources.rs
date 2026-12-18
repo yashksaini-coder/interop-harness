@@ -5,7 +5,7 @@ use anyhow::Result;
 use serde::Serialize;
 
 /// Rough peak memory of one test (dialer + listener [+ proxy]); node/browser pairs are the
-/// heaviest. Measured peaks in the sandbox were well under this for native pairs.
+/// heaviest. Peaks measured during development were well under this for native pairs.
 pub const MB_PER_TEST: u64 = 700;
 /// Kept free for Docker, Redis and the harness itself.
 pub const RESERVED_MB: u64 = 1024;

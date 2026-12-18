@@ -1,7 +1,0 @@
-7 runs in /tmp/pm/m6store.jsonl
-flaky     67%      ++x+x+x   7 runs  faulty-go x faulty-go (quic-v1)
-flaky     33%      ~++~+~+   7 runs  faulty-go x go-v0.52 (quic-v1)
-broke              ++++xxx   7 runs  faulty-go x faulty-go (tcp, noise, yamux)  pass -> fail when the faulty-go image changed
-broke              ++++xxx   7 runs  faulty-go x go-v0.52 (tcp, noise, yamux)  pass -> fail when the faulty-go image changed (dialer)
-failing            xxxxxxx   7 runs  faulty-go x faulty-go (tcp, tls, yamux)
-failing            xxxxxxx   7 runs  go-v0.52 x faulty-go (tcp, tls, yamux)
