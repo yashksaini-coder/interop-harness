@@ -1,70 +1,72 @@
-# interop-harness
+# peermatrix
 
-A remake of [libp2p/unified-testing](https://github.com/libp2p/unified-testing)'s transport
-harness as one Rust binary, `peermatrix`, with a terminal UI built in.
+A terminal UI for [libp2p/unified-testing](https://github.com/libp2p/unified-testing), written
+in Rust. Point it at your unified-testing checkout, pick the implementations you care about,
+and watch the interop tests run, without learning the Bash scripts, yq filters and compose
+files first.
 
-- **Same inputs:** reads `images.yaml`, `images/<impl>/` and `lib/redis-proxy` from a unified-testing checkout.
-- **Same contract:** env vars + Redis, the same `results.yaml`, the same run flags.
-- **Faster:** 189 tests in 332 s vs 681 s for unified-testing, both on 2 vCPU / 8 GB.
-- **Prebuilt images:** pulled by content fingerprint, built only when the registry lacks them.
+- **Nothing to migrate:** it reads `images.yaml`, `images/<impl>/` and `lib/redis-proxy` from
+  the checkout as they are. Adding an implementation works the same as upstream.
+- **Same results:** same test contract, same `results.yaml`, same test list for the same
+  flags (checked on 12 filter sets).
+- **Light on your machine:** prebuilt images are pulled by fingerprint and built only when
+  missing. 189 tests took 332 s on 2 vCPU / 8 GB, against 681 s for unified-testing's `run.sh`.
+- **Results that stay:** every test result is kept, so you can see flaky, broken and fixed
+  tests across runs.
 
-Status: prototype, measured in a sandbox capped to a medium AWS instance. Not proposed upstream.
+Status: prototype. Not part of libp2p, and not proposed upstream.
 
-## Deliverable goals
+## Quick start
 
-| Goal | Status |
-|---|---|
-| Replace unified-testing's Bash runner (`run.sh`, `lib/*.sh`, yq, compose) with one binary | Done |
-| Keep adding an implementation unchanged: a folder in `images/` plus an `images.yaml` entry | Done |
-| Use prebuilt images: pull by fingerprint, build only on a miss | Done with a local registry; GHCR and ECR not tried |
-| A TUI to pick implementations, run, and read failures and history | Done: 7 screens |
-| Fit a medium instance (2 vCPU / 8 GB) | Done: 332 s vs 681 s, about 6 GB of disk when pulling |
-| Same test list as unified-testing for the same flags | Done: identical on 12 filter sets |
-| Run on AWS with nothing running between runs | Planned in `aws/`, paused |
-
-## How it was built on top of unified-testing
-
-1. **Planner layer (Dec 15):** lanes (`pr`, `change`, `full`), an exact `expectations.yaml`
-   instead of the substring `failing` alias, and a result store, all over unified-testing.
-2. **Images by fingerprint:** each image hashed from its source (commit, Dockerfile, patch)
-   and pulled from a registry. A fresh machine with one changed image: 63 s vs 452 s.
-3. **Legacy images:** old-contract images run through `lib/redis-proxy`, as `run.sh` does.
-4. **Standalone remake:** peermatrix took over the matrix, image builds, the runner (two
-   `docker run` containers per test, no compose) and the reports. unified-testing became
-   an input only.
-5. **TUI milestones (Dec 16-18):** rename to peermatrix and core/CLI split, `--json` events,
-   Home/Implementations/Images, Matrix and live run, Failures, History with flaky detection,
-   presets and help.
-6. **Review and merge (Dec 18):** each milestone reviewed as its own PR (#1 to #8), fixes in #9.
-
-## Install
+Needs Linux (or WSL2), Rust 1.89+, Docker, and `git` and `patch` to build images from source.
 
 ```sh
-cargo build --release
-./target/release/peermatrix doctor --repo path/to/unified-testing
+git clone https://github.com/libp2p/unified-testing
+git clone https://github.com/yashksaini-coder/interop-harness
+cd interop-harness && cargo build --release
+cd ../unified-testing
+../interop-harness/target/release/peermatrix doctor   # checks docker, disk, CPU and memory
+../interop-harness/target/release/peermatrix          # opens the TUI
 ```
 
-Needs `docker`. `git` and `patch` are needed only to build images from source.
+In the TUI, `2` picks implementations, `i` gets their images, `Enter` runs, `6` shows what
+failed and `7` shows history. `?` lists the keys on any screen and `:` finds any action by
+name. [A first session](docs/tui.md#a-first-session) walks through it screen by screen.
 
-## Use
+## The screens
+
+| Key | Screen | What it is for |
+|---|---|---|
+| `1` | Home | This machine, images already here, the last run, doctor checks |
+| `2` | Implementations | Pick implementations and transports; shows test count and time |
+| `3` | Images | What is local, pullable or needs a build; pull or build them |
+| `4` | Matrix | Dialer x listener grid of the last results |
+| `5` | Live run | Progress, workers, CPU and memory, each test as it lands |
+| `6` | Failures | Where each failure happened, logs side by side, a repro command |
+| `7` | History | Flaky, broken and fixed tests across every run |
+
+## Without the TUI
 
 ```sh
-cd unified-testing
-peermatrix                                   # the TUI
-peermatrix run --impl-select "~go" -y        # unified-testing's flags work as before
-peermatrix run --preset latest-tcp --json    # a saved pick, events as JSON lines for CI
-peermatrix history --flaky                   # flaky tests across every run
+peermatrix run --impl-select "~go" -y       # unified-testing's flags work as before
+peermatrix run --preset latest-tcp --json   # a saved pick, events as JSON lines
+peermatrix images --dry-run                 # what would be pulled or built
+peermatrix history --flaky                  # flaky tests across every run
 ```
 
-- **Screens:** `1` Home · `2` Implementations · `3` Images · `4` Matrix · `5` Live run · `6` Failures · `7` History.
-- **Keys:** `?` lists them on any screen, `q` quits.
-- **Exit codes:** 0 all passed, 1 a test failed, 2 the run could not start.
+Exit codes: 0 all passed, 1 a test failed, 2 the run could not start.
 
 ## Docs
 
-- [The TUI](docs/tui.md): screens, keys, presets, a first session, the result store.
-- [Command line](docs/cli.md): flags, `--json` events, history, verdicts, expectations, lanes, replay.
-- [Images](docs/images.md): build order, registry, legacy and browser images.
-- [Measurements](docs/measurements.md): every timing table and how it was taken.
+- [The TUI](docs/tui.md): screens, keys, the command palette, presets, the result store.
+- [Command line](docs/cli.md): flags, `--json` events, history, verdicts, expectations, plans.
+- [Images](docs/images.md): pull or build order, a local registry, legacy and browser images.
+- [Measurements](docs/measurements.md): every timing against unified-testing, and how it was taken.
 - [Known gaps](docs/gaps.md): what is missing or untested.
-- [AWS plan](aws/README.md): spot runner design and cost, not applied.
+
+## How it relates to unified-testing
+
+unified-testing stays the source of truth: its `images.yaml`, Dockerfiles and test contract.
+peermatrix replaces only the runner around them (`run.sh`, `lib/*.sh`, yq, compose) with one
+binary, a TUI and a result store. Raw measurement files are in `measurements/`, and the
+scripts used to take them are in `sandbox/`.

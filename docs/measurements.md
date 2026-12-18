@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md). Raw files are under `measurements/`.
 
-## Fitting a medium instance
+## Fitting a small machine (2 vCPU / 8 GB)
 
 - **Workers:** `--workers 0` (default) uses one worker per CPU, capped at
   (memory - 1 GB) / 700 MB, reading the machine's or container's cgroup limits. A
@@ -12,7 +12,7 @@ Back to the [README](../README.md). Raw files are under `measurements/`.
   Pulling avoids the 50-70 GB a full local build of every image needs.
 - **Per test:** two containers and no compose project, network or Redis per test.
 
-## Measured at medium size (Dec 15, 2026)
+## Measured at 2 vCPU / 8 GB (Dec 15, 2026)
 
 Sandbox with Docker capped by cgroup to 2 vCPU and 8 GB, same 189 tests (go-v0.50,
 go-v0.51, go-v0.52, rust-v0.56, js-v2.x, js-v3.x, known-failing skipped), 2 workers for both:
@@ -30,9 +30,9 @@ The registry was on the same host, so pulls had no network cost; the js images a
 4.5 GB each unpacked, the go and rust ones under 160 MB. Test lists match unified-testing
 exactly on 12 filter combinations (`measurements/remake/parity.txt`).
 
-Not covered at medium size: browser images, legacy images, Python and other images whose
+Not covered at 2 vCPU / 8 GB: browser images, legacy images, Python and other images whose
 build needs the Debian archive (unreachable from the sandbox), and a pull from a remote
-registry such as GHCR or ECR.
+registry such as GHCR.
 
 ## Lanes and replay, 4 vCPU (Dec 15, 2026)
 

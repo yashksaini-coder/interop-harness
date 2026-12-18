@@ -88,7 +88,7 @@ listener fingerprints) and `verdicts` newest first, so CI can fail on new flakes
 
 ## Lanes and plans (milestones 1-3)
 
-The planner from milestone 1 still works with the standalone runner:
+The planner from milestone 1 still works with the runner:
 
 ```sh
 peermatrix import-expectations --out expectations.yaml

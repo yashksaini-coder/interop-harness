@@ -12,7 +12,7 @@ the plan needs, in this order:
 3. **build**: fetch the source (git fetch of the pinned commit, cached under
    `~/.cache/peermatrix/src`), apply the patch, and `docker build` with the same build args
    unified-testing uses; with `--push`, push it to the registry. (In milestone 2 this
-   step called unified-testing's `lib/build-single-image.sh`; the remake does it itself.)
+   step called unified-testing's `lib/build-single-image.sh`; peermatrix now does it itself.)
 
 Each image is also tagged with the name unified-testing expects
 (`transport-implementations-<id>`), so `peermatrix run` and unified's `run.sh` both find it.
@@ -21,14 +21,14 @@ images fold in their base image's fingerprint, and bases are built first. `--dry
 lists what would be built; images are pushed only with `--push`. A report goes to
 `<out>/build-report.json`, build logs to `<out>/logs/`.
 
-In the sandbox the registry is a plain `registry:2` container on `localhost:5000`. On
-AWS the same commands would point at ECR (not tried: no AWS was used).
+In the sandbox the registry is a plain `registry:2` container on `localhost:5000`. Any
+registry Docker can push to works the same way, for example GHCR (not tried yet).
 
 ### Measured (Dec 15, 2026)
 
 Same host and the same 6 implementations as above. "Fresh" means `docker system prune
--af` first: no images and no Docker build cache, like a new spot instance. The registry
-runs on the same host, so pull times here are best case; pulls from ECR will be slower.
+-af` first: no images and no Docker build cache, like a new machine. The registry
+runs on the same host, so pull times here are best case; pulls from a remote registry will be slower.
 Raw files are in `measurements/m2/`.
 
 | Case | Images built | Wall time | Disk on the machine |
@@ -46,7 +46,7 @@ unpacked. The 42 tests of the js-v3.x change lane all passed on the pulled image
 
 What this means: on a machine that keeps its Docker build cache, unified-testing's forced
 rebuild is already about as fast, because Docker's layer cache does the same job. The
-saving is on fresh machines, which is what scale-to-zero spot runners are: a js-v3.x
+saving is on fresh machines, such as a newcomer's laptop or a CI runner: a js-v3.x
 change costs 63 s of image work instead of 452 s, and the machine needs about 8 GB of
 disk instead of about 18 GB. `sandbox/ut-force-build.sh` is the wrapper used to time
 unified's rebuild without running tests.

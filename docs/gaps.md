@@ -30,10 +30,10 @@ Back to the [README](../README.md).
 - Browser images (chromium/firefox/webkit) could not be built or run in the sandbox
   (Playwright's download servers are not reachable from it).
 - Legacy images other than go-v0.45 and rust-v0.55 were not tried.
-- `peermatrix build` has not been run against ECR, or with browser or `github`-snapshot
-  images that need submodules.
-- The AWS setup in `aws/` has not been applied or run (needs Yash's go-ahead and his
-  account); `terraform plan` has not been run on it.
+- `peermatrix build` has not been run against a remote registry such as GHCR, or with
+  browser or `github`-snapshot images that need submodules.
+- Building every image in `images.yaml` (52 at the time of writing) has not been timed;
+  6 images took 471 s and needed 6.2 GB of images plus 11.2 GB of build cache.
 
 ## Sandbox-only files
 
