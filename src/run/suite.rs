@@ -47,7 +47,7 @@ pub struct RunOpts {
     /// How many runs to keep in the archive; the oldest go first (0 keeps all)
     #[arg(long, default_value_t = 30)]
     pub keep_runs: usize,
-    /// Registry holding prebuilt images, e.g. ghcr.io/<owner> or localhost:5000
+    /// Registry holding prebuilt images, e.g. `ghcr.io/<owner>` or localhost:5000
     #[arg(long, env = "PEERMATRIX_REGISTRY")]
     pub registry: Option<String>,
     /// auto = local, then registry, then build; pull = never build; build = never pull
@@ -249,7 +249,12 @@ impl Suite {
         export::write_run(&o.out, &rep, &pass_name, &m)?;
         let archive = o.archive.clone().unwrap_or_else(|| export::default_archive(&o.out));
         match export::archive(&o.out, &archive, &m.run_id, o.keep_runs) {
-            Ok(dir) => sink(Event::log(Level::Info, format!("report kept in {dir}"))),
+            Ok((dir, not_removed)) => {
+                sink(Event::log(Level::Info, format!("report kept in {dir}")));
+                for e in not_removed {
+                    sink(Event::log(Level::Warn, format!("could not remove an old run copy: {e}")));
+                }
+            }
             Err(e) => sink(Event::log(Level::Warn, format!("could not keep a copy in {archive}: {e:#}"))),
         }
         if !o.no_store {

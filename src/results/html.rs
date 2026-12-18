@@ -42,8 +42,15 @@ fn rank(v: &str) -> usize {
     VERDICTS.iter().position(|(x, _)| *x == v).unwrap_or(VERDICTS.len())
 }
 
+/// The last `lines` lines of a log, reading at most its last 64 KB.
 fn tail(path: &str, lines: usize) -> Option<String> {
-    let s = std::fs::read_to_string(path).ok()?;
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path).ok()?;
+    let len = f.metadata().ok()?.len();
+    f.seek(SeekFrom::Start(len.saturating_sub(64 * 1024))).ok()?;
+    let mut buf = vec![];
+    f.read_to_end(&mut buf).ok()?;
+    let s = String::from_utf8_lossy(&buf);
     let v: Vec<&str> = s.lines().collect();
     let t = v[v.len().saturating_sub(lines)..].join("\n");
     (!t.trim().is_empty()).then_some(t)
@@ -193,7 +200,7 @@ pub fn render(rep: &RunReport, m: &Measurements) -> String {
                     Some(ts) => {
                         let worst = ts.iter().map(|t| t.verdict.as_str()).min_by_key(|v| rank(v)).unwrap_or("pass");
                         let tip: Vec<String> = ts.iter().map(|t| format!("{}: {}", t.verdict, t.planned.test.name)).collect();
-                        let _ = write!(o, "<td class=\"v-{worst}\" title=\"{}\">{}</td>", esc(&tip.join("\n")), ts.len());
+                        let _ = write!(o, "<td class=\"v-{}\" title=\"{}\">{}</td>", esc(worst), esc(&tip.join("\n")), ts.len());
                     }
                     None => o += "<td></td>",
                 }

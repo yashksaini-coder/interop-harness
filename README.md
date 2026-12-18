@@ -88,9 +88,10 @@ Exit codes: 0 all passed, 1 a test failed, 2 the run could not start.
 src/
   main.rs, cli.rs    the binary: subcommands and text output
   tui/               the terminal UI: one file per screen, keymap, palette, tests
-  selection/         images.yaml model, filters, planner, presets, expectations
+  selection/         images.yaml model, filters, planner, presets, expectations, replay
   images/            fingerprints, local/registry lookup, pull and build
-  run/               doctor, the runner (Docker + Redis), events, machine load
+  run/               the pipeline both front ends call (suite), doctor, the runner
+                     (Docker + Redis), events, machine load
   results/           result store, history, results.json/yaml, measurements.json, report.html
 ```
 

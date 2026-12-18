@@ -176,7 +176,7 @@ fn temp_copy(src: &std::path::Path, out_dir: &str, id: &str) -> Result<std::path
     Ok(dst)
 }
 
-/// `patch -p1` inside `target`, patch file at <test_dir>/<patchPath>/<patchFile>, like apply_patch_if_specified.
+/// `patch -p1` inside `target`, patch file at `<test_dir>/<patchPath>/<patchFile>`, like apply_patch_if_specified.
 fn apply_patch(cfg: &BuildConfig, i: &Impl, target: &std::path::Path, log: &std::fs::File) -> Result<()> {
     let (Some(pp), Some(pf)) = (i.src("patchPath"), i.src("patchFile")) else { return Ok(()) };
     if pp.is_empty() || pf.is_empty() {

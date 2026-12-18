@@ -194,6 +194,10 @@ enum Cmd {
         /// Archive to list (default: `archive` next to the run folder, so runs/archive)
         #[arg(long)]
         archive: Option<String>,
+        /// Write report.html again from results.json even if it exists (log tails are read
+        /// from the log files now on disk, which a newer run may have replaced)
+        #[arg(long)]
+        rebuild: bool,
     },
     /// Compare unified-testing's PR selection with peermatrix's over past commits
     Replay {
@@ -539,7 +543,7 @@ fn dispatch(cmd: Cmd) -> Result<()> {
                 println!("nothing {}", if flaky { "flaky" } else { "needs a look (--all shows every test)" });
             }
         }
-        Cmd::Report { dir, open, list, archive } => {
+        Cmd::Report { dir, open, list, archive, rebuild } => {
             let dir = dir.trim_end_matches('/').to_string();
             if list {
                 let archive = archive.unwrap_or_else(|| export::default_archive(&dir));
@@ -552,7 +556,7 @@ fn dispatch(cmd: Cmd) -> Result<()> {
                 }
                 return Ok(());
             }
-            let path = export::rewrite(&dir)?;
+            let path = if rebuild { export::rewrite(&dir)? } else { export::ensure(&dir)? };
             println!("{path}");
             if open {
                 export::open(&path)?;

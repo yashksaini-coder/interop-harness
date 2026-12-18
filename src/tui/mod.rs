@@ -1,6 +1,6 @@
 //! The TUI. One module per screen, one shared `App` state, one keymap (keymap.rs).
 //!
-//! Screens (numbers as in the plan): 1 Home, 2 Implementations, 3 Images, 4 Matrix, 5 Live run,
+//! Screens and their keys: 1 Home, 2 Implementations, 3 Images, 4 Matrix, 5 Live run,
 //! 6 Failures, 7 History. Presets (a saved pick) open with p on Home and Implementations.
 //! Every long job (a run, getting images, registry lookups, the machine check) runs on a
 //! thread and reports back over one channel; the UI thread only applies messages and draws.

@@ -127,7 +127,7 @@ pub fn stats(mut v: Vec<f64>) -> Option<Stats> {
     if v.is_empty() {
         return None;
     }
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    v.sort_by(f64::total_cmp);
     let pct = |p: f64| v[((p / 100.0 * v.len() as f64).ceil() as usize).clamp(1, v.len()) - 1];
     let round = |x: f64| (x * 10.0).round() / 10.0;
     Some(Stats { n: v.len(), min: round(v[0]), p50: round(pct(50.0)), p90: round(pct(90.0)), max: round(v[v.len() - 1]), mean: round(v.iter().sum::<f64>() / v.len() as f64) })
@@ -153,7 +153,7 @@ pub fn pairs(rs: &[TestResult]) -> Vec<Pair> {
         e.1 += r.attempts.iter().map(|a| a.total_ms).sum::<f64>() / 1000.0;
     }
     let mut v: Vec<Pair> = by.into_iter().map(|(pair, (tests, s))| Pair { pair, tests, seconds: (s * 10.0).round() / 10.0 }).collect();
-    v.sort_by(|a, b| b.seconds.partial_cmp(&a.seconds).unwrap().then(a.pair.cmp(&b.pair)));
+    v.sort_by(|a, b| b.seconds.total_cmp(&a.seconds).then(a.pair.cmp(&b.pair)));
     v
 }
 
@@ -163,7 +163,7 @@ pub fn build(rep: &RunReport, cancelled: bool, images: Option<Images>, samples: 
     let durations: Vec<f64> = ran.iter().map(|t| last(t).total_ms).collect();
     let container_s = ran.iter().flat_map(|t| t.attempts.iter()).map(|a| a.total_ms).sum::<f64>() / 1000.0;
     let mut slowest: Vec<Slow> = ran.iter().map(|t| Slow { name: t.planned.test.name.clone(), verdict: t.verdict.clone(), ms: (last(t).total_ms).round() }).collect();
-    slowest.sort_by(|a, b| b.ms.partial_cmp(&a.ms).unwrap().then(a.name.cmp(&b.name)));
+    slowest.sort_by(|a, b| b.ms.total_cmp(&a.ms).then(a.name.cmp(&b.name)));
     slowest.truncate(10);
     let resources = (!samples.is_empty()).then(|| {
         let n = samples.len() as f64;

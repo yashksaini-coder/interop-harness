@@ -987,7 +987,7 @@ fn o_opens_the_last_report() {
     // a run from before reports: the page is written from results.json, then opened
     std::fs::write(dir.join("results.json"), r#"{"schema":"peermatrix/results/v1","lane":"full","started_unix":0,"wall_s":1,"workers":1,"host_cpus":1,"tests":[]}"#).unwrap();
     key(&mut a, KeyCode::Char('o'));
-    assert!(a.flash.as_deref().unwrap().starts_with("Opened"), "{:?}", a.flash);
+    assert!(a.flash.as_deref().unwrap().starts_with("Asked the browser to open"), "{:?}", a.flash);
     assert!(dir.join("report.html").exists());
     // the browser could not start
     a.open_file = |_| anyhow::bail!("could not start xdg-open");

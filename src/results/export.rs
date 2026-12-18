@@ -74,6 +74,18 @@ pub fn load_measurements(dir: &str) -> Option<Measurements> {
     serde_json::from_str(&std::fs::read_to_string(format!("{dir}/measurements.json")).ok()?).ok()
 }
 
+/// report.html of a run folder, written first if it is not there (a run from before reports).
+/// An existing page is kept as it is: its log tails were read when the run finished, and the
+/// log files may since belong to a newer run.
+pub fn ensure(dir: &str) -> Result<String> {
+    let path = format!("{dir}/report.html");
+    if std::path::Path::new(&path).exists() {
+        Ok(path)
+    } else {
+        rewrite(dir)
+    }
+}
+
 /// Write report.html again from a run folder's results.json, keeping its measurements.json
 /// (or making one without machine load and images, for runs from before it existed).
 /// Returns the report's path.
@@ -113,8 +125,11 @@ fn is_run_id(name: &str) -> bool {
 
 /// Copy a finished run's files from `out` to `<archive>/<run id>/`, then remove the oldest
 /// copies beyond `keep` (0 keeps all). Only folders named like a run id that hold a
-/// results.json are ever removed. Returns the copy's folder.
-pub fn archive(out: &str, archive: &str, run_id: &str, keep: usize) -> Result<String> {
+/// results.json are ever removed, and never the copy just made or `out` itself. Returns the
+/// copy's folder and any old copy that could not be removed.
+pub fn archive(out: &str, archive: &str, run_id: &str, keep: usize) -> Result<(String, Vec<String>)> {
+    let archive = archive.trim_end_matches('/');
+    let out = out.trim_end_matches('/');
     if !is_run_id(run_id) {
         bail!("not a run id: {run_id}");
     }
@@ -132,14 +147,20 @@ pub fn archive(out: &str, archive: &str, run_id: &str, keep: usize) -> Result<St
             std::fs::copy(&src, format!("{dir}/{f}")).with_context(|| format!("copying {src}"))?;
         }
     }
+    let mut not_removed = vec![];
     if keep > 0 {
-        let runs = list(archive);
-        // never the copy just made, even if the clock went back and older-looking ids exist
-        for r in runs.iter().skip(keep).filter(|r| r.dir != dir) {
-            std::fs::remove_dir_all(&r.dir).with_context(|| format!("removing old run {}", r.dir))?;
+        let same = |a: &str, b: &str| match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+            (Ok(a), Ok(b)) => a == b,
+            _ => a == b,
+        };
+        // never the copy just made (the clock may have gone back) and never the output folder
+        for r in list(archive).iter().skip(keep).filter(|r| !same(&r.dir, &dir) && !same(&r.dir, out)) {
+            if let Err(e) = std::fs::remove_dir_all(&r.dir) {
+                not_removed.push(format!("{}: {e}", r.dir));
+            }
         }
     }
-    Ok(dir)
+    Ok((dir, not_removed))
 }
 
 pub struct ArchivedRun {
@@ -189,8 +210,15 @@ pub fn list(archive: &str) -> Vec<ArchivedRun> {
 /// waiting for it and without letting it write to the terminal.
 pub fn open(path: &str) -> Result<()> {
     let full = std::fs::canonicalize(path).with_context(|| format!("{path} not found"))?;
-    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let (opener, args): (&str, &[&str]) = if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else if cfg!(windows) {
+        ("cmd", &["/C", "start", ""])
+    } else {
+        ("xdg-open", &[])
+    };
     let mut child = std::process::Command::new(opener)
+        .args(args)
         .arg(&full)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -241,10 +269,14 @@ mod tests {
         // a run from before reports: only results.json
         std::fs::remove_file(format!("{out}/report.html")).unwrap();
         std::fs::remove_file(format!("{out}/measurements.json")).unwrap();
-        let path = rewrite(&out).unwrap();
+        let path = ensure(&out).unwrap();
         assert!(std::fs::read_to_string(path).unwrap().contains("Every test"));
         assert!(load_measurements(&out).is_some());
-        assert!(rewrite(&format!("{root}/nothing")).unwrap_err().to_string().contains("no run in"));
+        assert!(ensure(&format!("{root}/nothing")).unwrap_err().to_string().contains("no run in"));
+        // an existing page is left alone unless asked
+        std::fs::write(format!("{out}/report.html"), "kept").unwrap();
+        assert_eq!(std::fs::read_to_string(ensure(&out).unwrap()).unwrap(), "kept");
+        assert_ne!(std::fs::read_to_string(rewrite(&out).unwrap()).unwrap(), "kept");
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -262,7 +294,7 @@ mod tests {
         for id in ["20261218-100000", "20261218-110000", "20261218-120000"] {
             archive(&out, &arch, id, 2).unwrap();
         }
-        let same = archive(&out, &arch, "20261218-120000", 2).unwrap();
+        let (same, _) = archive(&out, &format!("{arch}/"), "20261218-120000", 2).unwrap();
         assert!(same.ends_with("20261218-120000-2"), "{same}");
         let ids: Vec<String> = list(&arch).into_iter().map(|r| r.id).collect();
         assert_eq!(ids, ["20261218-120000-2", "20261218-120000"]);
@@ -272,6 +304,12 @@ mod tests {
         let r = &list(&arch)[0];
         assert_eq!((r.tests, r.passed, r.look), (2, 1, 1));
         assert!(archive(&out, &arch, "../../etc", 2).is_err());
+        // the clock went back: an older id is still kept, and the output folder is never removed
+        let (old, _) = archive(&out, &arch, "20191231-000000", 1).unwrap();
+        assert!(std::path::Path::new(&old).exists());
+        // --out pointing at an old copy inside the archive: it is due for removal, but kept
+        archive(&old, &arch, "20200102-000000", 1).unwrap();
+        assert!(std::path::Path::new(&format!("{old}/results.json")).exists());
         std::fs::remove_dir_all(root).unwrap();
     }
 

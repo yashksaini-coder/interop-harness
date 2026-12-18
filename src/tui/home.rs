@@ -56,15 +56,15 @@ impl App {
             return;
         }
         let dir = self.opts.out.trim_end_matches('/').to_string();
-        let path = format!("{dir}/report.html");
-        if !std::path::Path::new(&path).exists() {
-            if let Err(e) = peermatrix::results::export::rewrite(&dir) {
+        let path = match peermatrix::results::export::ensure(&dir) {
+            Ok(p) => p,
+            Err(e) => {
                 self.flash = Some(format!("No report yet: {e:#}"));
                 return;
             }
-        }
+        };
         self.flash = Some(match (self.open_file)(&path) {
-            Ok(()) => format!("Opened {path} in the browser"),
+            Ok(()) => format!("Asked the browser to open {path}"),
             Err(e) => format!("{e:#}"),
         });
     }

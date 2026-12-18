@@ -90,10 +90,12 @@ jq '.tests.duration_ms' runs/latest/measurements.json
 | Flag | Default | What it does |
 |---|---|---|
 | `--archive DIR` | `archive` next to `--out` | where each run's copy goes |
-| `--keep-runs N` | 30 | copies to keep; `0` keeps all. Only folders named like a run id are ever removed |
+| `--keep-runs N` | 30 | copies to keep; `0` keeps all. Only folders named like a run id are ever removed, never the copy just made or the output folder |
 
-`peermatrix report DIR` also writes `report.html` (and `measurements.json`, without machine
-load) for a run folder from before reports existed. In the TUI, `o` on Home or Live run opens
+`peermatrix report DIR` writes `report.html` (and `measurements.json`, without machine load or
+image times) for a run folder from before reports existed; an existing page is left as it is.
+`--rebuild` writes it again from `results.json`, reading the log tails from the log files now
+in the output folder, which a newer run may have replaced. In the TUI, `o` on Home or Live run opens
 the last run's report.
 
 ## History from the command line
