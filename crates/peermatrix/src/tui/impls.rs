@@ -95,10 +95,17 @@ impl App {
     /// The same selection as a command line, for CI or a colleague.
     pub fn command_line(&self) -> String {
         let mut c = format!("peermatrix run --ids {}", self.on[0].iter().cloned().collect::<Vec<_>>().join(","));
-        let dims = [("--transport-select", 1), ("--secure-select", 2), ("--muxer-select", 3)];
-        for (flag, k) in dims {
+        // Filters match by substring (`ws` also matches `wss`), so add an ignore for any
+        // unpicked value a pick would drag in; the line then selects exactly what is on screen.
+        let dims = [("transport", 1), ("secure", 2), ("muxer", 3)];
+        for (dim, k) in dims {
             if self.on[k].len() < self.items[k].len() {
-                c += &format!(" {flag} '{}'", self.on[k].iter().cloned().collect::<Vec<_>>().join("|"));
+                let picked: Vec<String> = self.on[k].iter().cloned().collect();
+                let (sel, ign) = peermatrix_core::filter::exact(&self.items[k], &picked).unwrap_or((picked, vec![]));
+                c += &format!(" --{dim}-select '{}'", sel.join("|"));
+                if !ign.is_empty() {
+                    c += &format!(" --{dim}-ignore '{}'", ign.join("|"));
+                }
             }
         }
         if self.skip_failing {

@@ -72,11 +72,31 @@ pub struct Flip {
     /// The dialer's image changed between the two results: (before, after) fingerprints
     pub dialer: Option<(String, String)>,
     pub listener: Option<(String, String)>,
+    /// One of the two results was saved without image fingerprints, so whether an image
+    /// changed is unknown
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub images_unknown: bool,
 }
 
 impl Flip {
     pub fn same_images(&self) -> bool {
-        self.dialer.is_none() && self.listener.is_none()
+        !self.images_unknown && self.dialer.is_none() && self.listener.is_none()
+    }
+    /// "passed -> timed out"
+    pub fn words(&self) -> String {
+        format!("{} -> {}", verdict_word(&self.from), verdict_word(&self.to))
+    }
+}
+
+/// A verdict as a past-tense phrase: "passed", "passed on a retry", "timed out".
+pub fn verdict_word(v: &str) -> &str {
+    match v {
+        "pass" => "passed",
+        "xpass" => "passed though expected to fail",
+        "flaky" => "passed on a retry",
+        "fail" => "failed",
+        "timeout" => "timed out",
+        other => other,
     }
 }
 
@@ -104,11 +124,11 @@ impl TestHistory {
     }
 }
 
+/// Same image, as far as the store can tell. Lines saved before fingerprints were kept
+/// (milestone 4) say nothing about their images, so they pool only with each other, never
+/// with results on images that are known.
 fn same_fp(a: &Option<String>, b: &Option<String>) -> bool {
-    match (a, b) {
-        (Some(x), Some(y)) => x == y,
-        _ => true,
-    }
+    a == b
 }
 
 fn change(older: &Option<String>, newer: &Option<String>) -> Option<(String, String)> {
@@ -141,6 +161,7 @@ pub fn summarize(mut runs: Vec<StoredResult>) -> Option<TestHistory> {
                 at: newer.finished_unix,
                 dialer: change(&older.dialer_fp, &newer.dialer_fp),
                 listener: change(&older.listener_fp, &newer.listener_fp),
+                images_unknown: [&older.dialer_fp, &older.listener_fp, &newer.dialer_fp, &newer.listener_fp].iter().any(|f| f.is_none()),
             });
             break;
         }
@@ -185,16 +206,36 @@ pub fn all(store: &ResultStore) -> Vec<TestHistory> {
     v
 }
 
-/// How many distinct runs the store holds, and when the first one started.
+/// Results saved without a run id (before milestone 4) that finish within this many seconds of
+/// the one before count as the same run. Tests of one run finish minutes apart at most.
+const LEGACY_RUN_GAP_S: f64 = 600.0;
+
+/// How many distinct runs the store holds, and when the first one started. Lines saved before
+/// the run id was kept have only their own finish time; those are grouped into runs by time,
+/// not counted one run each.
 pub fn runs(store: &ResultStore) -> (usize, Option<f64>) {
-    let mut starts: Vec<f64> = store.all.iter().map(|r| r.run.unwrap_or(r.finished_unix)).collect();
+    let mut starts: Vec<f64> = store.all.iter().filter_map(|r| r.run).collect();
     starts.sort_by(f64::total_cmp);
     starts.dedup();
-    (starts.len(), starts.first().copied())
+    let mut legacy: Vec<f64> = store.all.iter().filter(|r| r.run.is_none()).map(|r| r.finished_unix).collect();
+    legacy.sort_by(f64::total_cmp);
+    let mut legacy_runs = 0;
+    let mut prev: Option<f64> = None;
+    for t in &legacy {
+        if prev.map(|p| t - p > LEGACY_RUN_GAP_S).unwrap_or(true) {
+            legacy_runs += 1;
+        }
+        prev = Some(*t);
+    }
+    let first = starts.first().copied().into_iter().chain(legacy.first().copied()).min_by(f64::total_cmp);
+    (starts.len() + legacy_runs, first)
 }
 
 /// "faulty-go image changed", "both images changed", "same images"
 pub fn cause(f: &Flip, t: Option<&TestCase>) -> String {
+    if f.images_unknown {
+        return "images unknown (a result from before fingerprints were kept)".into();
+    }
     let d = t.map(|t| t.dialer.as_str()).unwrap_or("dialer");
     let l = t.map(|t| t.listener.as_str()).unwrap_or("listener");
     match (&f.dialer, &f.listener) {
@@ -247,5 +288,27 @@ mod tests {
         let names: Vec<_> = all(&st).iter().map(|h| (h.name.clone(), h.status)).collect();
         assert_eq!(names, [("q".into(), Status::Flaky), ("s".into(), Status::Failing), ("p".into(), Status::Passing)]);
         assert_eq!(runs(&st), (2, Some(1.0)));
+    }
+
+    fn legacy(name: &str, verdict: &str, t: f64) -> StoredResult {
+        StoredResult { run: None, dialer_fp: None, listener_fp: None, test: None, ..r(name, verdict, t, "", "") }
+    }
+
+    #[test]
+    fn results_without_fingerprints() {
+        // an old failure without fingerprints doesn't make a test flaky on today's images
+        let h = summarize(vec![legacy("x", "fail", 1.0), r("x", "pass", 5000.0, "A", "B"), r("x", "pass", 6000.0, "A", "B")]).unwrap();
+        assert_eq!(h.status, Status::Fixed);
+        assert_eq!(h.flake_rate, None);
+        let f = h.flip.as_ref().unwrap();
+        assert!(!f.same_images());
+        assert_eq!(f.words(), "failed -> passed");
+        assert_eq!(cause(f, h.test.as_ref()), "images unknown (a result from before fingerprints were kept)");
+        // only old lines: they pool with each other
+        assert_eq!(summarize(vec![legacy("y", "fail", 1.0), legacy("y", "pass", 2.0)]).unwrap().status, Status::Flaky);
+
+        // runs: one new run, plus old lines in two bursts an hour apart = 3, not 5
+        let st = ResultStore::from_rows("x", vec![legacy("a", "pass", 100.0), legacy("b", "pass", 130.0), legacy("c", "pass", 160.0), legacy("a", "pass", 3700.0), legacy("b", "pass", 3720.0), r("a", "pass", 9000.0, "A", "B")]);
+        assert_eq!(runs(&st), (3, Some(100.0)));
     }
 }

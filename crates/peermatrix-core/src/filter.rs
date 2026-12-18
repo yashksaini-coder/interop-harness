@@ -66,6 +66,20 @@ pub fn select_ignore(names: &[String], select: &[String], ignore: &[String]) -> 
     names.iter().filter(|n| select.is_empty() || matches(n, select)).filter(|n| ignore.is_empty() || !matches(n, ignore)).cloned().collect()
 }
 
+/// Select and ignore patterns that pick exactly `picked` out of `all` under substring
+/// matching. Picking `ws` alone also matches `wss`, so the unpicked values a pick would drag
+/// in go into the ignore list. `None` when no such pair exists (a value of `all` that is a
+/// substring of another with the opposite pick on both sides).
+pub fn exact(all: &[String], picked: &[String]) -> Option<(Vec<String>, Vec<String>)> {
+    let select: Vec<String> = picked.to_vec();
+    let ignore: Vec<String> = all.iter().filter(|v| !picked.contains(v) && matches(v, &select)).cloned().collect();
+    let mut got = select_ignore(all, &select, &ignore);
+    got.sort();
+    let mut want: Vec<String> = all.iter().filter(|v| picked.contains(v)).cloned().collect();
+    want.sort();
+    (got == want).then_some((select, ignore))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,6 +96,16 @@ mod tests {
         assert_eq!(expand("!~go", &al(), &names()).unwrap(), vec!["go-v0.45", "js-v3.x", "rust-v0.56"]);
         assert!(expand("~loop", &al(), &names()).is_err());
         assert!(expand("~nope", &al(), &names()).unwrap().is_empty());
+    }
+    #[test]
+    fn exact_picks_add_ignores_for_substrings() {
+        let all: Vec<String> = ["tcp", "ws", "wss", "quic-v1", "webrtc", "webrtc-direct"].iter().map(|s| s.to_string()).collect();
+        let v = |x: &[&str]| x.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+        assert_eq!(exact(&all, &v(&["ws"])), Some((v(&["ws"]), v(&["wss"]))));
+        assert_eq!(exact(&all, &v(&["wss", "tcp"])), Some((v(&["wss", "tcp"]), v(&[]))));
+        assert_eq!(exact(&all, &v(&["webrtc", "ws"])), Some((v(&["webrtc", "ws"]), v(&["wss", "webrtc-direct"]))));
+        // "a" picked, "ab" not, "abc" picked: ignoring "ab" would drop "abc" too
+        assert_eq!(exact(&v(&["a", "ab", "abc"]), &v(&["a", "abc"])), None);
     }
     #[test]
     fn select_then_ignore() {

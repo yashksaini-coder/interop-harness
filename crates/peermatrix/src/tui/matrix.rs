@@ -22,6 +22,8 @@ pub enum Cell {
     /// Tests exist, none has a result yet
     NotRun,
     Pass,
+    /// Every result so far passed, but some tests here have no result yet
+    Partial,
     /// A flaky pass or an unexpected pass, nothing worse
     Flaky,
     /// Known failure or unsupported, nothing worse
@@ -36,6 +38,7 @@ impl Cell {
             Cell::Skipped => "k",
             Cell::NotRun => "·",
             Cell::Pass => "✓",
+            Cell::Partial => "◐",
             Cell::Flaky => "~",
             Cell::Expected => "-",
             Cell::Fail => "✗",
@@ -43,7 +46,7 @@ impl Cell {
     }
     fn style(self) -> Style {
         match self {
-            Cell::Pass => verdict_style("pass"),
+            Cell::Pass | Cell::Partial => verdict_style("pass"),
             Cell::Flaky => verdict_style("flaky"),
             Cell::Fail => verdict_style("fail"),
             _ => dim(),
@@ -121,11 +124,18 @@ impl App {
         }
         let mut c = Cell::NotRun;
         let mut stale = false;
+        let mut missing = false;
         for t in &tests {
             if let Some(r) = latest.get(&t.name) {
                 c = if c == Cell::NotRun { rank(&r.verdict) } else { worse(c, rank(&r.verdict)) };
                 stale |= !r.current(&self.suite.fps);
+            } else {
+                missing = true;
             }
+        }
+        // A ✓ would claim the whole pair works; say instead that part of it is untested.
+        if c == Cell::Pass && missing {
+            c = Cell::Partial;
         }
         (c, stale)
     }
@@ -206,7 +216,7 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
     let rows = Layout::default().direction(Direction::Vertical).constraints([Constraint::Length(3), Constraint::Min(5)]).split(area);
 
     // counts over the whole grid for the header
-    let mut counts: [usize; 7] = [0; 7];
+    let mut counts: [usize; 8] = [0; 8];
     let mut stale_n = 0;
     let grid: Vec<Vec<(Cell, bool)>> = ids
         .iter()
@@ -236,7 +246,7 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
         ids.len(),
         if app.mx_all { "all; a for the pick" } else { "the pick; a for all" }
     ))];
-    for (c, label) in [(Cell::Pass, "pass"), (Cell::Flaky, "flaky"), (Cell::Fail, "fail"), (Cell::Expected, "expected to fail"), (Cell::NotRun, "not run"), (Cell::Skipped, "known failing, skipped")] {
+    for (c, label) in [(Cell::Pass, "pass"), (Cell::Partial, "partly run"), (Cell::Flaky, "flaky"), (Cell::Fail, "fail"), (Cell::Expected, "expected to fail"), (Cell::NotRun, "not run"), (Cell::Skipped, "known failing, skipped")] {
         let n = counts[c as usize];
         if n > 0 {
             summary.push(Span::styled(format!("{} {n} {label}   ", c.glyph()), c.style()));

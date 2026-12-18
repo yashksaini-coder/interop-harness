@@ -1,0 +1,15 @@
+Test-list parity for `!` in --test-select / --test-ignore: unified-testing `run.sh --list-tests`
+vs `peermatrix run --list-tests`, same flags, sorted names compared byte for byte (Dec 18, 2026).
+Cases in cases-bang.txt; run with CASES=measurements/review-leftovers/cases-bang.txt
+measurements/remake/parity.sh.
+
+SAME unified=74 peermatrix=74  flags: --test-select "!go" --impl-select "go-v0.52|rust-v0.56|js-v3.x"
+SAME unified=84 peermatrix=84  flags: --test-select "!rust|!js" --impl-select "go-v0.52|rust-v0.56|js-v3.x"
+SAME unified=10 peermatrix=10  flags: --test-ignore "!go-v0.52" --impl-select "go-v0.52|rust-v0.56|js-v3.x"
+SAME unified=33 peermatrix=33  flags: --test-select "!~failing" --impl-select "go-v0.52|rust-v0.56"
+SAME unified=23 peermatrix=23  flags: --test-select "\!go" --impl-select "go-v0.52|rust-v0.56"
+
+Both expand `!pat` in the test filters against the implementation ids (not test names): every
+id that does not contain `pat`, each then matched as a substring of the test name. So
+`--test-select '!go'` keeps any test with at least one side that isn't go, not only tests
+with no go in them. peermatrix does the same on purpose, to stay compatible.

@@ -294,6 +294,31 @@ fn images_screen_shows_a_pull_as_it_happens() {
 }
 
 #[test]
+fn a_browser_build_shows_progress_after_its_base() {
+    use peermatrix_core::build::ImageResult;
+    let mut a = app(true);
+    let r = |id: &str| ImageResult { id: id.into(), fingerprint: "f".into(), outcome: "built".into(), seconds: 9.0, size_mb: None, note: None };
+    // the Images screen: chromium builds js-v3.x first, then itself
+    a.img_busy = true;
+    a.img_job = Some(ImageJob { label: "Building".into(), ids: vec!["chromium-js-v3.x".into()], ..Default::default() });
+    a.apply(Msg::Images(Ev::ImageStarted { id: "chromium-js-v3.x".into(), fingerprint: "c".repeat(16) }));
+    a.apply(Msg::Images(Ev::ImageStarted { id: "js-v3.x".into(), fingerprint: "3".repeat(16) }));
+    a.apply(Msg::Images(Ev::ImageReady { image: r("js-v3.x") }));
+    let cur = a.img_job.as_ref().unwrap().current.as_ref().map(|(id, _)| id.clone());
+    assert_eq!(cur.as_deref(), Some("chromium-js-v3.x"), "progress goes back to the browser image");
+    a.apply(Msg::Images(Ev::ImageReady { image: r("chromium-js-v3.x") }));
+    assert!(a.img_job.as_ref().unwrap().current.is_none());
+
+    // the run screen's phase line says the same
+    a.feed(Ev::ImageStarted { id: "chromium-js-v3.x".into(), fingerprint: "c".repeat(16) });
+    a.feed(Ev::ImageStarted { id: "js-v3.x".into(), fingerprint: "3".repeat(16) });
+    a.feed(Ev::ImageReady { image: r("js-v3.x") });
+    assert_eq!(a.phase, "Getting images: js-v3.x built, now chromium-js-v3.x...");
+    a.feed(Ev::ImageReady { image: r("chromium-js-v3.x") });
+    assert_eq!(a.phase, "Getting images: chromium-js-v3.x built");
+}
+
+#[test]
 fn one_heavy_job_at_a_time() {
     let mut a = app(true);
     a.running_job = true;
@@ -406,8 +431,8 @@ fn matrix_screen() {
     assert_eq!(a.cell(&latest, "go-v0.52", "rust-v0.56"), (matrix::Cell::Fail, false));
     // rust dials go: flaky, on a rust image that has changed since
     assert_eq!(a.cell(&latest, "rust-v0.56", "go-v0.52"), (matrix::Cell::Flaky, true));
-    // rust x rust has a yamux pass and no mplex result yet: the cell shows the pass
-    assert_eq!(a.cell(&latest, "rust-v0.56", "rust-v0.56"), (matrix::Cell::Pass, false));
+    // rust x rust has a yamux pass and no mplex result yet: passed so far, not a full ✓
+    assert_eq!(a.cell(&latest, "rust-v0.56", "rust-v0.56"), (matrix::Cell::Partial, false));
     // js and go share tcp but have never run together
     assert_eq!(a.cell(&latest, "js-v3.x", "go-v0.52"), (matrix::Cell::NotRun, false));
     let t = render(&a, 140, 30);

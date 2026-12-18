@@ -62,6 +62,8 @@ pub enum Msg {
     RegistryDone,
     Removed(Vec<String>),
     Doctor(Report),
+    /// The local image list from a rescan, gathered off the UI thread.
+    Local(BTreeMap<String, Option<f64>>),
 }
 
 /// What the app starts from: the machine check, the local images and the last run.
@@ -78,6 +80,9 @@ pub struct Probe {
     pub last_results: Vec<TestResult>,
 }
 
+/// (store length, newest line's finish time, store path) and the histories worked out from it
+pub type HistCache = std::cell::RefCell<Option<((usize, u64, String), std::rc::Rc<Vec<std::rc::Rc<peermatrix_core::history::TestHistory>>>)>>;
+
 /// Progress of the image job started on the images screen.
 #[derive(Default)]
 pub struct ImageJob {
@@ -85,6 +90,8 @@ pub struct ImageJob {
     pub ids: Vec<String>,
     pub done: usize,
     pub current: Option<(String, Instant)>,
+    /// Images whose build is waiting on a base image (a browser image builds its base first).
+    pub outer: Vec<(String, Instant)>,
     pub started: Option<Instant>,
     pub finished: Option<Duration>,
     pub results: BTreeMap<String, ImageResult>,
@@ -141,6 +148,8 @@ pub struct App {
     pub run_thread: Option<std::thread::JoinHandle<()>>,
     cancel: Arc<AtomicBool>,
     pub phase: String,
+    /// Images started but not yet ready on the run screen, innermost last.
+    pub img_open: Vec<String>,
     pub images: Vec<ImageResult>,
     pub results: BTreeMap<usize, TestResult>,
     pub running: BTreeSet<usize>,
@@ -165,6 +174,8 @@ pub struct App {
     pub fl_scroll: u16,
     /// The furthest the logs can scroll, as last drawn; keys clamp to it
     pub fl_scroll_max: std::cell::Cell<u16>,
+    /// The History screen's summaries and the store they were worked out from
+    pub hist_cache: HistCache,
     /// Index into failures::FILTERS
     pub fl_filter: u8,
     /// A mark or unmark waiting for the second m
@@ -272,6 +283,7 @@ impl App {
             run_thread: None,
             cancel: Arc::new(AtomicBool::new(false)),
             phase: String::new(),
+            img_open: Vec::new(),
             images: vec![],
             results: BTreeMap::new(),
             running: BTreeSet::new(),
@@ -289,6 +301,7 @@ impl App {
             fl_attempt: None,
             fl_scroll: 0,
             fl_scroll_max: std::cell::Cell::new(0),
+            hist_cache: Default::default(),
             fl_filter: 0,
             fl_confirm: None,
             expectations,
@@ -313,16 +326,28 @@ impl App {
         self.inv.iter().find(|s| s.id == id)
     }
 
-    /// Look at local images again (after a pull, build, removal or run).
+    /// Look at local images again (after a pull, build, removal or run). Asking Docker can
+    /// take seconds on a busy daemon, so it runs on a thread and the answer arrives as
+    /// `Msg::Local`; with a fixed image list (tests) it applies at once.
     pub fn rescan(&mut self) {
+        match self.fixed_local.clone() {
+            Some(l) => self.set_local(&l),
+            None => {
+                let tx = self.tx.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(Msg::Local(inventory::local_images()));
+                });
+            }
+        }
+    }
+
+    fn set_local(&mut self, local: &BTreeMap<String, Option<f64>>) {
         let reg: BTreeMap<String, Option<bool>> = self.inv.iter().map(|s| (s.id.clone(), s.in_registry)).collect();
-        self.inv = match &self.fixed_local {
-            Some(l) => inventory::scan_with(&self.suite, l),
-            None => inventory::scan(&self.suite),
-        };
+        self.inv = inventory::scan_with(&self.suite, local);
         for s in &mut self.inv {
             s.in_registry = reg.get(&s.id).copied().flatten();
         }
+        self.recount();
     }
 
     pub fn busy(&self) -> Option<&'static str> {
@@ -385,6 +410,7 @@ impl App {
                 self.rescan();
                 self.recount();
             }
+            Msg::Local(l) => self.set_local(&l),
             Msg::Doctor(r) => {
                 if self.opts.workers == 0 {
                     self.budget = r.budget.clone();
@@ -407,6 +433,7 @@ impl App {
         }
         self.cancel = Arc::new(AtomicBool::new(false));
         self.images.clear();
+        self.img_open.clear();
         self.results.clear();
         self.running.clear();
         self.run_tests = tests.clone();

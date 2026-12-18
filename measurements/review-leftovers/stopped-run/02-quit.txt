@@ -1,0 +1,36 @@
+ peermatrix  1 Home  2 Implementations  3 Images  4 Matrix  5 Live run  6 Failures  7 History                                               
+┌ Stopped. Results so far in /tmp/rl/out ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│██████████████████████████████████████████████████     4/11 tests · 0 running · 5 s                                                       │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Verdicts ──────────────────────────────────────────────────────────────────────────┐┌ CPU ─────────────────┐┌ Memory ────────────────────┐
+│ infra 2  pass 2   images: 2 failed, 1 already here                                 ││   CPU not read yet   ││        not read yet        │
+└────────────────────────────────────────────────────────────────────────────────────┘└──────────────────────┘└────────────────────────────┘
+┌ Workers (1) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  1    done                                                                                                                               │
+│ 7 queued, next: rust-v0.56 x rust-v0.56 (ws, noise, mplex), rust-v0.56 x rust-v0.56 (ws, noise, yamux)                                   │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌ Tests ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│pass        rust-v0.56 x rust-v0.56 (ws, tls, mplex)                                 0.5 s  hs+rtt 4.7 ms                                 │
+│pass        rust-v0.56 x rust-v0.56 (ws, tls, yamux)                                 0.5 s  hs+rtt 4.2 ms                                 │
+│queued      rust-v0.56 x rust-v0.56 (ws, noise, mplex)                                                                                    │
+│queued      rust-v0.56 x rust-v0.56 (ws, noise, yamux)                                                                                    │
+│queued      rust-v0.56 x rust-v0.56 (tcp, tls, mplex)                                                                                     │
+│queued      rust-v0.56 x rust-v0.56 (tcp, tls, yamux)                                                                                     │
+│queued      rust-v0.56 x rust-v0.56 (tcp, noise, mplex)                                                                                   │
+│queued      rust-v0.56 x rust-v0.56 (tcp, noise, yamux)                                                                                   │
+│queued      rust-v0.56 x rust-v0.56 (quic-v1)                                                                                             │
+│infra       chromium-rust-v0.56 x rust-v0.56 (ws, noise, mplex)                      0.0 s                                                │
+│infra       chromium-rust-v0.56 x rust-v0.56 (ws, noise, yamux)                      0.0 s                                                │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ Run over · f reruns the 2 failed · q back                                                                                                  
+↑↓ move · x next failure · Enter details and logs · f rerun the failed tests · F follow · q stop the run / back  ·  ? all keys · q quit     
+                                                                                                                                            

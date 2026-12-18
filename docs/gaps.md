@@ -18,6 +18,12 @@ Back to the [README](../README.md).
   result store.
 - Flake rates only count runs on the images of a test's newest run, so after an image change
   a flaky test needs at least two runs on the new images before it shows as flaky again.
+- Result-store lines from before milestone 4 have no run id, so `peermatrix history` and
+  screen 7 group them into runs by time (results less than 10 minutes apart count as one
+  run). Two runs that close together count as one.
+- `!pat` in `--test-select` and `--test-ignore` works as in unified-testing: it expands to
+  every implementation id without `pat`, and keeps a test if any of those is in its name, so
+  `--test-select '!go'` still keeps `rust x go` tests (`measurements/review-leftovers/`).
 - The result store only grows; nothing trims old lines yet. At about 440 bytes per test result (measured),
   a daily 800-test run adds about 0.35 MB a day.
 - The CPU and memory gauges read the whole machine, not a cgroup, so inside a capped

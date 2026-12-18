@@ -11,6 +11,7 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, List, ListItem, ListState, Paragraph};
 use ratatui::Frame;
+use std::rc::Rc;
 
 pub const FILTERS: [&str; 4] = ["needs a look", "flaky", "changed", "every test"];
 
@@ -73,7 +74,7 @@ pub fn summary(h: &TestHistory) -> String {
         }
         Status::Broke => {
             let f = h.flip.as_ref().expect("broke has a flip");
-            format!("{} since {}, {}", f.to, when(f.at), history::cause(f, t))
+            format!("{} since {}, {}", history::verdict_word(&f.to), when(f.at), history::cause(f, t))
         }
         Status::Fixed => {
             let f = h.flip.as_ref().expect("fixed has a flip");
@@ -86,13 +87,26 @@ pub fn summary(h: &TestHistory) -> String {
 }
 
 impl App {
-    pub fn hi_list(&self) -> (Vec<TestHistory>, usize) {
-        let all = history::all(&self.store);
-        let n = all.len();
-        (all.into_iter().filter(|h| shown(h.status, self.hi_filter)).collect(), n)
+    /// Every test's history, worked out again only when the store has changed (it only grows,
+    /// so its length and newest line say whether it has).
+    pub fn histories(&self) -> Rc<Vec<Rc<TestHistory>>> {
+        let key = (self.store.all.len(), self.store.all.last().map(|r| r.finished_unix.to_bits()).unwrap_or(0), self.store.path.clone());
+        if let Some((k, v)) = self.hist_cache.borrow().as_ref() {
+            if *k == key {
+                return v.clone();
+            }
+        }
+        let v: Rc<Vec<Rc<TestHistory>>> = Rc::new(history::all(&self.store).into_iter().map(Rc::new).collect());
+        *self.hist_cache.borrow_mut() = Some((key, v.clone()));
+        v
     }
 
-    fn hi_index(&self, list: &[TestHistory]) -> usize {
+    pub fn hi_list(&self) -> (Vec<Rc<TestHistory>>, usize) {
+        let all = self.histories();
+        (all.iter().filter(|h| shown(h.status, self.hi_filter)).cloned().collect(), all.len())
+    }
+
+    fn hi_index(&self, list: &[Rc<TestHistory>]) -> usize {
         self.hi_name.as_ref().and_then(|n| list.iter().position(|h| &h.name == n)).unwrap_or(0)
     }
 
@@ -105,9 +119,9 @@ impl App {
         self.hi_name = Some(list[i].name.clone());
     }
 
-    fn hi_rerun(&mut self, hs: Vec<TestHistory>) {
+    fn hi_rerun(&mut self, hs: Vec<Rc<TestHistory>>) {
         let n = hs.len();
-        let tests: Vec<TestCase> = hs.into_iter().filter_map(|h| h.test).collect();
+        let tests: Vec<TestCase> = hs.iter().filter_map(|h| h.test.clone()).collect();
         if tests.len() < n {
             self.flash = Some(format!("{} of these results come from before milestone 4 and don't say which test to run", n - tests.len()));
             if tests.is_empty() {
@@ -159,7 +173,7 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
         return;
     }
     let (runs, first) = history::runs(&app.store);
-    let flaky = history::all(&app.store).iter().filter(|h| h.status == Status::Flaky).count();
+    let flaky = app.histories().iter().filter(|h| h.status == Status::Flaky).count();
     let title = format!(
         " {} of {total} tests · {runs} runs since {} · showing: {} (v) · {flaky} flaky ",
         list.len(),

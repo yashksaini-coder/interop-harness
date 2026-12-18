@@ -15,12 +15,20 @@ impl App {
     pub(super) fn feed_images(&mut self, ev: Ev) -> bool {
         let Some(j) = self.img_job.as_mut() else { return true };
         match ev {
-            Ev::ImageStarted { id, .. } => j.current = Some((id, std::time::Instant::now())),
+            Ev::ImageStarted { id, .. } => {
+                if let Some(c) = j.current.take() {
+                    j.outer.push(c);
+                }
+                j.current = Some((id, std::time::Instant::now()));
+            }
             Ev::ImageReady { image } => {
                 if j.ids.contains(&image.id) {
                     j.done += 1;
                 }
-                j.current = None;
+                // A base image finishing hands progress back to the image that waits on it.
+                if j.current.as_ref().map(|(id, _)| id == &image.id).unwrap_or(false) {
+                    j.current = j.outer.pop();
+                }
                 j.results.insert(image.id.clone(), image);
             }
             Ev::Log { message, .. } => j.message = Some(message),
@@ -93,7 +101,7 @@ impl App {
             }
             KeyCode::Char('r') => {
                 self.rescan();
-                self.flash = Some("Rescanned local images".into());
+                self.flash = Some("Looking at local images again".into());
             }
             _ => {}
         }

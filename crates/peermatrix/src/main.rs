@@ -514,7 +514,7 @@ fn dispatch(cmd: Cmd) -> Result<()> {
                     history::Kind::Neutral => '-',
                 }).collect();
                 let why = match (&h.flip, h.status) {
-                    (Some(f), history::Status::Broke | history::Status::Fixed) => format!("  {} -> {} {}", f.from, f.to, history::cause(f, h.test.as_ref())),
+                    (Some(f), history::Status::Broke | history::Status::Fixed) => format!("  {} {}", f.words(), history::cause(f, h.test.as_ref())),
                     _ => String::new(),
                 };
                 println!("{:<8} {:>4} {:>12} {:>3} runs  {}{why}", h.status.word(), rate, trail, h.run_count, h.name);

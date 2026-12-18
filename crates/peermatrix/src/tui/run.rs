@@ -19,10 +19,20 @@ impl App {
     pub fn feed(&mut self, ev: Ev) -> bool {
         match ev {
             Ev::SessionStarted { .. } => self.phase = "Getting images".into(),
-            Ev::ImageStarted { id, .. } => self.phase = format!("Getting images: {id}..."),
+            Ev::ImageStarted { id, .. } => {
+                self.phase = format!("Getting images: {id}...");
+                self.img_open.push(id);
+            }
             Ev::Log { message, .. } => self.phase = message,
             Ev::ImageReady { image } => {
-                self.phase = format!("Getting images: {} {}", image.id, super::outcome_words(&image.outcome));
+                if self.img_open.last() == Some(&image.id) {
+                    self.img_open.pop();
+                }
+                self.phase = match self.img_open.last() {
+                    // A browser image's base is ready; the browser image itself is still building.
+                    Some(outer) => format!("Getting images: {} {}, now {outer}...", image.id, super::outcome_words(&image.outcome)),
+                    None => format!("Getting images: {} {}", image.id, super::outcome_words(&image.outcome)),
+                };
                 self.images.push(image)
             }
             Ev::ImagesDone { wall_s, .. } => self.phase = format!("Running (images ready in {wall_s:.0} s)"),

@@ -435,8 +435,28 @@ pub fn run_plan(cfg: &RunConfig, plan: &Plan, image_ids: &BTreeMap<String, Strin
     });
     teardown();
     let mut v = Arc::try_unwrap(results).unwrap().into_inner().unwrap();
+    // A stopped run leaves tests that never started: report them as not-run, so the
+    // report counts the whole plan and nothing reads as missing.
+    let started: std::collections::BTreeSet<usize> = v.iter().map(|(i, _)| *i).collect();
+    for (i, t) in plan.tests.iter().enumerate() {
+        if !started.contains(&i) {
+            v.push((i, not_run(t, image_ids)));
+        }
+    }
     v.sort_by_key(|(i, _)| *i);
     Ok(v.into_iter().map(|(_, r)| r).collect())
+}
+
+/// The result of a test that a stopped run never started: no attempts, verdict `not-run`.
+pub fn not_run(t: &PlannedTest, image_ids: &BTreeMap<String, String>) -> TestResult {
+    TestResult {
+        planned: t.clone(),
+        verdict: "not-run".into(),
+        failed_phase: None,
+        attempts: vec![],
+        dialer_image: image_ids.get(&t.test.dialer).cloned(),
+        listener_image: image_ids.get(&t.test.listener).cloned(),
+    }
 }
 
 /// Judge: turn attempts + expectations into one verdict.
