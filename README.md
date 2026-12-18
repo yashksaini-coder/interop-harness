@@ -14,7 +14,8 @@ run, without learning the Bash scripts, yq filters and compose files first.
 - **Light on your machine:** 189 tests took 392 s on 2 vCPU / 8 GB, against 681 s for
   unified-testing's `run.sh` on the same machine. Images are kept by content fingerprint,
   so an image is built once and only rebuilt when its source changes.
-- **Results that stay:** every test result is kept, so you can see flaky, broken and fixed
+- **Results that stay:** every run writes an HTML report and JSON measurements, keeps a
+  copy per run, and every test result goes into a store that shows flaky, broken and fixed
   tests across runs.
 
 Status: prototype. Not part of libp2p, and not proposed upstream.
@@ -38,7 +39,7 @@ reuses it. With a registry (`--registry` or `PEERMATRIX_REGISTRY`) it pulls what
 `--push` shares what it built. Start with a pick of two or three implementations.
 
 In the TUI, `2` picks implementations, `i` gets their images, `Enter` runs, `6` shows what
-failed and `7` shows history. `?` lists the keys on any screen and `:` finds any action by
+failed, `7` shows history and `o` opens the last run's report in the browser. `?` lists the keys on any screen and `:` finds any action by
 name.
 
 ## The screens
@@ -60,13 +61,38 @@ peermatrix run --impl-select "~go" -y       # unified-testing's flags work as be
 peermatrix run --preset latest-tcp --json   # a saved pick, events as JSON lines
 peermatrix images --dry-run                 # what would be pulled or built
 peermatrix history --flaky                  # flaky tests across every run
+peermatrix report --open                    # the last run's report.html in the browser
 ```
+
+## What a run leaves
+
+| File in `runs/latest/` | For |
+|---|---|
+| `report.html` | people: one offline page, failures first, then the grid, timings and machine load |
+| `results.json` | scripts: every test and attempt |
+| `measurements.json` | comparing runs: p50/p90 timings, tests per minute, CPU and memory samples |
+| `results.yaml`, `summary.md` | unified-testing's format, and a CI job summary |
+
+Each run is also copied to `runs/archive/<run id>/` (newest 30 kept); `peermatrix report --list`
+shows them.
 
 Exit codes: 0 all passed, 1 a test failed, 2 the run could not start.
 
 ## Docs
 
-- [Command line](docs/cli.md): flags, `--json` events, history, verdicts, expectations, plans.
+- [Command line](docs/cli.md): flags, `--json` events, reports, history, verdicts, expectations, plans.
+
+## Code layout
+
+```
+src/
+  main.rs, cli.rs    the binary: subcommands and text output
+  tui/               the terminal UI: one file per screen, keymap, palette, tests
+  selection/         images.yaml model, filters, planner, presets, expectations
+  images/            fingerprints, local/registry lookup, pull and build
+  run/               doctor, the runner (Docker + Redis), events, machine load
+  results/           result store, history, results.json/yaml, measurements.json, report.html
+```
 
 ## How it relates to unified-testing
 

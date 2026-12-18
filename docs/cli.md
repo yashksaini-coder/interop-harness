@@ -59,6 +59,43 @@ failed, timed out or hit an infrastructure error, 0 otherwise (known failures an
 don't fail the run). An error that stops the run itself (a bad flag value, plan file or preset,
 no Docker) exits 2, and with `--json` it is sent as a `failed` event. `peermatrix images --json` prints the `image_started`, `image_ready` and `images_done` events.
 
+## Reports: what a run leaves behind
+
+Every run writes these files into its output folder (`--out`, default `runs/latest`):
+
+| File | For | Why this format |
+|---|---|---|
+| `report.html` | reading the run | One page with its styles inline: opens offline in any browser, and can be attached to an issue or kept as a CI artifact |
+| `results.json` | scripts | Every test and every attempt, with phases, timings and log paths (`peermatrix/results/v1`) |
+| `measurements.json` | comparing runs | Timings (min, p50, p90, max, mean), tests per minute, the slowest tests, time per family pair, CPU and memory samples, image build times (`peermatrix/measurements/v1`) |
+| `results.yaml` | unified-testing's own tools | Same layout as `run.sh` writes |
+| `summary.md` | CI job summaries, PR comments | Failures first, grouped by phase |
+
+The report puts what needs a look first (each failed, timed out or flaky test, with the tail
+of both containers' logs), then the dialer x listener grid, timings, CPU and memory during
+the run, the images, and every test with a filter box.
+
+`runs/latest` is reused by the next run, so the five files (not the container logs) are also
+copied to `runs/archive/<run id>/`, where the run id is the start time in UTC, such as
+`20261218-171503`. The newest 30 copies are kept.
+
+```sh
+peermatrix run --ids go-v0.52,rust-v0.56 -y --archive ci-runs --keep-runs 100
+peermatrix report --open                 # open runs/latest/report.html in the browser
+peermatrix report runs/archive/20261218-171503 --open
+peermatrix report --list                 # the kept runs, newest first
+jq '.tests.duration_ms' runs/latest/measurements.json
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--archive DIR` | `archive` next to `--out` | where each run's copy goes |
+| `--keep-runs N` | 30 | copies to keep; `0` keeps all. Only folders named like a run id are ever removed |
+
+`peermatrix report DIR` also writes `report.html` (and `measurements.json`, without machine
+load) for a run folder from before reports existed. In the TUI, `o` on Home or Live run opens
+the last run's report.
+
 ## History from the command line
 
 `peermatrix history` prints the same statuses as screen 7, from the result store:
