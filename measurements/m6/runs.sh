@@ -1,5 +1,5 @@
 #!/bin/bash
-P=/home/claude/idesk/target/release/peermatrix
+P=${PM:-$(dirname "$0")/../../target/release/peermatrix}
 F=/tmp/pm/ut-fault/transport/images/faulty-go/fault.sh
 run() { s=$(date +%s.%N); $P run --repo /tmp/pm/ut-fault --ids faulty-go,go-v0.52 --transport-select 'tcp|ws|quic-v1' --timeout 10 --workers 2 --out /tmp/pm/m6/run$1 --store /tmp/pm/m6store.jsonl > /tmp/pm/m6/run$1.out 2> /tmp/pm/m6/run$1.err; e=$(date +%s.%N); echo "run $1 ($2): $(tail -2 /tmp/pm/m6/run$1.out | head -1)  wall $(echo "$e - $s" | bc) s"; }
 mkdir -p /tmp/pm/m6

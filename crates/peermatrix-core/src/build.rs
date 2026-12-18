@@ -117,10 +117,6 @@ pub fn default_cache_dir() -> String {
     if let Ok(d) = std::env::var("PEERMATRIX_CACHE") {
         return d;
     }
-    if let Ok(d) = std::env::var("IDESK_CACHE") {
-        eprintln!("warning: IDESK_CACHE is the old name; set PEERMATRIX_CACHE instead");
-        return d;
-    }
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
     format!("{home}/.cache/peermatrix")
 }

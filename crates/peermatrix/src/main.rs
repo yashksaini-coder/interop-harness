@@ -232,13 +232,6 @@ fn print_text(e: Event) {
 }
 
 fn main() -> Result<()> {
-    // The tool was called idesk before milestone 1: keep an exported IDESK_REGISTRY working.
-    if std::env::var_os("PEERMATRIX_REGISTRY").is_none() {
-        if let Some(v) = std::env::var_os("IDESK_REGISTRY") {
-            eprintln!("warning: IDESK_REGISTRY is the old name; set PEERMATRIX_REGISTRY instead");
-            std::env::set_var("PEERMATRIX_REGISTRY", v);
-        }
-    }
     let cmd = Cli::parse().cmd.unwrap_or_else(|| {
         let cli = Cli::parse_from(["peermatrix", "tui"]);
         cli.cmd.unwrap()

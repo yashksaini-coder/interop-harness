@@ -56,4 +56,8 @@ tests and 131 image builds. Per commit (median): 45 to 30 tests, 7 to 1 image.
 Judge check: with a fault-injection wrapper around go-v0.52 (`sandbox/fault.sh`), the
 judge reported `listen` timeouts, `dial+handshake` failures, an `unsupported` exit 127,
 a `known-fail` from a rule, and `flaky` for a random failure that passed on retry
-(`measurements/idesk-fault*`).
+(`measurements/pm-fault*`).
+
+Raw outputs recorded before the rename on Dec 16 (`results.json` schema strings and log
+paths, `remake/tui-screens/`, `remake/parity.txt`, `m2/e1/disk.txt`) still show the
+tool's first name. They are kept as recorded; the file names and scripts use peermatrix.

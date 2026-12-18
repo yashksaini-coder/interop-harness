@@ -1,4 +1,4 @@
 build6 rc=0 wall_s=895.9 cpu_s=1469.6 peak_mem_mb=5643 docker_disk_gb=11.83 (delta 11.70)
 ut-warm rc=0 wall_s=680.9 cpu_s=1345.0 peak_mem_mb=2960 docker_disk_gb=13.28 (delta 0.00)
-id-warm rc=0 wall_s=391.9 cpu_s=763.3 peak_mem_mb=3531 docker_disk_gb=13.28 (delta 0.00)
-id-fresh rc=0 wall_s=412.3 cpu_s=777.5 peak_mem_mb=8192 docker_disk_gb=5.75 (delta 5.60)
+pm-warm rc=0 wall_s=391.9 cpu_s=763.3 peak_mem_mb=3531 docker_disk_gb=13.28 (delta 0.00)
+pm-fresh rc=0 wall_s=412.3 cpu_s=777.5 peak_mem_mb=8192 docker_disk_gb=5.75 (delta 5.60)

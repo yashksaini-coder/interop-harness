@@ -92,10 +92,7 @@ pub fn prune(image_template: &str, keep: &[String], current_fps: &std::collectio
     let keep_names: Vec<String> = keep.iter().map(|id| image_template.replace("{id}", id)).collect();
     for name in out.lines() {
         let repo = name.rsplit_once(':').map(|(r, _)| r).unwrap_or(name);
-        let drop = if repo.starts_with("idesk-cache/") {
-            // cache tags from before the rename to peermatrix: nothing reads them any more
-            true
-        } else if let Some(rest) = repo.strip_prefix("peermatrix-cache/") {
+        let drop = if let Some(rest) = repo.strip_prefix("peermatrix-cache/") {
             // peermatrix-cache/<id>:<fp>: drop when not current, or current but not kept
             let fp = name.rsplit(':').next().unwrap_or("");
             current_fps.get(rest).map(|f| f != fp || !keep.iter().any(|k| k == rest)).unwrap_or(rest != "redis-proxy")

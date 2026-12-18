@@ -14,7 +14,7 @@ not counted).
 
 | Run | Wall time | CPU time | Peak memory | Result |
 |---|---|---|---|---|
-| Dec 15, before milestone 1 (`idesk`) | 392 s | 763 s | 3.5 GB | 189/189 |
+| Dec 15, before milestone 1 | 392 s | 763 s | 3.5 GB | 189/189 |
 | Dec 16, milestone 4 (`peermatrix run`) | 332 s | 605 s | 8 GB* | 189/189 |
 
 \* The cgroup's figure includes page cache: 5.8 GB of it was cache, 70 MB process memory.
