@@ -39,10 +39,19 @@ a test fails if this table and the TUI differ.
 ## Command palette
 
 `:` on any screen, the live run included, opens a box that lists every action of every
-screen, the screens themselves and the saved presets. Type a few words in any order
-(`rescan`, `matrix row`, `preset tcp`) and press Enter: it goes to that screen and presses
-that action's key, so it does exactly what the key does, and the key is shown on the right
-for next time. This screen's actions are listed first. Esc closes it without doing anything.
+screen (all but the moving keys), the screens themselves and the saved presets. Type a few
+words in any order (`rescan`, `matrix row`, `preset tcp`) and press Enter: it goes to that
+screen and presses that action's key, so it does what the key does there. On the right is
+the key, with the screen's number in front when it is another screen's. This screen's actions
+are listed first, and Enter does nothing until you type or move, so `:` Enter can't start a
+run. Esc closes it.
+
+- Actions on the row or cell under a screen's cursor say so ("rerun the highlighted test").
+  They use that screen's cursor as you left it, which the palette doesn't show.
+- Get, build and remove on the Images screen need images selected when used from another
+  screen; otherwise the palette goes there and asks you to select them.
+- On the live run, the palette's Back leaves the screen without stopping the run, and Quit
+  stops the run and quits.
 
 ## Presets
 

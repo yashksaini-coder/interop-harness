@@ -561,11 +561,16 @@ impl App {
         }
         self.flash = None;
         // A pending "press m again" only holds for the very next key on the Failures screen.
-        if !(self.screen == Screen::Failures && code == KeyCode::Char('m')) {
+        // The palette's `m` counts too: opening it, typing and Enter don't clear the pending mark.
+        if !(self.screen == Screen::Failures && (code == KeyCode::Char('m') || code == KeyCode::Char(':') || self.palette.is_some())) {
             self.fl_confirm = None;
         }
         if self.help {
             self.help = false;
+            // any key closes the help; `:` also opens the palette
+            if code == KeyCode::Char(':') {
+                self.open_palette();
+            }
             return true;
         }
         // Typing a preset name or choosing from the presets list takes every key.

@@ -14,6 +14,9 @@ use ratatui::Frame;
 pub struct Palette {
     pub text: String,
     pub cursor: usize,
+    /// Typed or moved since opening. Until then Enter does nothing, so `:` Enter can't start
+    /// a run by accident (this screen's first action is often a run).
+    pub touched: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -51,10 +54,50 @@ fn key_of(token: &str) -> Option<KeyCode> {
 pub fn actions(s: Screen, b: &Binding) -> Vec<(String, KeyCode)> {
     if b.keys.contains(" / ") {
         let Some(labels) = keymap::split(s, b.keys) else { return vec![] };
-        return b.keys.split(" / ").zip(labels).filter_map(|(k, l)| Some((l.to_string(), key_of(k)?))).collect();
+        return b.keys.split(" / ").zip(labels).filter_map(|(k, l)| key_of(k).map(|k| (label(s, &k, l), k))).collect();
     }
-    key_of(b.keys).map(|k| vec![(b.what.to_string(), k)]).unwrap_or_default()
+    key_of(b.keys).map(|k| vec![(label(s, &k, b.what), k)]).unwrap_or_default()
 }
+
+/// Some keys act on the row or cell under that screen's cursor, which the palette doesn't show,
+/// or read oddly without the screen in view. Their palette labels say what they act on.
+const LABELS: &[(Screen, char, &str)] = &[
+    (Screen::Impls, ' ', "select or unselect the highlighted row"),
+    (Screen::Impls, 'a', "select all in the focused list"),
+    (Screen::Impls, 'n', "select none in the focused list"),
+    (Screen::Impls, 'h', "pick only implementations whose images are here"),
+    (Screen::Impls, 'l', "pick the latest of each family"),
+    (Screen::Images, ' ', "select or unselect the highlighted image"),
+    (Screen::Images, 'p', "get the selected images"),
+    (Screen::Images, 'b', "build the selected images from source"),
+    (Screen::Images, 'x', "remove the selected images from this machine"),
+    (Screen::Matrix, ' ', "mark the highlighted cell"),
+    (Screen::Matrix, '\n', "run the marked cells, or the highlighted one"),
+    (Screen::Matrix, 'r', "run the highlighted cell's row"),
+    (Screen::Matrix, 'c', "run the highlighted cell's column"),
+    (Screen::Matrix, 'a', "show all implementations or only the pick"),
+    (Screen::Run, '\n', "details and logs of the highlighted test"),
+    (Screen::Run, 'F', "follow the newest test"),
+    (Screen::Failures, 'r', "rerun the selected test"),
+    (Screen::Failures, 'c', "copy the selected test's repro command"),
+    (Screen::Failures, 'm', "mark the selected test expected to fail (twice)"),
+    (Screen::Failures, 'v', "show next: needs a look / did not pass / all"),
+    (Screen::History, 'r', "rerun the highlighted test"),
+    (Screen::History, 'v', "show next: needs a look / flaky / changed / every test"),
+];
+
+fn label(s: Screen, k: &KeyCode, what: &str) -> String {
+    let c = match k {
+        KeyCode::Char(c) => *c,
+        KeyCode::Enter => '\n',
+        _ => '\0',
+    };
+    LABELS.iter().find(|x| x.0 == s && x.1 == c).map_or(what, |x| x.2).to_string()
+}
+
+/// Images keys that act on the selection, or on the highlighted image when nothing is
+/// selected. From the palette, where the highlighted image isn't in view, they need a selection.
+const NEEDS_SELECTION: &[char] = &['p', 'b', 'x'];
 
 fn hint(k: &KeyCode) -> String {
     match k {
@@ -72,10 +115,12 @@ impl App {
     pub fn palette_cmds(&self) -> Vec<Cmd> {
         let mut here = vec![];
         let mut other = vec![];
-        for (name, s, _) in keymap::SCREENS {
+        for (i, (name, s, _)) in keymap::SCREENS.iter().enumerate() {
             for b in keymap::for_screen(*s) {
                 for (what, k) in actions(*s, b) {
-                    let c = Cmd { label: format!("{name}: {what}"), hint: hint(&k), action: Action::Key(*s, k) };
+                    // another screen's key only works there, so say which screen first
+                    let h = if *s == self.screen { hint(&k) } else { format!("{} {}", i + 1, hint(&k)) };
+                    let c = Cmd { label: format!("{name}: {what}"), hint: h, action: Action::Key(*s, k) };
                     if *s == self.screen {
                         here.push(c);
                     } else {
@@ -96,7 +141,9 @@ impl App {
         v.extend(other);
         v.push(Cmd { label: "Show all keys".into(), hint: "?".into(), action: Action::Help });
         v.push(Cmd { label: "Back to the previous screen".into(), hint: "Esc".into(), action: Action::Back });
-        v.push(Cmd { label: "Quit".into(), hint: "q".into(), action: Action::Quit });
+        // on the live run q stops the run; Quit from here stops it and quits
+        let q = if self.screen == Screen::Run { "Ctrl-C" } else { "q" };
+        v.push(Cmd { label: "Quit".into(), hint: q.into(), action: Action::Quit });
         v
     }
 
@@ -120,10 +167,22 @@ impl App {
         let Some(p) = self.palette.as_mut() else { return true };
         match code {
             KeyCode::Esc => self.palette = None,
-            KeyCode::Down => p.cursor = (p.cursor + 1).min(n.saturating_sub(1)),
-            KeyCode::Up => p.cursor = p.cursor.saturating_sub(1),
-            KeyCode::PageDown => p.cursor = (p.cursor + 10).min(n.saturating_sub(1)),
-            KeyCode::PageUp => p.cursor = p.cursor.saturating_sub(10),
+            KeyCode::Down => {
+                p.cursor = (p.cursor + 1).min(n.saturating_sub(1));
+                p.touched = true;
+            }
+            KeyCode::Up => {
+                p.cursor = p.cursor.saturating_sub(1);
+                p.touched = true;
+            }
+            KeyCode::PageDown => {
+                p.cursor = (p.cursor + 10).min(n.saturating_sub(1));
+                p.touched = true;
+            }
+            KeyCode::PageUp => {
+                p.cursor = p.cursor.saturating_sub(10);
+                p.touched = true;
+            }
             KeyCode::Backspace => {
                 p.text.pop();
                 p.cursor = 0;
@@ -131,7 +190,9 @@ impl App {
             KeyCode::Char(c) => {
                 p.text.push(c);
                 p.cursor = 0;
+                p.touched = true;
             }
+            KeyCode::Enter if !p.touched => {}
             KeyCode::Enter => {
                 let at = p.cursor;
                 let cmd = self.palette_matches().into_iter().nth(at);
@@ -155,7 +216,8 @@ impl App {
         match a {
             Action::Go(s) => digit(s).map(|k| self.key(k, none)).unwrap_or(true),
             Action::Key(s, k) => {
-                if s != self.screen {
+                let away = s != self.screen;
+                if away {
                     if let Some(d) = digit(s) {
                         self.key(d, none);
                     }
@@ -163,6 +225,10 @@ impl App {
                         // the screen can't be shown yet (Live run before any run); the go key said why
                         return true;
                     }
+                }
+                if away && s == Screen::Images && self.img_sel.is_empty() && matches!(k, KeyCode::Char(c) if NEEDS_SELECTION.contains(&c)) {
+                    self.flash = Some("Select images here first (Space), then do it again".into());
+                    return true;
                 }
                 self.key(k, none)
             }
@@ -189,7 +255,8 @@ impl App {
 pub fn draw(f: &mut Frame, app: &App) {
     let Some(p) = &app.palette else { return };
     let ms = app.palette_matches();
-    let rows = 12usize;
+    // 2 border rows, the input, a blank, a blank and the keys line around the list
+    let rows = (f.area().height.saturating_sub(4) as usize).saturating_sub(4).clamp(1, 12);
     let top = p.cursor.saturating_sub(rows - 1);
     let mut lines = vec![Line::from(vec![Span::styled(": ", Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)), Span::raw(p.text.clone()), Span::styled("█", Style::default().fg(Color::Cyan))])];
     lines.push(Line::from(""));
@@ -198,11 +265,11 @@ pub fn draw(f: &mut Frame, app: &App) {
         lines.push(Line::from(Span::styled(" Nothing matches. Backspace to widen, Esc to close.", dim())));
     }
     for (i, c) in ms.iter().enumerate().skip(top).take(rows) {
-        let room = width.saturating_sub(c.hint.chars().count() + 6);
+        let room = width.saturating_sub(10);
         let label: String = c.label.chars().take(room).collect();
         let pad = room.saturating_sub(label.chars().count());
         let st = if i == p.cursor { Style::default().add_modifier(Modifier::REVERSED) } else { Style::default() };
-        lines.push(Line::from(vec![Span::styled(format!(" {label}{} ", " ".repeat(pad)), st), Span::styled(format!(" {:>3}", c.hint), dim())]));
+        lines.push(Line::from(vec![Span::styled(format!(" {label}{} ", " ".repeat(pad)), st), Span::styled(format!("{:>7}", c.hint), dim())]));
     }
     lines.push(Line::from(""));
     let more = if ms.len() > rows { format!("{} of {} · ", (p.cursor + 1).min(ms.len()), ms.len()) } else { String::new() };

@@ -3,7 +3,7 @@
 │CPUs    2    memory ┌ Command palette ───────────────────────────────────────────────────────────┐                    │
 │Workers 2    tests a│: rescan IMAGES█                                                            │                    │
 │Docker  29.1.0      │                                                                            │                    │
-│Disk    41.5 GB free│ Images: rescan                                                           r │                    │
+│Disk    41.5 GB free│ Images: rescan                                                         3 r │                    │
 │                    │                                                                            │                    │
 │                    │ letters filter · ↑↓ PgUp PgDn move · Enter do it · Esc close               │                    │
 └────────────────────└────────────────────────────────────────────────────────────────────────────┘────────────────────┘

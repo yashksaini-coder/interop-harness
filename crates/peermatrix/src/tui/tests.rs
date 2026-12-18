@@ -910,6 +910,8 @@ fn palette_finds_and_does_an_action() {
     let ms = a.palette_matches();
     assert_eq!(ms.len(), 1, "{:?}", ms.iter().map(|c| &c.label).collect::<Vec<_>>());
     assert_eq!(ms[0].label, "Images: rescan");
+    // another screen's key is shown with that screen's number: r on Home does nothing
+    assert_eq!(ms[0].hint, "3 r");
     let t = render(&a, 120, 24);
     assert!(t.contains(": rescan IMAGES█") && t.contains("Images: rescan"), "{t}");
     snapshot("palette", &t);
@@ -932,7 +934,7 @@ fn palette_keys_presets_and_quit() {
     // a split binding gives one action per key
     type_in(&mut a, "select none");
     let ms = a.palette_matches();
-    assert_eq!(ms[0].label, "Implementations: select none");
+    assert_eq!(ms[0].label, "Implementations: select none in the focused list");
     assert_eq!(ms[0].hint, "n");
     key(&mut a, KeyCode::Enter);
     assert!(a.on[0].is_empty());
@@ -958,6 +960,38 @@ fn palette_keys_presets_and_quit() {
     key(&mut a, KeyCode::Char(':'));
     type_in(&mut a, "quit");
     assert!(!key(&mut a, KeyCode::Enter));
+}
+
+#[test]
+fn palette_is_careful_with_what_it_cannot_show() {
+    let mut a = app(true);
+    // `:` Enter with nothing typed or moved does nothing (Matrix's first action is a run)
+    key(&mut a, KeyCode::Char('4'));
+    key(&mut a, KeyCode::Char(':'));
+    assert!(key(&mut a, KeyCode::Enter));
+    assert!(a.palette.is_some() && a.run_tests.is_empty());
+    key(&mut a, KeyCode::Esc);
+    // removing images from another screen needs a selection, not the unseen highlighted image
+    key(&mut a, KeyCode::Char(':'));
+    type_in(&mut a, "remove selected");
+    assert_eq!(a.palette_matches()[0].label, "Images: remove the selected images from this machine");
+    key(&mut a, KeyCode::Enter);
+    assert_eq!(a.screen, Screen::Images);
+    assert!(a.flash.as_deref().unwrap().starts_with("Select images here first"), "{:?}", a.flash);
+    assert!(a.img_job.is_none());
+    // `:` while the help is open closes it and opens the palette
+    key(&mut a, KeyCode::Char('?'));
+    key(&mut a, KeyCode::Char(':'));
+    assert!(!a.help && a.palette.is_some());
+    key(&mut a, KeyCode::Esc);
+    // on a short terminal the list is cut to fit, and the highlighted row stays in view
+    key(&mut a, KeyCode::Char(':'));
+    for _ in 0..11 {
+        key(&mut a, KeyCode::Down);
+    }
+    let pick = a.palette_matches()[11].label.clone();
+    let t = render(&a, 100, 15);
+    assert!(t.contains(&pick[..pick.len().min(60)]) && t.contains("Esc close"), "{t}");
 }
 
 #[test]
