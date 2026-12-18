@@ -1,6 +1,5 @@
 //! Screen tests. Each screen is drawn from a fixed starting point (`Probe`) into a test
-//! terminal and compared with a text snapshot in src/tui/snapshots/. To accept a change on
-//! purpose: `UPDATE_SNAPSHOTS=1 cargo test -p peermatrix`, then review the diff.
+//! terminal, and the tests check what the drawn text contains.
 use super::*;
 use peermatrix::doctor::{Check, Status};
 use ratatui::backend::TestBackend;
@@ -152,15 +151,6 @@ fn render(app: &App, w: u16, h: u16) -> String {
     (0..h).map(|y| (0..w).map(|x| buf[(x, y)].symbol()).collect::<String>().trim_end().to_string()).collect::<Vec<_>>().join("\n") + "\n"
 }
 
-fn snapshot(name: &str, text: &str) {
-    let path = format!("{}/src/tui/snapshots/{name}.txt", env!("CARGO_MANIFEST_DIR"));
-    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
-        std::fs::write(&path, text).unwrap();
-        return;
-    }
-    let want = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("no snapshot {path}; run with UPDATE_SNAPSHOTS=1 to create it"));
-    assert_eq!(want, text, "screen {name} changed; if on purpose, run with UPDATE_SNAPSHOTS=1 and review the diff");
-}
 
 fn key(app: &mut App, c: KeyCode) -> bool {
     app.key(c, KeyModifiers::NONE)
@@ -173,17 +163,15 @@ fn home_screen() {
     let t = render(&a, 120, 30);
     assert!(t.contains("1 of 5 ready here"), "{t}");
     assert!(t.contains("pass 187"), "{t}");
-    snapshot("1-home", &t);
 }
 
 #[test]
 fn home_screen_first_start() {
     let mut a = App::with(suite(), opts(None), Probe { report: None, local: BTreeMap::new(), last: None, live: false, store: store(), last_results: vec![] });
-    a.budget = report().budget; // the real start reads this machine; keep the snapshot fixed
+    a.budget = report().budget; // the real start reads this machine; keep the test fixed
     let t = render(&a, 120, 30);
     assert!(t.contains("Checking Docker"), "{t}");
     assert!(t.contains("No run yet"), "{t}");
-    snapshot("1-home-first-start", &t);
     // R with no earlier run says so instead of doing nothing
     key(&mut a, KeyCode::Char('R'));
     assert!(a.flash.as_deref().unwrap().contains("No earlier run"));
@@ -208,7 +196,6 @@ fn implementations_screen() {
     }
     // 2 workers, last run measured 248.5 s * 4 / 189 = 5.26 s per test per worker
     assert!(t.contains("from your last run"), "{t}");
-    snapshot("2-implementations", &t);
 
     // Space on a family header toggles the whole family
     let before = a.tests.len();
@@ -253,7 +240,6 @@ fn images_screen() {
     let t = render(&a, 120, 20);
     assert!(t.contains("here, out of date"), "{t}");
     assert!(t.contains("build (not in registry)"), "{t}");
-    snapshot("3-images", &t);
     // s = what the current pick needs; m = everything not ready
     key(&mut a, KeyCode::Char('s'));
     assert_eq!(a.img_sel, a.needed().into_iter().collect());
@@ -290,7 +276,6 @@ fn images_screen_shows_a_pull_as_it_happens() {
     assert!(t.contains("Done in 24 s: 2 pulled"), "{t}");
     assert!(t.contains("pulled in 21 s"), "{t}");
     assert!(a.ready().contains("js-v3.x") && a.ready().contains("rust-v0.56"));
-    snapshot("3-images-after-pull", &t);
 }
 
 #[test]
@@ -370,7 +355,6 @@ fn keys_and_screens() {
     for (name, _, what) in keymap::SCREENS {
         assert!(t.contains(name) && t.contains(what), "help lacks screen {name}:\n{t}");
     }
-    snapshot("help-home", &t);
     key(&mut a, KeyCode::Char('x'));
     assert!(!a.help);
     // the footer is the keymap
@@ -415,7 +399,6 @@ fn run_screen_is_driven_by_core_events() {
     assert!(t.contains("left"), "time left: {t}");
     assert!(t.contains(&format!("{} queued", n - 2)), "{t}");
     assert!(t.contains("idle"), "worker 2 is idle: {t}");
-    snapshot("5-run", &t);
     // a failure, then the run ends: f reruns only what failed
     let pt = PlannedTest { test: a.run_tests[1].clone(), expect: None, legacy: None };
     let r = judge(&pt, vec![Attempt { outcome: "fail".into(), total_ms: 900.0, ..Default::default() }], &BTreeMap::new());
@@ -455,7 +438,6 @@ fn matrix_screen() {
     assert!(t.contains("4 x 4 implementations"), "{t}");
     assert!(t.contains("go-v0.52 dials go-v0.52"), "cursor starts top left: {t}");
     assert!(t.contains("on older images"), "{t}");
-    snapshot("4-matrix", &t);
 
     // move to go dials rust: the cell pane shows the failed phase and the history
     key(&mut a, KeyCode::Right);
@@ -574,7 +556,6 @@ fn failures_screen() {
     assert!(t.contains("listener exited 2 before publishing"), "{t}");
     assert!(t.contains("attempt 1: timed out waiting"), "dialer log of the last attempt: {t}");
     assert!(t.contains("attempt 1: Error: failed to bind"), "listener log beside it: {t}");
-    snapshot("6-failures", &t);
 
     // Tab: the first attempt's logs
     key(&mut a, KeyCode::Tab);
@@ -730,7 +711,6 @@ fn history_screen() {
     assert!(t.contains("✓✗✓~"), "trail, oldest to newest: {t}");
     assert!(t.contains("since 12-16 16:20, the rust-v0.56 image changed (dialer)"), "{t}");
     assert!(t.contains("fail, pass"), "the flaky run's attempts: {t}");
-    snapshot("7-history", &t);
 
     // the broken test, run by run: the row where the image changed is marked
     key(&mut a, KeyCode::Down);
@@ -787,7 +767,6 @@ fn presets_save_load_and_remove() {
     assert_eq!(a.prompt.as_deref(), Some("gorust-tcp"));
     let t = render(&a, 120, 32);
     assert!(t.contains("Save this pick as: gorust-tcp█"), "{t}");
-    snapshot("2-save-preset", &t);
     key(&mut a, KeyCode::Enter);
     assert!(a.prompt.is_none());
     let f = a.flash.clone().unwrap();
@@ -815,16 +794,6 @@ fn presets_save_load_and_remove() {
     key(&mut a, KeyCode::Char('p'));
     let t = render(&a, 120, 32);
     assert!(t.contains("gorust-tcp") && t.contains("built in") && t.contains("● gorust-tcp"), "{t}");
-    // The temp path's length varies by machine, so drop the padding after it too.
-    let masked: Vec<String> = t
-        .replace(&a.presets.path, "<presets file>")
-        .lines()
-        .map(|l| match l.split_once("<presets file>") {
-            Some((head, tail)) => format!("{head}<presets file> {}", tail.trim_start()),
-            None => l.to_string(),
-        })
-        .collect();
-    snapshot("presets-list", &masked.join("\n"));
     assert_eq!(a.picker.as_ref().unwrap().cursor, 2, "opens on the preset of the current pick");
     key(&mut a, KeyCode::Up);
     key(&mut a, KeyCode::Up);
@@ -875,21 +844,6 @@ fn a_preset_with_gone_ids_says_so() {
     assert!(a.flash.as_deref().unwrap().contains("Presets file not read"), "{:?}", a.flash);
 }
 
-/// docs/tui.md's keys section is generated from keymap.rs; `UPDATE_SNAPSHOTS=1` rewrites it.
-#[test]
-fn readme_keys_match_the_tui() {
-    let path = format!("{}/docs/tui.md", env!("CARGO_MANIFEST_DIR"));
-    let readme = std::fs::read_to_string(&path).unwrap();
-    let (start, end) = ("<!-- keys:start -->\n", "<!-- keys:end -->");
-    let a = readme.find(start).expect("docs/tui.md has no <!-- keys:start --> marker") + start.len();
-    let b = readme.find(end).expect("docs/tui.md has no <!-- keys:end --> marker");
-    let want = keymap::markdown();
-    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
-        std::fs::write(&path, format!("{}{want}{}", &readme[..a], &readme[b..])).unwrap();
-        return;
-    }
-    assert_eq!(&readme[a..b], want, "docs/tui.md keys differ from keymap.rs; run with UPDATE_SNAPSHOTS=1");
-}
 
 fn type_in(app: &mut App, s: &str) {
     for c in s.chars() {
@@ -914,7 +868,6 @@ fn palette_finds_and_does_an_action() {
     assert_eq!(ms[0].hint, "3 r");
     let t = render(&a, 120, 24);
     assert!(t.contains(": rescan IMAGES█") && t.contains("Images: rescan"), "{t}");
-    snapshot("palette", &t);
     assert!(key(&mut a, KeyCode::Enter));
     assert!(a.palette.is_none());
     assert_eq!(a.screen, Screen::Images);

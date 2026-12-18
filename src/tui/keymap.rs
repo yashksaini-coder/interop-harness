@@ -115,7 +115,7 @@ pub fn for_screen(s: Screen) -> &'static [Binding] {
     }
 }
 
-/// The screens by number: name, screen, what it is for (shown in `?` and docs/tui.md).
+/// The screens by number: name, screen, what it is for (shown in `?`).
 pub const SCREENS: &[(&str, Screen, &str)] = &[
     ("Home", Screen::Home, "is this machine ready, the last run, start here"),
     ("Implementations", Screen::Impls, "pick what to test, see the count, save or load a preset"),
@@ -148,17 +148,3 @@ pub fn footer(bs: &[Binding], width: usize) -> String {
     out + tail
 }
 
-/// The keys section of docs/tui.md: every screen's keys and the global ones, from this file.
-/// A test checks docs/tui.md against it, so the doc can't drift from the TUI.
-#[cfg(test)]
-pub fn markdown() -> String {
-    let keys = |bs: &[Binding]| bs.iter().map(|b| format!("`{}` {}", b.keys.replace(" / ", "` / `"), b.what)).collect::<Vec<_>>().join(" · ");
-    let mut out = String::from("| Screen | Keys |\n|---|---|\n");
-    out += &format!("| Everywhere | {} |\n", keys(GLOBAL));
-    for (i, (name, s, _)) in SCREENS.iter().enumerate() {
-        out += &format!("| `{}` {name} | {} |\n", i + 1, keys(for_screen(*s)));
-    }
-    out += &format!("| Presets list (`p`) | {} |\n", keys(PICKER));
-    out += &format!("| Command palette (`:`) | {} |\n", keys(PALETTE));
-    out
-}

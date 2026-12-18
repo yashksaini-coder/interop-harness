@@ -39,7 +39,7 @@ reuses it. With a registry (`--registry` or `PEERMATRIX_REGISTRY`) it pulls what
 
 In the TUI, `2` picks implementations, `i` gets their images, `Enter` runs, `6` shows what
 failed and `7` shows history. `?` lists the keys on any screen and `:` finds any action by
-name. [A first session](docs/tui.md#a-first-session) walks through it screen by screen.
+name.
 
 ## The screens
 
@@ -66,11 +66,7 @@ Exit codes: 0 all passed, 1 a test failed, 2 the run could not start.
 
 ## Docs
 
-- [The TUI](docs/tui.md): screens, keys, the command palette, presets, the result store.
 - [Command line](docs/cli.md): flags, `--json` events, history, verdicts, expectations, plans.
-- [Images](docs/images.md): pull or build order, a local registry, legacy and browser images.
-- [Measurements](docs/measurements.md): every timing against unified-testing, and how it was taken.
-- [Known gaps](docs/gaps.md): what is missing or untested.
 
 ## How it relates to unified-testing
 
