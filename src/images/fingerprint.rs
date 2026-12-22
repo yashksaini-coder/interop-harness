@@ -47,7 +47,11 @@ impl Tree {
             Tree::WorkTree { repo } => {
                 let base = format!("{repo}/{path}");
                 let mut files = Vec::new();
-                walk(std::path::Path::new(&base), &mut files);
+                if let Ok(root) = std::fs::canonicalize(repo) {
+                    if within(&root, std::path::Path::new(&base)) {
+                        walk(&root, std::path::Path::new(&base), &mut files);
+                    }
+                }
                 files.sort();
                 if files.is_empty() {
                     return Ok(vec![]);
@@ -75,7 +79,13 @@ impl Tree {
     }
 }
 
-fn walk(p: &std::path::Path, out: &mut Vec<String>) {
+fn within(root: &std::path::Path, p: &std::path::Path) -> bool {
+    std::fs::canonicalize(p).is_ok_and(|c| c.starts_with(root))
+}
+
+/// Every file below `p`. Like docker's build context this does not go through symlinked
+/// folders, and a symlinked file counts only when it stays in the checkout (`root`).
+fn walk(root: &std::path::Path, p: &std::path::Path, out: &mut Vec<String>) {
     if p.is_file() {
         out.push(p.to_string_lossy().to_string());
     } else if let Ok(rd) = std::fs::read_dir(p) {
@@ -84,7 +94,11 @@ fn walk(p: &std::path::Path, out: &mut Vec<String>) {
             if name == "node_modules" || name == ".git" || name == "target" {
                 continue;
             }
-            walk(&e.path(), out);
+            let path = e.path();
+            if path.is_symlink() && (path.is_dir() || !within(root, &path)) {
+                continue;
+            }
+            walk(root, &path, out);
         }
     }
 }
@@ -141,5 +155,32 @@ pub fn caps(i: &Impl) -> String {
 pub mod hex {
     pub fn encode(b: &[u8]) -> String {
         b.iter().map(|x| format!("{x:02x}")).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Tree;
+
+    #[test]
+    fn symlinks_do_not_lead_the_walk_out_of_the_checkout() {
+        use std::os::unix::fs::symlink;
+        let d = std::env::temp_dir().join(format!("peermatrix-walk-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("repo/app")).unwrap();
+        std::fs::create_dir_all(d.join("outside")).unwrap();
+        for f in ["repo/app/f", "repo/shared", "outside/secret"] {
+            std::fs::write(d.join(f), f).unwrap();
+        }
+        symlink("../shared", d.join("repo/app/shared")).unwrap();
+        symlink("../../outside/secret", d.join("repo/app/secret")).unwrap();
+        symlink("../../outside", d.join("repo/app/dir")).unwrap();
+        symlink(".", d.join("repo/app/loop")).unwrap();
+        symlink("../outside", d.join("repo/link")).unwrap();
+        let t = Tree::WorkTree { repo: d.join("repo").to_string_lossy().into() };
+        let names = |p: &str| t.blobs(p).unwrap().into_iter().map(|(f, _)| f).collect::<Vec<_>>();
+        assert_eq!(names("app"), ["app/f", "app/shared"]);
+        assert!(names("link").is_empty());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }
