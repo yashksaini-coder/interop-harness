@@ -1,0 +1,38 @@
+name: release
+# Push a tag like v0.1.0: builds static Linux binaries and attaches them to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.ref_name }}
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches the version in Cargo.toml
+        run: grep -qx "version = \"${TAG#v}\"" Cargo.toml
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        run: |
+          name="peermatrix-${{ matrix.target }}"   # no version, so releases/latest/download/<name> stays valid
+          mkdir "$name"
+          cp "target/${{ matrix.target }}/release/peermatrix" README.md LICENSE-MIT LICENSE-APACHE "$name/"
+          tar czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - name: Upload to the release
+        run: |
+          # both matrix jobs try to create the release; the second one finds it there
+          gh release create "$TAG" --verify-tag --generate-notes --title "peermatrix $TAG" || gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" peermatrix-*.tar.gz peermatrix-*.tar.gz.sha256 --clobber

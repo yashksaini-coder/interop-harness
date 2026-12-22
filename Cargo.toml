@@ -9,7 +9,7 @@ repository = "https://github.com/yashksaini-coder/interop-harness"
 readme = "README.md"
 keywords = ["libp2p", "interop", "testing", "tui", "docker"]
 categories = ["command-line-utilities", "development-tools::testing"]
-exclude = ["runs/"]
+exclude = ["runs/", ".github/"]
 
 [lib]
 path = "src/lib.rs"
