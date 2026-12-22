@@ -22,16 +22,22 @@ Status: prototype. Not part of libp2p, and not proposed upstream.
 
 ## Quick start
 
-Needs Linux (or WSL2), Rust 1.89+, Docker, and `git` and `patch` to build images from source.
+Needs Linux (or WSL2) and Docker, plus `git` and `patch` to build images from source.
 
 ```sh
+# a static binary for x86_64 or aarch64 Linux
+curl -sSfL "https://github.com/yashksaini-coder/interop-harness/releases/latest/download/peermatrix-$(uname -m)-unknown-linux-musl.tar.gz" | tar xz
+sudo install peermatrix-*/peermatrix /usr/local/bin/
+
 git clone https://github.com/libp2p/unified-testing
-git clone https://github.com/yashksaini-coder/interop-harness
-cargo install --path interop-harness   # puts peermatrix in ~/.cargo/bin
 cd unified-testing
 peermatrix doctor   # checks docker, disk, CPU and memory
 peermatrix          # opens the TUI
 ```
+
+Or build it with Rust 1.89+:
+`cargo install --locked --git https://github.com/yashksaini-coder/interop-harness`.
+Each release lists a `.sha256` file next to its archive.
 
 Images: with no registry set, peermatrix builds each image you pick from source the first
 time (a few minutes per image; every image in `images.yaml` would need 50-70 GB of disk), then
