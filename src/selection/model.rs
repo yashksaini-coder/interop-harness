@@ -1,5 +1,5 @@
 //! images.yaml model (unified-testing transport schema) and test enumeration.
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -41,8 +41,24 @@ impl Impl {
     }
 }
 
+/// Parse images.yaml. Everything that reads one goes through here, so this is also where a
+/// file from another suite is turned away.
 pub fn load_images(text: &str) -> Result<ImagesFile> {
+    check_suite(&serde_yaml::from_str(text).context("parsing images.yaml")?)?;
     serde_yaml::from_str(text).context("parsing images.yaml")
+}
+
+/// unified-testing's other suites also have an images.yaml, but their tests are not
+/// dialer x listener pairs: planning them that way would leave out routers, relays or baselines.
+fn check_suite(y: &serde_yaml::Value) -> Result<()> {
+    let mut found: Vec<&str> = ["routers", "relays", "baselines"].into_iter().filter(|k| y.get(k).is_some()).collect();
+    if y.get("implementations").and_then(|v| v.as_sequence()).is_some_and(|s| s.iter().any(|i| i.get("imageName").is_some())) {
+        found.push("imageName");
+    }
+    if !found.is_empty() {
+        bail!("this images.yaml is not from the transport suite (it has {}); peermatrix only runs transport tests, use that suite's own run.sh", found.join(", "));
+    }
+    Ok(())
 }
 
 pub const STANDALONE: &[&str] = &["quic", "quic-v1", "webtransport", "webrtc", "webrtc-direct", "https"];
@@ -238,4 +254,23 @@ pub fn select(images: &ImagesFile, f: &Filters) -> Result<Selection> {
         }
     }
     Ok(Selection { selected, ignored, impls, transports, secure, muxers })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn other_suites_are_refused_by_name() {
+        for (extra, marker) in [("routers: []\nrelays: []\n", "routers, relays"), ("baselines: []\n", "baselines")] {
+            let e = load_images(&format!("{extra}implementations: []\n")).unwrap_err().to_string();
+            assert!(e.contains("not from the transport suite") && e.contains(marker), "{e}");
+        }
+        // relay, kad-dht, rendezvous: entries without a source
+        let e = load_images("implementations:\n  - id: go\n    imageName: relay-go\n    buildContext: ./images/go\n").unwrap_err().to_string();
+        assert!(e.contains("not from the transport suite") && e.contains("imageName"), "{e}");
+        // a mistake in a transport file still says where it is
+        let e = format!("{:#}", load_images("implementations:\n  - id: go\n").unwrap_err());
+        assert!(e.contains("missing field `source`") && e.contains("line 2"), "{e}");
+    }
 }
