@@ -999,3 +999,28 @@ fn o_opens_the_last_report() {
     assert!(a.flash.as_deref().unwrap().contains("when the run finishes"));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// The commands the TUI offers to copy, read back by a real shell: every value is one word,
+/// whatever images.yaml or a results file put in it.
+#[test]
+fn copied_commands_are_safe_to_paste() {
+    let words = |cmd: &str| -> Vec<String> {
+        let script = cmd.replacen("peermatrix run", "printf '%s\\n'", 1);
+        let o = std::process::Command::new("sh").args(["-c", &script]).output().unwrap();
+        assert!(o.status.success() && o.stderr.is_empty(), "{cmd}");
+        String::from_utf8(o.stdout).unwrap().lines().map(String::from).collect()
+    };
+    let after = |w: &[String], flag: &str| w[w.iter().position(|x| x == flag).unwrap() + 1].clone();
+    let evil = "x; echo $(id) `id` 'q' {a,b} *";
+
+    let mut a = App::with(suite(), opts(None), probe(false));
+    let t = TestCase { name: format!("{evil} x go"), dialer: evil.into(), listener: "go-v0.52".into(), transport: "tcp".into(), secure: None, muxer: None };
+    let w = words(&a.repro(&t));
+    assert_eq!(after(&w, "--ids"), format!("{evil},go-v0.52"));
+    assert_eq!(after(&w, "--test-select"), t.name);
+
+    a.items[1] = vec!["tcp".into(), evil.into(), "ws".into()];
+    a.on[1] = [evil.to_string(), "ws".to_string()].into();
+    let w = words(&a.command_line());
+    assert!(after(&w, "--transport-select").contains(evil), "{w:?}");
+}

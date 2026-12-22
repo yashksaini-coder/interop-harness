@@ -1,6 +1,6 @@
 //! 2 Implementations: families and their versions with badges, transport / secure channel /
 //! muxer filters, and the live test count with a time estimate.
-use super::{dim, dur, App, Screen};
+use super::{sh_quote, dim, dur, App, Screen};
 use peermatrix::images::inventory::Local;
 use peermatrix::selection::model::{self, ImagesFile};
 use ratatui::crossterm::event::KeyCode;
@@ -94,7 +94,7 @@ impl App {
 
     /// The same selection as a command line, for CI or a colleague.
     pub fn command_line(&self) -> String {
-        let mut c = format!("peermatrix run --ids {}", self.on[0].iter().cloned().collect::<Vec<_>>().join(","));
+        let mut c = format!("peermatrix run --ids {}", self.on[0].iter().map(|i| sh_quote(i)).collect::<Vec<_>>().join(","));
         // Filters match by substring (`ws` also matches `wss`), so add an ignore for any
         // unpicked value a pick would drag in; the line then selects exactly what is on screen.
         let dims = [("transport", 1), ("secure", 2), ("muxer", 3)];
@@ -103,10 +103,10 @@ impl App {
                 let picked: Vec<String> = self.on[k].iter().cloned().collect();
                 let (sel, ign) = peermatrix::selection::filter::exact(&self.items[k], &picked).unwrap_or((picked, vec![]));
                 if !sel.is_empty() {
-                    c += &format!(" --{dim}-select '{}'", sel.join("|"));
+                    c += &format!(" --{dim}-select {}", sh_quote(&sel.join("|")));
                 }
                 if !ign.is_empty() {
-                    c += &format!(" --{dim}-ignore '{}'", ign.join("|"));
+                    c += &format!(" --{dim}-ignore {}", sh_quote(&ign.join("|")));
                 }
             }
         }
