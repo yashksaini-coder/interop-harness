@@ -131,7 +131,8 @@ impl App {
                     }
                 }
                 Some(Row::Impl(v)) => {
-                    if !self.on[0].remove(&v) {
+                    let was_on = self.on[0].remove(&v);
+                    if !was_on {
                         self.on[0].insert(v);
                     }
                 }
