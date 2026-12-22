@@ -8,13 +8,14 @@
 //! a GitHub source is a shallow `git fetch` of the pinned commit.
 
 use crate::images::fingerprint::{self, hex, Tree};
-use crate::selection::model::{ImagesFile, Impl};
+use crate::selection::model::{check_name, ImagesFile, Impl};
 use crate::run::events::{Event, Sink};
 use crate::run::runner::docker;
 use anyhow::{anyhow, Context, Result};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
 
@@ -93,17 +94,21 @@ fn tag(src: &str, dst: &str) -> Result<()> {
     Ok(())
 }
 
-/// An images.yaml value that becomes part of a path on this machine: letters, digits, `-_.`,
-/// never `.` or `..`, so a value can't point outside the cache or work directory.
-fn check_path_part(v: &str, what: &str) -> Result<()> {
-    if v.is_empty() || v == "." || v == ".." || !v.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
-        return Err(anyhow!("{what} {v:?} is not allowed (letters, digits, - _ . only)"));
+/// `rel` below `base` with symlinks resolved, or an error when that is outside `base`.
+/// `load_images` already refuses `..` and absolute paths; this also covers symlinks, which a
+/// checkout or a fetched source can contain.
+fn inside(base: &Path, rel: impl AsRef<Path>, what: &str) -> Result<PathBuf> {
+    let rel = rel.as_ref();
+    let base = std::fs::canonicalize(base).with_context(|| base.display().to_string())?;
+    let p = std::fs::canonicalize(base.join(rel)).with_context(|| format!("{what} {} under {}", rel.display(), base.display()))?;
+    if !p.starts_with(&base) {
+        return Err(anyhow!("{what} {} points outside {}", rel.display(), base.display()));
     }
-    Ok(())
+    Ok(p)
 }
 
 /// Removes a temporary work copy when the build ends, also when it ends early with an error.
-struct WorkDir(Option<std::path::PathBuf>);
+struct WorkDir(Option<PathBuf>);
 impl Drop for WorkDir {
     fn drop(&mut self) {
         if let Some(w) = self.0.take() {
@@ -131,18 +136,18 @@ fn sh(cmd: &mut Command, log: &std::fs::File, what: &str) -> Result<()> {
 
 /// Fetch exactly one commit of a GitHub repo (shallow), with submodules when asked.
 /// Replaces unified-testing's archive-zip download + unzip (and its git-clone path for submodules).
-fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, log: &std::fs::File) -> Result<std::path::PathBuf> {
+fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, log: &std::fs::File) -> Result<PathBuf> {
     match repo.split_once('/') {
         Some((owner, name)) => {
-            check_path_part(owner, "source.repo owner")?;
-            check_path_part(name, "source.repo name")?;
+            check_name(owner, "source.repo owner")?;
+            check_name(name, "source.repo name")?;
         }
         None => return Err(anyhow!("source.repo {repo:?} should be owner/name")),
     }
     if !(7..=40).contains(&commit.len()) || !commit.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err(anyhow!("source.commit {commit:?} should be a 7 to 40 character hex commit id"));
     }
-    let dir = std::path::PathBuf::from(format!("{}/src/{}-{}", cfg.cache_dir, repo.replace('/', "_"), commit));
+    let dir = PathBuf::from(format!("{}/src/{}-{}", cfg.cache_dir, repo.replace('/', "_"), commit));
     if dir.join(".peermatrix-complete").exists() {
         return Ok(dir);
     }
@@ -165,8 +170,8 @@ fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, l
 }
 
 /// Copy a directory to a fresh temp dir (patches never touch the cache or the user's tree).
-fn temp_copy(src: &std::path::Path, out_dir: &str, id: &str) -> Result<std::path::PathBuf> {
-    let dst = std::path::PathBuf::from(format!("{out_dir}/work/{id}"));
+fn temp_copy(src: &Path, out_dir: &str, id: &str) -> Result<PathBuf> {
+    let dst = PathBuf::from(format!("{out_dir}/work/{id}"));
     let _ = std::fs::remove_dir_all(&dst);
     std::fs::create_dir_all(dst.parent().unwrap())?;
     let st = Command::new("cp").arg("-a").arg(src).arg(&dst).status()?;
@@ -177,7 +182,7 @@ fn temp_copy(src: &std::path::Path, out_dir: &str, id: &str) -> Result<std::path
 }
 
 /// `patch -p1` inside `target`, patch file at `<test_dir>/<patchPath>/<patchFile>`, like apply_patch_if_specified.
-fn apply_patch(cfg: &BuildConfig, i: &Impl, target: &std::path::Path, log: &std::fs::File) -> Result<()> {
+fn apply_patch(cfg: &BuildConfig, i: &Impl, target: &Path, log: &std::fs::File) -> Result<()> {
     let (Some(pp), Some(pf)) = (i.src("patchPath"), i.src("patchFile")) else { return Ok(()) };
     if pp.is_empty() || pf.is_empty() {
         return Ok(());
@@ -185,8 +190,7 @@ fn apply_patch(cfg: &BuildConfig, i: &Impl, target: &std::path::Path, log: &std:
     if pf.contains('/') {
         return Err(anyhow!("patchFile must be a bare file name, got {pf}"));
     }
-    let base = std::path::Path::new(&pp);
-    let full = if base.is_absolute() { base.join(&pf) } else { std::fs::canonicalize(format!("{}/{}", cfg.repo, cfg.test_dir))?.join(&pp).join(&pf) };
+    let full = inside(&Path::new(&cfg.repo).join(&cfg.test_dir), Path::new(&pp).join(&pf), "patch file")?;
     let f = std::fs::File::open(&full).with_context(|| format!("patch file {}", full.display()))?;
     let st = Command::new("patch").arg("-p1").current_dir(target).stdin(f).stdout(log.try_clone()?).stderr(log.try_clone()?).status()?;
     if !st.success() {
@@ -197,7 +201,7 @@ fn apply_patch(cfg: &BuildConfig, i: &Impl, target: &std::path::Path, log: &std:
 
 /// Native build with the same inputs and build-args as unified-testing's build-single-image.sh.
 fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
-    check_path_part(&i.id, "implementation id")?;
+    check_name(&i.id, "implementation id")?;
     std::fs::create_dir_all(format!("{}/logs", cfg.out_dir))?;
     let log = std::fs::File::create(format!("{}/logs/{}.build.log", cfg.out_dir, i.id))?;
     let name = cfg.image_template.replace("{id}", &i.id);
@@ -205,7 +209,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
     let test_dir = std::fs::canonicalize(format!("{}/{}", cfg.repo, cfg.test_dir))?;
     let has_patch = i.src("patchFile").map(|p| !p.is_empty()).unwrap_or(false);
     let mut work = WorkDir(None);
-    let (dockerfile, context, extra): (std::path::PathBuf, std::path::PathBuf, Vec<String>) = match i.source_type().as_str() {
+    let (dockerfile, context, extra): (PathBuf, PathBuf, Vec<String>) = match i.source_type().as_str() {
         "github" => {
             let repo = i.src("repo").ok_or_else(|| anyhow!("{}: source.repo missing", i.id))?;
             let commit = i.src("commit").ok_or_else(|| anyhow!("{}: source.commit missing", i.id))?;
@@ -216,34 +220,37 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
                 work.0 = Some(root.clone());
             }
             let bc = i.src("buildContext").unwrap_or_else(|| ".".into());
-            let ctx = if bc == "." { root.clone() } else { root.join(&bc) };
+            let ctx = inside(&root, &bc, "source.buildContext")?;
             apply_patch(cfg, i, &ctx, &log)?;
             let df = i.src("dockerfile").ok_or_else(|| anyhow!("{}: source.dockerfile missing", i.id))?;
-            (root.join(df), ctx, vec![])
+            (inside(&root, &df, "source.dockerfile")?, ctx, vec![])
         }
         "local" => {
             let p = i.src("path").ok_or_else(|| anyhow!("{}: source.path missing", i.id))?;
             let df = i.src("dockerfile").unwrap_or_else(|| "Dockerfile".into());
-            let mut ctx = test_dir.join(&p);
+            let mut ctx = inside(&test_dir, &p, "source.path")?;
+            let mut dfp = Path::new(&p).join(&df);
+            let mut base = test_dir;
             if has_patch {
                 ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
                 work.0 = Some(ctx.clone());
                 apply_patch(cfg, i, &ctx, &log)?;
+                (base, dfp) = (ctx.clone(), df.into());
             }
-            (ctx.join(df), ctx, vec![])
+            (inside(&base, &dfp, "source.dockerfile")?, ctx, vec![])
         }
         "browser" => {
             let df = i.src("dockerfile").ok_or_else(|| anyhow!("{}: source.dockerfile missing", i.id))?;
             let base = cfg.image_template.replace("{id}", &i.src("baseImage").unwrap_or_default());
             let browser = i.src("browser").unwrap_or_default();
-            let ctx_rel = std::path::Path::new(&df).parent().map(|p| p.to_path_buf()).unwrap_or_default();
-            let mut ctx = test_dir.join(&ctx_rel);
-            let mut dfp = test_dir.join(&df);
+            let df = Path::new(&df);
+            let mut ctx = inside(&test_dir, df.parent().unwrap_or(Path::new("")), "source.dockerfile folder")?;
+            let mut dfp = inside(&test_dir, df, "source.dockerfile")?;
             if has_patch {
                 ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
                 work.0 = Some(ctx.clone());
-                dfp = ctx.join(std::path::Path::new(&df).file_name().unwrap());
                 apply_patch(cfg, i, &ctx, &log)?;
+                dfp = inside(&ctx, df.file_name().unwrap_or_default(), "source.dockerfile")?;
             }
             (dfp, ctx, vec![format!("BASE_IMAGE={base}"), format!("BROWSER={browser}")])
         }
@@ -352,7 +359,7 @@ fn ensure_one(cx: &mut Ctx, id: &str) -> Result<()> {
                     "built"
                 }
                 Err(e) => {
-                    note = Some(e.to_string());
+                    note = Some(format!("{e:#}"));
                     "failed"
                 }
             }
@@ -444,16 +451,28 @@ fn ensure_proxy(cfg: &BuildConfig) -> Result<ImageResult> {
 }
 
 #[cfg(test)]
-mod path_part_tests {
-    use super::check_path_part;
+mod tests {
+    use super::inside;
 
     #[test]
-    fn path_parts_cannot_leave_the_cache() {
-        for ok in ["go-v0.45", "js_v3.x", "rust-libp2p", "a1b2c3d"] {
-            assert!(check_path_part(ok, "id").is_ok(), "{ok}");
+    fn symlinks_cannot_lead_outside() {
+        let d = std::env::temp_dir().join(format!("peermatrix-inside-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("base/images/go")).unwrap();
+        // `base2` shares a prefix with `base` but is not inside it
+        std::fs::create_dir_all(d.join("base2")).unwrap();
+        let base = d.join("base");
+        for (to, link) in [("images/go", "in"), ("../base2", "out"), ("/", "root")] {
+            std::os::unix::fs::symlink(to, base.join(link)).unwrap();
         }
-        for bad in ["", ".", "..", "../x", "a/b", "a b", "a\\b", "x;rm"] {
-            assert!(check_path_part(bad, "id").is_err(), "{bad}");
+        for ok in ["images/go", "./images/go", ".", "in"] {
+            assert!(inside(&base, ok, "path").is_ok(), "{ok}");
         }
+        for bad in ["out", "root", "root/etc", "../base2", "/"] {
+            let e = inside(&base, bad, "path").unwrap_err().to_string();
+            assert!(e.contains("points outside"), "{bad}: {e}");
+        }
+        assert!(inside(&base, "nope", "path").is_err());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }
