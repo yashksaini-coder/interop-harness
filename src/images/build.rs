@@ -100,9 +100,9 @@ fn tag(src: &str, dst: &str) -> Result<()> {
 fn inside(base: &Path, rel: impl AsRef<Path>, what: &str) -> Result<PathBuf> {
     let rel = rel.as_ref();
     let base = std::fs::canonicalize(base).with_context(|| base.display().to_string())?;
-    let p = std::fs::canonicalize(base.join(rel)).with_context(|| format!("{what} {} under {}", rel.display(), base.display()))?;
+    let p = std::fs::canonicalize(base.join(rel)).with_context(|| format!("{what} {rel:?} under {}", base.display()))?;
     if !p.starts_with(&base) {
-        return Err(anyhow!("{what} {} points outside {}", rel.display(), base.display()));
+        return Err(anyhow!("{what} {rel:?} points outside {}", base.display()));
     }
     Ok(p)
 }
@@ -148,9 +148,12 @@ fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, l
         return Err(anyhow!("source.commit {commit:?} should be a 7 to 40 character hex commit id"));
     }
     let dir = PathBuf::from(format!("{}/src/{}-{}", cfg.cache_dir, repo.replace('/', "_"), commit));
-    if dir.join(".peermatrix-complete").exists() {
+    // next to the checkout, not in it: a fetched repo could ship a symlink of that name
+    let done = PathBuf::from(format!("{}.complete", dir.display()));
+    if done.exists() && dir.exists() {
         return Ok(dir);
     }
+    let _ = std::fs::remove_file(&done);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     let url = format!("https://github.com/{repo}");
@@ -165,7 +168,7 @@ fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, l
     if submodules {
         sh(&mut g(&["submodule", "update", "--init", "--recursive", "--depth", "1"]), log, "git submodule update")?;
     }
-    std::fs::write(dir.join(".peermatrix-complete"), "")?;
+    std::fs::write(&done, "")?;
     Ok(dir)
 }
 
@@ -245,13 +248,14 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let browser = i.src("browser").unwrap_or_default();
             let df = Path::new(&df);
             let mut ctx = inside(&test_dir, df.parent().unwrap_or(Path::new("")), "source.dockerfile folder")?;
-            let mut dfp = inside(&test_dir, df, "source.dockerfile")?;
-            if has_patch {
+            let dfp = if has_patch {
                 ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
                 work.0 = Some(ctx.clone());
                 apply_patch(cfg, i, &ctx, &log)?;
-                dfp = inside(&ctx, df.file_name().unwrap_or_default(), "source.dockerfile")?;
-            }
+                inside(&ctx, df.file_name().unwrap_or_default(), "source.dockerfile")?
+            } else {
+                inside(&test_dir, df, "source.dockerfile")?
+            };
             (dfp, ctx, vec![format!("BASE_IMAGE={base}"), format!("BROWSER={browser}")])
         }
         other => return Err(anyhow!("unknown source type {other} for {}", i.id)),
@@ -428,9 +432,10 @@ fn ensure_proxy(cfg: &BuildConfig) -> Result<ImageResult> {
         let _ = docker(&["rmi", r]);
         "registry-hit"
     } else {
+        let ctx = inside(Path::new(&cfg.repo), "lib/redis-proxy", "redis-proxy folder")?;
         std::fs::create_dir_all(format!("{}/logs", cfg.out_dir))?;
         let log = std::fs::File::create(format!("{}/logs/redis-proxy.build.log", cfg.out_dir))?;
-        let st = Command::new("docker").args(["build", "-t", PROXY_IMAGE, &format!("{}/lib/redis-proxy", cfg.repo)]).stdout(log.try_clone()?).stderr(log).status()?;
+        let st = Command::new("docker").args(["build", "-t", PROXY_IMAGE]).arg(&ctx).stdout(log.try_clone()?).stderr(log).status()?;
         if st.success() {
             tag(PROXY_IMAGE, &local)?;
             if let (Some(r), true) = (&remote, cfg.push) {
