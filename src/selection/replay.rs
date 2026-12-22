@@ -35,6 +35,8 @@ pub fn changed_ids(base: &Tree, head: &Tree, test_dir: &str) -> Result<(BTreeSet
 }
 
 pub fn replay(repo: &str, test_dir: &str, since: &str) -> Result<String> {
+    // a wrong --test-dir is an error, not an empty table
+    load_images(&Tree::GitRef { repo: repo.into(), rev: "HEAD".into() }.read(&format!("{test_dir}/images.yaml"))?)?;
     let out = Command::new("git")
         .args(["-C", repo, "log", "--first-parent", "--format=%H %ad %s", "--date=short", &format!("--since={since}"), "--", &format!("{test_dir}/images.yaml"), &format!("{test_dir}/images")])
         .output()?;
@@ -44,7 +46,13 @@ pub fn replay(repo: &str, test_dir: &str, since: &str) -> Result<String> {
         let (sha, date, subj) = (it.next().unwrap(), it.next().unwrap_or(""), it.next().unwrap_or(""));
         let head = Tree::GitRef { repo: repo.into(), rev: sha.into() };
         let base = Tree::GitRef { repo: repo.into(), rev: format!("{sha}^") };
-        let Ok((changed, images)) = changed_ids(&base, &head, test_dir) else { continue };
+        let (changed, images) = match changed_ids(&base, &head, test_dir) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("skipped {}: {e:#}", &sha[..8]);
+                continue;
+            }
+        };
         if changed.is_empty() {
             continue;
         }
