@@ -49,6 +49,12 @@ pub fn load_images(text: &str) -> Result<ImagesFile> {
     let f: ImagesFile = serde_yaml::from_str(text).context("parsing images.yaml")?;
     for i in &f.implementations {
         check_name(&i.id, "implementation id").context("images.yaml")?;
+        // these are printed as they are, so an escape sequence would reach the terminal
+        let source = i.source.as_mapping().into_iter().flat_map(|m| m.values()).filter_map(|v| v.as_str());
+        let caps = [&i.transports, &i.secure, &i.muxers, &i.dial_only].into_iter().flatten().map(|s| s.as_str());
+        if let Some(v) = source.chain(caps).find(|v| v.contains(|c: char| c.is_control())) {
+            bail!("images.yaml: {}: {v:?} has a control character", i.id);
+        }
         for key in ["path", "buildContext", "dockerfile", "patchPath", "patchFile"] {
             if let Some(v) = i.src(key) {
                 check_rel_path(&v, &format!("source.{key}")).with_context(|| format!("images.yaml: {}", i.id))?;
@@ -313,6 +319,14 @@ mod tests {
         }
         for bad in ["", ".", "..", "../x", "a/b", "a b", "a\\b", "x;rm", "$(x)", "a,b", "--push"] {
             assert!(one(bad, "{type: local}").is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn control_characters_are_refused() {
+        for body in [r#"{type: local, browser: "a\e[0m"}"#, "{type: local}\n    transports: [\"tcp\\e]52;c;eA==\\a\"]", "{type: local}\n    muxers: [\"a\\nb\"]"] {
+            let e = format!("{:#}", one("go", body).unwrap_err());
+            assert!(e.contains("control character") && !e.contains(|c: char| c.is_control()), "{e:?}");
         }
     }
 
