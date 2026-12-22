@@ -172,9 +172,11 @@ fn fetch_github(cfg: &BuildConfig, repo: &str, commit: &str, submodules: bool, l
     Ok(dir)
 }
 
-/// Copy a directory to a fresh temp dir (patches never touch the cache or the user's tree).
-fn temp_copy(src: &Path, out_dir: &str, id: &str) -> Result<PathBuf> {
-    let dst = PathBuf::from(format!("{out_dir}/work/{id}"));
+/// Copy a directory to a fresh temp dir (patches never touch the fetched source or the user's
+/// tree). It is under the cache folder, not the output folder: that one is inside the checkout
+/// by default, where a symlink could turn the `remove_dir_all` on someone else's files.
+fn temp_copy(src: &Path, cache_dir: &str, id: &str) -> Result<PathBuf> {
+    let dst = PathBuf::from(format!("{cache_dir}/work/{}-{id}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dst);
     std::fs::create_dir_all(dst.parent().unwrap())?;
     let st = Command::new("cp").arg("-a").arg(src).arg(&dst).status()?;
@@ -221,7 +223,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let subs = i.source.get("requiresSubmodules").and_then(|v| v.as_bool()).unwrap_or(false);
             let mut root = fetch_github(cfg, &repo, &commit, subs, &log)?;
             if has_patch {
-                root = temp_copy(&root, &cfg.out_dir, &i.id)?;
+                root = temp_copy(&root, &cfg.cache_dir, &i.id)?;
                 work.0 = Some(root.clone());
             }
             let bc = i.src("buildContext").unwrap_or_else(|| ".".into());
@@ -235,7 +237,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let df = i.src("dockerfile").unwrap_or_else(|| "Dockerfile".into());
             let mut ctx = inside(&test_dir, &p, "source.path")?;
             if has_patch {
-                ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
+                ctx = temp_copy(&ctx, &cfg.cache_dir, &i.id)?;
                 work.0 = Some(ctx.clone());
                 apply_patch(cfg, i, &ctx, &log)?;
             }
@@ -249,7 +251,7 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let df = Path::new(&df);
             let mut ctx = inside(&test_dir, df.parent().unwrap_or(Path::new("")), "source.dockerfile folder")?;
             let dfp = if has_patch {
-                ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
+                ctx = temp_copy(&ctx, &cfg.cache_dir, &i.id)?;
                 work.0 = Some(ctx.clone());
                 apply_patch(cfg, i, &ctx, &log)?;
                 inside(&ctx, df.file_name().unwrap_or_default(), "source.dockerfile")?
@@ -432,11 +434,14 @@ fn ensure_proxy(cfg: &BuildConfig) -> Result<ImageResult> {
         let _ = docker(&["rmi", r]);
         "registry-hit"
     } else {
-        let ctx = inside(Path::new(&cfg.repo), "lib/redis-proxy", "redis-proxy folder")?;
         std::fs::create_dir_all(format!("{}/logs", cfg.out_dir))?;
         let log = std::fs::File::create(format!("{}/logs/redis-proxy.build.log", cfg.out_dir))?;
-        let st = Command::new("docker").args(["build", "-t", PROXY_IMAGE]).arg(&ctx).stdout(log.try_clone()?).stderr(log).status()?;
-        if st.success() {
+        let built = inside(Path::new(&cfg.repo), "lib/redis-proxy", "redis-proxy folder")
+            .and_then(|ctx| sh(Command::new("docker").args(["build", "-t", PROXY_IMAGE]).arg(&ctx), &log, "docker build redis-proxy"));
+        if let Err(e) = built {
+            note = Some(format!("{e:#}, see {}/logs/redis-proxy.build.log", cfg.out_dir));
+            "failed"
+        } else {
             tag(PROXY_IMAGE, &local)?;
             if let (Some(r), true) = (&remote, cfg.push) {
                 tag(PROXY_IMAGE, r)?;
@@ -446,9 +451,6 @@ fn ensure_proxy(cfg: &BuildConfig) -> Result<ImageResult> {
                 }
             }
             "built"
-        } else {
-            note = Some(format!("build failed, see {}/logs/redis-proxy.build.log", cfg.out_dir));
-            "failed"
         }
     };
     let secs = t.elapsed().as_secs_f64();
