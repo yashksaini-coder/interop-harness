@@ -46,15 +46,19 @@ impl Tree {
             }
             Tree::WorkTree { repo } => {
                 let base = format!("{repo}/{path}");
-                let mut files = Vec::new();
-                if let Ok(root) = std::fs::canonicalize(repo) {
-                    if within(&root, std::path::Path::new(&base)) {
-                        walk(&root, std::path::Path::new(&base), &mut files);
-                    }
+                let rel = |f: &str| f.trim_start_matches(&format!("{repo}/")).to_string();
+                let (mut files, mut links) = (Vec::new(), Vec::new());
+                if std::fs::canonicalize(repo).is_ok_and(|root| std::fs::canonicalize(&base).is_ok_and(|b| b.starts_with(root))) {
+                    walk(std::path::Path::new(&base), &mut files, &mut links);
                 }
                 files.sort();
+                let mut out = Vec::new();
+                for l in &links {
+                    out.push((rel(l), link_blob(l)?));
+                }
                 if files.is_empty() {
-                    return Ok(vec![]);
+                    out.sort();
+                    return Ok(out);
                 }
                 let mut child = Command::new("git")
                     .args(["hash-object", "--stdin-paths"])
@@ -67,38 +71,43 @@ impl Tree {
                         writeln!(stdin, "{f}")?;
                     }
                 }
-                let out = child.wait_with_output()?;
-                let ids: Vec<String> = String::from_utf8(out.stdout)?.lines().map(|s| s.to_string()).collect();
-                Ok(files
-                    .into_iter()
-                    .map(|f| f.trim_start_matches(&format!("{repo}/")).to_string())
-                    .zip(ids)
-                    .collect())
+                let hashed = child.wait_with_output()?;
+                let ids = String::from_utf8(hashed.stdout)?;
+                out.extend(files.iter().map(|f| rel(f)).zip(ids.lines().map(String::from)));
+                if !links.is_empty() {
+                    out.sort();
+                }
+                Ok(out)
             }
         }
     }
 }
 
-fn within(root: &std::path::Path, p: &std::path::Path) -> bool {
-    std::fs::canonicalize(p).is_ok_and(|c| c.starts_with(root))
+/// The git blob id of a symlink: the hash of where it points, as git stores it.
+fn link_blob(link: &str) -> Result<String> {
+    use std::os::unix::ffi::OsStrExt;
+    let target = std::fs::read_link(link)?;
+    let mut child = Command::new("git").args(["hash-object", "--stdin"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    child.stdin.take().unwrap().write_all(target.as_os_str().as_bytes())?;
+    Ok(String::from_utf8(child.wait_with_output()?.stdout)?.trim().to_string())
 }
 
-/// Every file below `p`. Like docker's build context this does not go through symlinked
-/// folders, and a symlinked file counts only when it stays in the checkout (`root`).
-fn walk(root: &std::path::Path, p: &std::path::Path, out: &mut Vec<String>) {
+/// Every file and symlink below `p`. Symlinks are listed, not followed, like git and docker's
+/// build context do; following them could lead out of the checkout.
+fn walk(p: &std::path::Path, files: &mut Vec<String>, links: &mut Vec<String>) {
     if p.is_file() {
-        out.push(p.to_string_lossy().to_string());
+        files.push(p.to_string_lossy().to_string());
     } else if let Ok(rd) = std::fs::read_dir(p) {
         for e in rd.flatten() {
             let name = e.file_name();
             if name == "node_modules" || name == ".git" || name == "target" {
                 continue;
             }
-            let path = e.path();
-            if path.is_symlink() && (path.is_dir() || !within(root, &path)) {
-                continue;
+            if e.path().is_symlink() {
+                links.push(e.path().to_string_lossy().to_string());
+            } else {
+                walk(&e.path(), files, links);
             }
-            walk(root, &path, out);
         }
     }
 }
@@ -178,9 +187,21 @@ mod tests {
         symlink(".", d.join("repo/app/loop")).unwrap();
         symlink("../outside", d.join("repo/link")).unwrap();
         let t = Tree::WorkTree { repo: d.join("repo").to_string_lossy().into() };
-        let names = |p: &str| t.blobs(p).unwrap().into_iter().map(|(f, _)| f).collect::<Vec<_>>();
-        assert_eq!(names("app"), ["app/f", "app/shared"]);
-        assert!(names("link").is_empty());
+        let work = t.blobs("app").unwrap();
+        assert_eq!(work.iter().map(|(f, _)| f.as_str()).collect::<Vec<_>>(), ["app/dir", "app/f", "app/loop", "app/secret", "app/shared"]);
+        assert!(t.blobs("link").unwrap().is_empty());
+
+        // the same ids git has for the same tree
+        let repo = d.join("repo").to_string_lossy().to_string();
+        for a in [&["init", "-q"][..], &["add", "-A"], &["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "x"]] {
+            assert!(std::process::Command::new("git").args(["-C", &repo]).args(a).status().unwrap().success());
+        }
+        assert_eq!(work, Tree::GitRef { repo, rev: "HEAD".into() }.blobs("app").unwrap());
+
+        // pointing a link somewhere else is a change
+        std::fs::remove_file(d.join("repo/app/dir")).unwrap();
+        symlink("../../elsewhere", d.join("repo/app/dir")).unwrap();
+        assert_ne!(work, t.blobs("app").unwrap());
         std::fs::remove_dir_all(&d).unwrap();
     }
 }
