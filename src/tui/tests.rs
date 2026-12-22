@@ -1023,4 +1023,7 @@ fn copied_commands_are_safe_to_paste() {
     a.on[1] = [evil.to_string(), "ws".to_string()].into();
     let w = words(&a.command_line());
     assert!(after(&w, "--transport-select").contains(evil), "{w:?}");
+
+    // a pasted Ctrl-C, Ctrl-U, newline or end-of-paste marker would act before the shell sees quotes
+    assert_eq!(sh_quote("a\x03b\x15c\nd\x1b[201~\u{9b}"), "'a?b?c?d?[201~?'");
 }

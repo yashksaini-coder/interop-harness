@@ -639,12 +639,13 @@ pub fn verdict_style(v: &str) -> Style {
 }
 
 /// `s` as one word of a shell command: as it is when no character is special, else quoted.
-/// (No `,` in the safe set: with `{}` it would make a brace expansion.)
+/// (No `,` in the safe set: with `{}` it would make a brace expansion.) Control characters
+/// become `?`: quotes don't stop a pasted Ctrl-C or Ctrl-U from acting on the terminal.
 pub fn sh_quote(s: &str) -> String {
     if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./{}:".contains(c)) {
         s.to_string()
     } else {
-        format!("'{}'", s.replace('\'', "'\\''"))
+        format!("'{}'", s.replace(|c: char| c.is_control(), "?").replace('\'', "'\\''"))
     }
 }
 
