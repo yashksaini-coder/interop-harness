@@ -18,7 +18,7 @@ pub struct RepoArgs {
     /// Path to the interop repo (a unified-testing checkout; only images.yaml, images/ and lib/redis-proxy are read)
     #[arg(long, default_value = ".")]
     pub repo: String,
-    /// Test directory inside the repo
+    /// Test directory inside the repo (a transport suite; the other suites are refused)
     #[arg(long, default_value = "transport")]
     pub test_dir: String,
     /// Docker image name for an implementation
