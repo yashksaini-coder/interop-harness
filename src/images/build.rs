@@ -193,7 +193,9 @@ fn apply_patch(cfg: &BuildConfig, i: &Impl, target: &Path, log: &std::fs::File) 
     if pf.contains('/') {
         return Err(anyhow!("patchFile must be a bare file name, got {pf}"));
     }
-    let full = inside(&Path::new(&cfg.repo).join(&cfg.test_dir), Path::new(&pp).join(&pf), "patch file")?;
+    // the patch must be in patchPath itself: only that folder is in the fingerprint
+    let dir = inside(&Path::new(&cfg.repo).join(&cfg.test_dir), &pp, "source.patchPath")?;
+    let full = inside(&dir, &pf, "source.patchFile")?;
     let f = std::fs::File::open(&full).with_context(|| format!("patch file {}", full.display()))?;
     let st = Command::new("patch").arg("-p1").current_dir(target).stdin(f).stdout(log.try_clone()?).stderr(log.try_clone()?).status()?;
     if !st.success() {
@@ -232,15 +234,13 @@ fn run_build(cfg: &BuildConfig, i: &Impl) -> Result<()> {
             let p = i.src("path").ok_or_else(|| anyhow!("{}: source.path missing", i.id))?;
             let df = i.src("dockerfile").unwrap_or_else(|| "Dockerfile".into());
             let mut ctx = inside(&test_dir, &p, "source.path")?;
-            let mut dfp = Path::new(&p).join(&df);
-            let mut base = test_dir;
             if has_patch {
                 ctx = temp_copy(&ctx, &cfg.out_dir, &i.id)?;
                 work.0 = Some(ctx.clone());
                 apply_patch(cfg, i, &ctx, &log)?;
-                (base, dfp) = (ctx.clone(), df.into());
             }
-            (inside(&base, &dfp, "source.dockerfile")?, ctx, vec![])
+            // inside `path`, not just the checkout: only that folder is in the fingerprint
+            (inside(&ctx, &df, "source.dockerfile")?, ctx, vec![])
         }
         "browser" => {
             let df = i.src("dockerfile").ok_or_else(|| anyhow!("{}: source.dockerfile missing", i.id))?;
