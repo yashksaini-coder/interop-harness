@@ -26,7 +26,7 @@ Needs Linux (or WSL2) and Docker, plus `git` and `patch` to build images from so
 
 ```sh
 # a static binary for x86_64 or aarch64 Linux
-curl -sSfL "https://github.com/yashksaini-coder/interop-harness/releases/latest/download/peermatrix-$(uname -m)-unknown-linux-musl.tar.gz" | tar xz
+curl -sSfL "https://github.com/yashksaini-coder/peermatrix/releases/latest/download/peermatrix-$(uname -m)-unknown-linux-musl.tar.gz" | tar xz
 sudo install peermatrix-*/peermatrix /usr/local/bin/
 
 git clone https://github.com/libp2p/unified-testing
