@@ -42,10 +42,20 @@ impl Impl {
 }
 
 /// Parse images.yaml. Everything that reads one goes through here, so this is also where a
-/// file from another suite is turned away.
+/// file from another suite, or one with ids or paths that could reach outside the checkout,
+/// is turned away.
 pub fn load_images(text: &str) -> Result<ImagesFile> {
     check_suite(&serde_yaml::from_str(text).context("parsing images.yaml")?)?;
-    serde_yaml::from_str(text).context("parsing images.yaml")
+    let f: ImagesFile = serde_yaml::from_str(text).context("parsing images.yaml")?;
+    for i in &f.implementations {
+        check_name(&i.id, "implementation id").context("images.yaml")?;
+        for key in ["path", "buildContext", "dockerfile", "patchPath", "patchFile"] {
+            if let Some(v) = i.src(key) {
+                check_rel_path(&v, &format!("source.{key}")).with_context(|| format!("images.yaml: {}", i.id))?;
+            }
+        }
+    }
+    Ok(f)
 }
 
 /// unified-testing's other suites also have an images.yaml, but their tests are not
@@ -57,6 +67,25 @@ fn check_suite(y: &serde_yaml::Value) -> Result<()> {
     }
     if !found.is_empty() {
         bail!("this images.yaml is not from the transport suite (it has {}); peermatrix only runs transport tests, use that suite's own run.sh", found.join(", "));
+    }
+    Ok(())
+}
+
+/// A name that becomes part of a path, an image name or a command line: letters, digits,
+/// `-_.`, never `.` or `..`, and no leading `-` (it would read as a flag).
+pub fn check_name(v: &str, what: &str) -> Result<()> {
+    if v.is_empty() || v == "." || v == ".." || v.starts_with('-') || !v.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
+        bail!("{what} {v:?} is not allowed (letters, digits, - _ . only, not starting with -)");
+    }
+    Ok(())
+}
+
+/// A path that stays below the folder it is joined to, as far as its text can tell.
+/// Symlinks are checked where the path is used (`images::build::inside`).
+fn check_rel_path(v: &str, what: &str) -> Result<()> {
+    use std::path::Component::{CurDir, Normal};
+    if !std::path::Path::new(v).components().all(|c| matches!(c, Normal(_) | CurDir)) {
+        bail!("{what} {v:?} is not allowed (a relative path without ..)");
     }
     Ok(())
 }
@@ -259,6 +288,33 @@ pub fn select(images: &ImagesFile, f: &Filters) -> Result<Selection> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn one(id: &str, source: &str) -> Result<ImagesFile> {
+        load_images(&format!("implementations:\n  - id: {id:?}\n    source: {source}\n"))
+    }
+
+    #[test]
+    fn paths_that_leave_the_checkout_are_refused() {
+        for ok in ["images/go", "./images/py", "test-plans/PingDockerfile", ".", "a..b/c"] {
+            assert!(one("go-v0.1", &format!("{{type: local, path: {ok:?}}}")).is_ok(), "{ok}");
+        }
+        for key in ["path", "buildContext", "dockerfile", "patchPath", "patchFile"] {
+            for bad in ["..", "../x", "a/../../x", "a/..", "/etc"] {
+                let e = format!("{:#}", one("go-v0.1", &format!("{{type: github, {key}: {bad:?}}}")).unwrap_err());
+                assert!(e.contains("go-v0.1") && e.contains(&format!("source.{key}")) && e.contains(bad), "{e}");
+            }
+        }
+    }
+
+    #[test]
+    fn names_are_plain() {
+        for ok in ["go-v0.45", "js_v3.x", "rust-libp2p", "a1b2c3d"] {
+            assert!(one(ok, "{type: local}").is_ok(), "{ok}");
+        }
+        for bad in ["", ".", "..", "../x", "a/b", "a b", "a\\b", "x;rm", "$(x)", "a,b", "--push"] {
+            assert!(one(bad, "{type: local}").is_err(), "{bad}");
+        }
+    }
 
     #[test]
     fn other_suites_are_refused_by_name() {
