@@ -35,8 +35,7 @@ peermatrix doctor   # checks docker, disk, CPU and memory
 peermatrix          # opens the TUI
 ```
 
-Or build it with Rust 1.89+:
-`cargo install --locked --git https://github.com/yashksaini-coder/interop-harness`.
+Or build it with Rust 1.89+: `cargo install --locked peermatrix`.
 Each release lists a `.sha256` file next to its archive.
 
 Images: with no registry set, peermatrix builds each image you pick from source the first
