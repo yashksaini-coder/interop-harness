@@ -3,7 +3,7 @@
 //! timing, the Redis key it used, and the dialer and listener logs side by side.
 //! Actions: rerun it, copy a command that reruns it from a shell, mark it as expected to fail
 //! (a known-fail rule in the expectations file, which later runs read).
-use super::{verdict_style, App, Screen};
+use super::{sh_quote, verdict_style, App, Screen};
 use peermatrix::selection::expectations::{self, Expect};
 use peermatrix::selection::model::TestCase;
 use peermatrix::run::runner::{Attempt, TestResult};
@@ -138,7 +138,7 @@ impl App {
     /// A shell command that runs just this test again: exact ids, then the test's own name.
     pub fn repro(&self, t: &TestCase) -> String {
         let r = &self.suite.repo;
-        let q = |s: &str| if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./{}:".contains(c)) { s.to_string() } else { format!("'{}'", s.replace('\'', "'\\''")) };
+        let q = sh_quote;
         let mut c = format!("peermatrix run --repo {}", q(&r.repo));
         if r.test_dir != "transport" {
             c += &format!(" --test-dir {}", q(&r.test_dir));
@@ -146,7 +146,7 @@ impl App {
         if r.image_template != "transport-implementations-{id}" {
             c += &format!(" --image-template {}", q(&r.image_template));
         }
-        let ids = if t.dialer == t.listener { t.dialer.clone() } else { format!("{},{}", t.dialer, t.listener) };
+        let ids = if t.dialer == t.listener { q(&t.dialer) } else { format!("{},{}", q(&t.dialer), q(&t.listener)) };
         c += &format!(" --ids {ids} --test-select {} --retries 0 --out runs/repro", q(&t.name));
         // the settings this session runs with, where they differ from the defaults
         let o = &self.opts;

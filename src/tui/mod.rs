@@ -638,6 +638,16 @@ pub fn verdict_style(v: &str) -> Style {
     }
 }
 
+/// `s` as one word of a shell command: as it is when no character is special, else quoted.
+/// (No `,` in the safe set: with `{}` it would make a brace expansion.)
+pub fn sh_quote(s: &str) -> String {
+    if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./{}:".contains(c)) {
+        s.to_string()
+    } else {
+        format!("'{}'", s.replace('\'', "'\\''"))
+    }
+}
+
 pub fn dim() -> Style {
     Style::default().fg(Color::DarkGray)
 }
