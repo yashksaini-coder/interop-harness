@@ -7,6 +7,11 @@ muxer they share, each side in its own Docker container. peermatrix lets you poi
 unified-testing checkout, pick the implementations you care about, and watch those tests
 run, without learning the Bash scripts, yq filters and compose files first.
 
+![Picking six implementations and running 110 interop tests in peermatrix](docs/demo.gif)
+
+*A real run: 110 tests across Go, Rust, JS, Chromium and Firefox in 1 min 19 s. The middle plays at 8x. The two
+failures are real: that Firefox image can't dial Go over WebTransport.*
+
 - **Nothing to migrate:** it reads `images.yaml`, `images/<impl>/` and `lib/redis-proxy` from
   the checkout as they are. Adding an implementation works the same as upstream.
 - **Same results:** same test contract, same `results.yaml`, same test list for the same
