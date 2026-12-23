@@ -31,10 +31,46 @@ pub fn counts(rs: &[TestResult]) -> (BTreeMap<String, usize>, BTreeMap<String, u
     (c, p)
 }
 
+/// Container output as plain text: without colours, cursor moves, titles or any other terminal
+/// escape, which a TUI, a web page and Markdown would all show as litter (`[31m`).
+pub fn plain(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut it = s.chars().peekable();
+    while let Some(c) = it.next() {
+        if c != '\x1b' {
+            if !c.is_control() || c == '\n' || c == '\t' {
+                out.push(c);
+            }
+            continue;
+        }
+        match it.next() {
+            // CSI: parameters, then one final character
+            Some('[') => while it.next_if(|c| (' '..='?').contains(c)).is_some() {},
+            // OSC and friends: up to BEL or ESC \\, but never past the end of the line
+            Some(']' | 'P' | 'X' | '^' | '_') => {
+                while it.next_if(|c| !matches!(c, '\x07' | '\x1b' | '\n')).is_some() {}
+                if it.next_if_eq(&'\x1b').is_some() {
+                    it.next_if_eq(&'\\');
+                }
+                continue;
+            }
+            // two-character intermediates such as `ESC ( B`
+            Some(' '..='/') => {}
+            Some('\n') => {
+                out.push('\n');
+                continue;
+            }
+            _ => continue,
+        }
+        it.next_if(|c| ('0'..='~').contains(c));
+    }
+    out
+}
+
 fn last_line(path: &str) -> String {
     std::fs::read_to_string(path)
         .ok()
-        .and_then(|s| s.lines().rev().find(|l| !l.trim().is_empty() && !l.starts_with("---")).map(|l| l.trim().chars().take(140).collect()))
+        .and_then(|s| plain(&s).lines().rev().find(|l| !l.trim().is_empty() && !l.starts_with("---")).map(|l| l.trim().chars().take(140).collect()))
         .unwrap_or_default()
 }
 
@@ -191,6 +227,23 @@ mod tests {
     use crate::selection::model::TestCase;
     use crate::selection::planner::PlannedTest;
     use crate::run::runner::{not_run, TestResult};
+
+    #[test]
+    fn plain_removes_terminal_escapes_only() {
+        for (raw, want) in [
+            ("\x1b[31m  1 failing\x1b[0m", "  1 failing"),
+            ("\x1b[0m\x1b[92m \x1b[0m\x1b[32m 0 passing\x1b[0m\x1b[90m (329ms)\x1b[0m", "  0 passing (329ms)"),
+            ("\x1b[38;5;80mx\x1b[2K\x1b[?25l\x1b[1;1Hy", "xy"),
+            ("\x1b]0;title\x07a\x1b]8;;http://x\x1b\\b", "ab"),
+            ("\x1b(Ba\x1b7b\x1b", "ab"),
+            ("50%\r100%\r\nnext\x07", "50%100%\nnext"),
+            // an escape cut short does not eat the next line
+            ("\x1b]0;no end\nkept\x1b[\nkept", "\nkept\nkept"),
+            ("[31m stays, so do\ttabs, ✓ and é", "[31m stays, so do\ttabs, ✓ and é"),
+        ] {
+            assert_eq!(plain(raw), want, "{raw:?}");
+        }
+    }
 
     #[test]
     fn a_stopped_run_reports_only_what_ran() {
