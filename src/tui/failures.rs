@@ -61,7 +61,7 @@ fn read_log(path: &str, n: usize) -> Vec<String> {
     // Lossy: one bad byte in a container's output must not hide the whole log.
     match std::fs::read(path) {
         Ok(b) => {
-            let s = String::from_utf8_lossy(&b);
+            let s = peermatrix::results::report::plain(&String::from_utf8_lossy(&b));
             let v: Vec<String> = s.lines().map(String::from).collect();
             v[v.len().saturating_sub(n)..].to_vec()
         }

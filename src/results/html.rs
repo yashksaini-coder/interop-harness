@@ -50,7 +50,7 @@ fn tail(path: &str, lines: usize) -> Option<String> {
     f.seek(SeekFrom::Start(len.saturating_sub(64 * 1024))).ok()?;
     let mut buf = vec![];
     f.read_to_end(&mut buf).ok()?;
-    let s = String::from_utf8_lossy(&buf);
+    let s = crate::results::report::plain(&String::from_utf8_lossy(&buf));
     let v: Vec<&str> = s.lines().collect();
     let t = v[v.len().saturating_sub(lines)..].join("\n");
     (!t.trim().is_empty()).then_some(t)
