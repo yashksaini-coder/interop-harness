@@ -9,7 +9,7 @@ repository = "https://github.com/yashksaini-coder/peermatrix"
 readme = "README.md"
 keywords = ["libp2p", "interop", "testing", "tui", "docker"]
 categories = ["command-line-utilities", "development-tools::testing"]
-exclude = ["runs/", ".github/"]
+exclude = ["runs/", ".github/", "docs/demo.gif"]
 
 [lib]
 path = "src/lib.rs"
