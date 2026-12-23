@@ -706,8 +706,8 @@ fn history_screen() {
     assert_eq!(words(&a), ["flaky", "broke", "failing"], "needs a look, most urgent first");
     let t = render(&a, 140, 34);
     assert!(t.contains("3 of 5 tests · 4 runs since 12-16 15:59"), "{t}");
-    assert!(t.contains("flaky 50%"), "{t}");
-    assert!(t.contains("2 of 4 runs on these images failed or passed only on a retry"), "{t}");
+    assert!(t.contains("flaky 2/4"), "{t}");
+    assert!(t.contains("failed and passed on the same images: 2 of 4 runs on these images did not pass cleanly"), "{t}");
     assert!(t.contains("✓✗✓~"), "trail, oldest to newest: {t}");
     assert!(t.contains("since 12-16 16:20, the rust-v0.56 image changed (dialer)"), "{t}");
     assert!(t.contains("fail, pass"), "the flaky run's attempts: {t}");

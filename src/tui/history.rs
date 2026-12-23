@@ -59,7 +59,7 @@ fn fp(x: &Option<String>) -> String {
 fn note(h: &TestHistory) -> String {
     match (h.status, &h.flip) {
         (Status::Broke | Status::Fixed, Some(f)) => format!("since {}, {}", when(f.at), history::cause(f, h.test.as_ref()).trim_start_matches("when ")),
-        (Status::Flaky, _) => "mixed on the same images".into(),
+        (Status::Flaky, _) => h.flaky_why().into(),
         _ => String::new(),
     }
 }
@@ -70,7 +70,7 @@ pub fn summary(h: &TestHistory) -> String {
     match h.status {
         Status::Flaky => {
             let (b, n) = h.flake_rate.unwrap_or((0, 0));
-            format!("{b} of {n} runs on these images failed or passed only on a retry")
+            format!("{}: {b} of {n} run{} on these images did not pass cleanly", h.flaky_why(), if n == 1 { "" } else { "s" })
         }
         Status::Broke => {
             let f = h.flip.as_ref().expect("broke has a flip");
@@ -204,17 +204,17 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
     let items: Vec<ListItem> = list
         .iter()
         .map(|h| {
-            let word = match h.rate_pct() {
-                Some(p) if h.status == Status::Flaky => format!("flaky {p}%"),
+            let word = match h.rate() {
+                Some(r) if h.status == Status::Flaky => format!("flaky {r}"),
                 _ => h.status.word().to_string(),
             };
             // oldest to newest, the newest at the right
             let trail: String = h.runs.iter().take(12).rev().map(|r| glyph(&r.verdict)).collect();
             ListItem::new(Line::from(vec![
-                Span::styled(format!("{word:<10}"), status_style(h.status)),
+                Span::styled(format!("{word:<12}"), status_style(h.status)),
                 Span::raw(format!(" {:<46} ", h.name)),
                 Span::raw(format!("{trail:>12} ")),
-                Span::styled(format!("{:>3} runs  {}", h.run_count, note(h)), dim()),
+                Span::styled(format!("{:>7}  {}", h.run_words(), note(h)), dim()),
             ]))
         })
         .collect();
@@ -252,7 +252,7 @@ pub fn draw(f: &mut Frame, area: Rect, app: &App) {
         lines.push(Line::from(Span::styled(format!("... {} older runs", h.runs.len() - room), dim())));
     }
     let t = h.test.as_ref();
-    let pair = t.map(|t| format!(" {} · {} runs, newest first ", t.name, h.run_count)).unwrap_or_else(|| format!(" {} ", h.name));
+    let pair = t.map(|t| format!(" {} · {}, newest first ", t.name, h.run_words())).unwrap_or_else(|| format!(" {} ", h.name));
     f.render_widget(Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(pair)), rows[1]);
     let hint = format!(" r reruns this test · R reruns the {} shown · v shows: {}", list.len(), FILTERS[((app.hi_filter + 1) % FILTERS.len() as u8) as usize]);
     f.render_widget(Paragraph::new(Line::from(Span::styled(hint, Style::default().fg(Color::Cyan)))), rows[2]);

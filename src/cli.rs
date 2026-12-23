@@ -526,7 +526,7 @@ fn dispatch(cmd: Cmd) -> Result<()> {
             }
             println!("{runs} runs in {path}");
             for h in &hs {
-                let rate = h.rate_pct().map(|p| format!("{p}%")).unwrap_or_default();
+                let rate = h.rate().unwrap_or_default();
                 let trail: String = h.runs.iter().take(12).rev().map(|r| match history::kind(&r.verdict) {
                     history::Kind::Good => '+',
                     history::Kind::Retried => '~',
@@ -535,9 +535,10 @@ fn dispatch(cmd: Cmd) -> Result<()> {
                 }).collect();
                 let why = match (&h.flip, h.status) {
                     (Some(f), history::Status::Broke | history::Status::Fixed) => format!("  {}, {}", f.words(), history::cause(f, h.test.as_ref())),
+                    (_, history::Status::Flaky) => format!("  {}", h.flaky_why()),
                     _ => String::new(),
                 };
-                println!("{:<8} {:>4} {:>12} {:>3} runs  {}{why}", h.status.word(), rate, trail, h.run_count, h.name);
+                println!("{:<8} {:>5} {:>12} {:>7}  {}{why}", h.status.word(), rate, trail, h.run_words(), h.name);
             }
             if hs.is_empty() {
                 println!("nothing {}", if flaky { "flaky" } else { "needs a look (--all shows every test)" });
