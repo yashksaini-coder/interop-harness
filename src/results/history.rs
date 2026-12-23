@@ -119,8 +119,20 @@ impl TestHistory {
     pub fn latest(&self) -> &StoredResult {
         &self.runs[0]
     }
-    pub fn rate_pct(&self) -> Option<u32> {
-        self.flake_rate.map(|(b, n)| ((b as f64 / n.max(1) as f64) * 100.0).round() as u32)
+    /// "3/7": runs that failed or needed a retry, out of those that count. Not a percentage:
+    /// "100%" after a single run says more than is known.
+    pub fn rate(&self) -> Option<String> {
+        self.flake_rate.map(|(b, n)| format!("{b}/{n}"))
+    }
+    /// What makes a flaky test flaky.
+    pub fn flaky_why(&self) -> &'static str {
+        let newest = self.latest();
+        let failed = self.runs.iter().any(|r| kind(&r.verdict) == Kind::Bad && same_fp(&r.dialer_fp, &newest.dialer_fp) && same_fp(&r.listener_fp, &newest.listener_fp));
+        if failed { "failed and passed on the same images" } else { "passed only on a retry" }
+    }
+    /// "1 run", "7 runs"
+    pub fn run_words(&self) -> String {
+        format!("{} run{}", self.run_count, if self.run_count == 1 { "" } else { "s" })
     }
 }
 
@@ -263,7 +275,7 @@ mod tests {
         let h = summarize(vec![r("x", "pass", 1.0, "A", "B"), r("x", "fail", 2.0, "A", "B"), r("x", "flaky", 3.0, "A", "B"), r("x", "pass", 4.0, "A", "B")]).unwrap();
         assert_eq!(h.status, Status::Flaky);
         assert_eq!(h.flake_rate, Some((2, 4)));
-        assert_eq!(h.rate_pct(), Some(50));
+        assert_eq!((h.rate().as_deref(), h.flaky_why()), (Some("2/4"), "failed and passed on the same images"));
         assert!(h.flip.as_ref().unwrap().same_images());
 
         // broke when the listener image changed; older results on the old image don't count

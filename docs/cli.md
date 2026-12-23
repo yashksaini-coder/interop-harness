@@ -111,15 +111,15 @@ peermatrix history --store results.jsonl --json   # schema peermatrix/history/v1
 
 ```
 7 runs in m6store.jsonl
-flaky     67%      ++x+x+x   7 runs  faulty-go x faulty-go (quic-v1)
-flaky     33%      ~++~+~+   7 runs  faulty-go x go-v0.52 (quic-v1)
-broke              ++++xxx   7 runs  faulty-go x go-v0.52 (tcp, noise, yamux)  pass -> fail when the faulty-go image changed (dialer)
-failing            xxxxxxx   7 runs  go-v0.52 x faulty-go (tcp, tls, yamux)
+flaky      2/3      ++x+x+x  7 runs  faulty-go x faulty-go (quic-v1)  failed and passed on the same images
+flaky      1/3      ~++~+~+  7 runs  faulty-go x go-v0.52 (quic-v1)  passed only on a retry
+broke               ++++xxx  7 runs  faulty-go x go-v0.52 (tcp, noise, yamux)  pass -> fail when the faulty-go image changed (dialer)
+failing             xxxxxxx  7 runs  go-v0.52 x faulty-go (tcp, tls, yamux)
 ```
 
 The trail runs oldest to newest (`+` pass, `~` passed on a retry, `x` fail, timeout or infra,
 `-` neither). A test is flaky when, on the images of its newest run, it both passed and failed
-or passed only on a retry; the rate is the share of those runs that failed or needed a retry.
+or passed only on a retry; `2/3` means 2 of the 3 runs on those images failed or needed a retry.
 A test broke (or was fixed) when its newest flip between failing and passing came with the
 fingerprints shown; `same images` means the flip happened with no image change. The JSON lists
 each test with `status`, `flake_rate` (`[bad, counted]`), `flip` (with old and new dialer and
